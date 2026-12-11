@@ -1,0 +1,25 @@
+# Bağımlılıklar ve build
+node_modules/
+dist/
+.vite/
+coverage/
+playwright-report/
+test-results/
+
+# Gizli bilgiler
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Büyük ikili dosyalar (GitHub 100 MB sınırı). Model indirme scriptiyle gelir, repoya girmez.
+apps/web/public/models/*.onnx
+*.blend1
+
+# Sistem
+.DS_Store
+Thumbs.db
+*.log
+
+# Serena
+.serena/cache/

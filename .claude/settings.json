@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./node_modules/**)",
+      "Read(./**/node_modules/**)",
+      "Read(./**/dist/**)",
+      "Read(./**/.vite/**)",
+      "Read(./apps/web/public/models/**)",
+      "Read(./**/*.glb)",
+      "Read(./**/*.gltf)",
+      "Read(./**/*.ktx2)",
+      "Read(./**/*.hdr)",
+      "Read(./**/*.onnx)",
+      "Read(./**/*.wasm)",
+      "Read(./pnpm-lock.yaml)",
+      "Read(./tests/visual/**/*.png)"
+    ]
+  }
+}

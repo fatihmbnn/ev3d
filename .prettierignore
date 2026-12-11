@@ -1,0 +1,10 @@
+pnpm-lock.yaml
+node_modules
+dist
+coverage
+playwright-report
+test-results
+.claude
+docs
+CLAUDE.md
+apps/web/public
