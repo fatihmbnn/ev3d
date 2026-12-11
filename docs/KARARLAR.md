@@ -21,3 +21,12 @@
 - **QA kameraları:** `?cam=maket-kd|kusbakisi|salon|mutfak`. `qa=1` ve `stats=1` modları henüz yok (Faz 3).
 - **Kapı/pencere modelleri (§7.5)** Faz 1 kapsamında değil; boşluklar şimdilik açık.
 - **Gölge tipi:** three r187 `PCFSoftShadowMap`'i kaldırdı (uyarı verip PCF'ye düşüyordu). Şimdilik açıkça `PCFShadowMap` (`shadows="percentage"`); yumuşak gölge yöntemi Faz 3'te seçilecek.
+
+## 2026-12-12 — Faz 2
+- **Kuşbakışı = dar açılı perspektif (8°), gerçek ortografik değil:** Perspektif ↔ ortografik kamera geçişi animasyonlu yapılamıyor ve `CameraControls` kamera değişince yeniden kuruluyor. 8° lens planı neredeyse düz gösteriyor; geçiş sırasında lens yumuşakça daralıyor. Yakın düzlem mesafeyle orantılı ayarlanıyor (derinlik hassasiyeti). Gerçek ortografik gerekirse Faz 4'teki 2D editörle birlikte yeniden değerlendirilecek.
+- **Kamera:** drei `OrbitControls` yerine drei `CameraControls` (camera-controls) — `setLookAt(..., true)` ile modlar arası animasyon. Kuşbakışında polar/azimut kilitli (kuzey yukarı), sol tık kaydırır.
+- **Yürüme:** Rapier `KinematicCharacterController` + kinematik kapsül (r 0.25 m, boy 1.8 m, göz 1.65 m, yürüme 1.6 m/s, Shift 3.2 m/s). Duvarlar parça başına tek kutu collider (`wallColliderBoxes`); kapı/geçit boşlukları serbest, pencere denizlikleri engel. Rapier yalnızca Gez moduna girilince yüklenir (lazy chunk).
+- **Geçiş → oyuncu devri:** camera-controls'un "rest" sözü sönümlemenin uzun kuyruğunu beklediği için (3–4 sn) devir, kamera göz noktasına 8 cm yaklaşınca yapılır.
+- **Giriş:** Klavye/joystick/dokunmatik bakış ortak, React dışı bir `walkInput` nesnesine yazar (60 Hz güncellemeyi state'e taşımamak için). Masaüstü: "Gez" tıklaması işaretçi kilidini ister, ESC (kilit bırakılınca) Maket'e döner. Mobil: sol yarı nipplejs joystick, sağ yarı sürükleyerek bakış, "Çık" düğmesi.
+- **E2E:** Geliştirme modunda `window.__ev3d` (oyuncu konumu, ışınlama) test kancası. Playwright tek worker ile çalışır (headless yazılımsal WebGL paralelde CPU için yarışıyor).
+- **Mini harita / odaya ışınlanma (§6)** Faz 2 listesinde yok; sonraya bırakıldı.

@@ -1,0 +1,131 @@
+import { readFileSync } from "node:fs";
+import RAPIER from "@dimforge/rapier3d-compat";
+import { normalizePlan, Plan, wallColliderBoxes } from "@ev3d/plan-core";
+import { beforeAll, describe, expect, it } from "vitest";
+import {
+  CAPSULE_CENTER,
+  CAPSULE_HALF_HEIGHT,
+  configureController,
+  moveDelta,
+  PLAYER,
+  stepCharacter,
+  yQuat,
+} from "./playerPhysics";
+
+const raw = JSON.parse(
+  readFileSync(new URL("../../../../public/samples/daire-2-1.json", import.meta.url), "utf8"),
+);
+const floor = normalizePlan(Plan.parse(raw)).plan.floors[0]!;
+
+describe("moveDelta", () => {
+  it("moves along −Z when looking straight ahead", () => {
+    const d = moveDelta({ forward: 1, right: 0 }, 0, 1);
+    expect(d.x).toBeCloseTo(0, 9);
+    expect(d.z).toBeCloseTo(-PLAYER.walkSpeed, 9);
+  });
+
+  it("strafes right along +X and turns with yaw", () => {
+    expect(moveDelta({ forward: 0, right: 1 }, 0, 1).x).toBeCloseTo(PLAYER.walkSpeed, 9);
+    // Yaw +90° (turned left): forward is −X.
+    expect(moveDelta({ forward: 1, right: 0 }, Math.PI / 2, 1).x).toBeCloseTo(-PLAYER.walkSpeed, 9);
+  });
+
+  it("does not walk faster diagonally and runs with shift", () => {
+    const d = moveDelta({ forward: 1, right: 1 }, 0, 1);
+    expect(Math.hypot(d.x, d.z)).toBeCloseTo(PLAYER.walkSpeed, 9);
+    const r = moveDelta({ forward: 1, right: 0, run: true }, 0, 1);
+    expect(Math.hypot(r.x, r.z)).toBeCloseTo(PLAYER.runSpeed, 9);
+  });
+});
+
+describe("walking through the sample house (Rapier)", () => {
+  beforeAll(async () => {
+    await RAPIER.init();
+  });
+
+  /** Walks from (x, z) with the given yaw for `seconds` and returns the final position. */
+  function walk(x: number, z: number, yaw: number, seconds: number) {
+    const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+    world.createCollider(RAPIER.ColliderDesc.cuboid(50, 0.05, 50).setTranslation(5, -0.05, 5));
+    for (const b of wallColliderBoxes(floor.walls, floor.openings)) {
+      world.createCollider(
+        RAPIER.ColliderDesc.cuboid(b.halfExtents.x, b.halfExtents.y, b.halfExtents.z)
+          .setTranslation(b.center.x, b.center.y, b.center.z)
+          .setRotation(yQuat(b.rotationY)),
+      );
+    }
+    const body = world.createRigidBody(
+      RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, CAPSULE_CENTER + 0.01, z),
+    );
+    const collider = world.createCollider(
+      RAPIER.ColliderDesc.capsule(CAPSULE_HALF_HEIGHT, PLAYER.radius),
+      body,
+    );
+    const controller = configureController(world.createCharacterController(PLAYER.skin));
+    world.step();
+    const dt = 1 / 60;
+    const state = { vy: 0 };
+    for (let i = 0; i < seconds / dt; i++) {
+      const m = stepCharacter(
+        controller,
+        collider,
+        moveDelta({ forward: 1, right: 0 }, yaw, dt),
+        state,
+        dt,
+      );
+      const p = body.translation();
+      body.setNextKinematicTranslation({ x: p.x + m.x, y: p.y + m.y, z: p.z + m.z });
+      world.step();
+    }
+    const p = body.translation();
+    world.free();
+    return p;
+  }
+
+  const NORTH = 0; // −Z
+  const WEST = Math.PI / 2; // −X
+
+  it("is stopped by an interior wall", () => {
+    // Kitchen (x 6.5–11, z 5–9), walking north at x = 9: wall at z = 5 has no door there.
+    const p = walk(9, 6.5, NORTH, 4);
+    expect(p.z).toBeGreaterThan(5 + 0.06 + PLAYER.radius - 0.01);
+    expect(p.z).toBeLessThan(5.4);
+  });
+
+  it("is stopped by an exterior wall", () => {
+    // Salon, walking west into the west exterior wall (inner face at x = 0.125).
+    const p = walk(3, 8, WEST, 4);
+    expect(p.x).toBeGreaterThan(0.125 + PLAYER.radius - 0.01);
+  });
+
+  it("cannot climb out through a window sill", () => {
+    // Bedroom 1 window on the north wall at x = 2 (sill 0.9 m).
+    const p = walk(2, 2, NORTH, 4);
+    expect(p.z).toBeGreaterThan(0.125 + PLAYER.radius - 0.01);
+  });
+
+  it("walks through a door into the next room", () => {
+    // Kitchen door at x = 7.3 on the hall wall (z = 5): ends up in the hall (z 3.6–5).
+    const p = walk(7.3, 6.5, NORTH, 1.5);
+    expect(p.z).toBeLessThan(5 - 0.06);
+    expect(p.z).toBeGreaterThan(3.6);
+  });
+
+  it("crosses the hall through two aligned doors", () => {
+    // Kitchen door (x 6.85–7.75) and bedroom 2 door (x 6.75–7.65) line up across the hall.
+    const p = walk(7.3, 6.5, NORTH, 3);
+    expect(p.z).toBeLessThan(3.6 - 0.06);
+  });
+
+  it("walks through the 0.8 m bathroom door", () => {
+    // From the hall (z ≈ 4.3) north through the bath door at x = 5.25.
+    const p = walk(5.25, 4.3, NORTH, 3);
+    expect(p.z).toBeLessThan(3.6 - 0.06);
+  });
+
+  it("stays on the floor", () => {
+    const p = walk(3, 7, NORTH, 1);
+    expect(p.y).toBeGreaterThan(CAPSULE_CENTER - 0.05);
+    expect(p.y).toBeLessThan(CAPSULE_CENTER + 0.05);
+  });
+});

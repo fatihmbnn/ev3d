@@ -3,3 +3,4 @@ export * from "./geometry";
 export * from "./normalize";
 export * from "./schema";
 export * from "./vec";
+export * from "./colliders";

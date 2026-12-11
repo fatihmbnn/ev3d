@@ -2,6 +2,7 @@ import {
   insetRoomPolygon,
   labelPoint,
   lerp,
+  pointInPolygon,
   wallBounds,
   type Floor,
   type RoomType,
@@ -52,4 +53,34 @@ export function cameraPose(floor: Floor, preset: CameraPresetName): CameraPose {
   const eye = lerp(center, corner, 0.65);
   const look = lerp(corner, center, 1.6);
   return { position: [eye.x, EYE_HEIGHT, eye.y], target: [look.x, 1.2, look.y] };
+}
+
+/** Field of view per mode. Top view uses a narrow lens so it reads like a flat plan. */
+export const MODE_FOV = { orbit: 50, top: 8, walk: 70 } as const;
+
+/** Camera distance that fits the whole plan in a top-down view with the given vertical fov. */
+export function topViewDistance(floor: Floor, fovDeg: number, aspect = 1): number {
+  const { min, max } = wallBounds(floor.walls);
+  const half = Math.max((max.y - min.y) / 2, (max.x - min.x) / 2 / Math.max(aspect, 0.1), 2);
+  return (half / Math.tan((fovDeg * Math.PI) / 360)) * 1.15;
+}
+
+/**
+ * Where walking starts: the middle of the room the orbit camera is looking at (or the living
+ * room), facing the same way the camera faces.
+ */
+export function walkSpawn(
+  floor: Floor,
+  target: { x: number; z: number },
+  viewDir: { x: number; z: number },
+): { x: number; z: number; yaw: number } {
+  const p = { x: target.x, y: target.z };
+  const room =
+    floor.rooms.find((r) => pointInPolygon(p, r.polygon)) ??
+    floor.rooms.find((r) => r.type === "living") ??
+    floor.rooms[0];
+  const spot = room ? labelPoint(insetRoomPolygon(room.polygon, floor.walls)) : p;
+  const len = Math.hypot(viewDir.x, viewDir.z);
+  const yaw = len < 1e-6 ? 0 : Math.atan2(-viewDir.x / len, -viewDir.z / len);
+  return { x: spot.x, z: spot.y, yaw };
 }

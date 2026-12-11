@@ -1,11 +1,15 @@
 import { Button } from "@/components/ui/button";
 import { isCameraPreset } from "@/features/viewer/cameraPresets";
+import { ModeSwitcher } from "@/features/viewer/ModeSwitcher";
 import { Viewer } from "@/features/viewer/Viewer";
+import { WalkHud } from "@/features/viewer/WalkHud";
+import { useViewerStore } from "@/store/viewerStore";
 import { sampleFromUrl, usePlan } from "./usePlan";
 
 export function App() {
   const state = usePlan(sampleFromUrl(window.location.search));
   const cam = new URLSearchParams(window.location.search).get("cam");
+  const mode = useViewerStore((s) => s.mode);
 
   return (
     <div className="flex h-dvh flex-col bg-background text-foreground">
@@ -16,9 +20,12 @@ export function App() {
             <span className="text-sm text-muted-foreground">{state.plan.name}</span>
           )}
         </div>
-        <Button size="sm" disabled>
-          Planını yükle
-        </Button>
+        <div className="flex items-center gap-2">
+          {state.status === "ready" && <ModeSwitcher />}
+          <Button size="sm" variant="outline" disabled>
+            Planını yükle
+          </Button>
+        </div>
       </header>
       <main className="relative min-h-0 flex-1">
         {state.status === "loading" && (
@@ -32,16 +39,21 @@ export function App() {
         {state.status === "ready" && (
           <>
             <Viewer plan={state.plan} cameraPreset={isCameraPreset(cam) ? cam : undefined} />
-            {state.warnings.length > 0 && (
+            {mode === "walk" && <WalkHud />}
+            {mode !== "walk" && state.warnings.length > 0 && (
               <ul className="absolute top-2 left-2 rounded-md bg-amber-50 p-2 text-xs text-amber-900 shadow">
                 {state.warnings.map((w) => (
                   <li key={w}>{w}</li>
                 ))}
               </ul>
             )}
-            <p className="pointer-events-none absolute bottom-2 left-2 text-xs text-muted-foreground">
-              Sol tık: döndür · Sağ tık: kaydır · Tekerlek: yakınlaştır
-            </p>
+            {mode !== "walk" && (
+              <p className="pointer-events-none absolute bottom-2 left-2 text-xs text-muted-foreground">
+                {mode === "top"
+                  ? "Sürükle: kaydır · Tekerlek: yakınlaştır"
+                  : "Sol tık: döndür · Sağ tık: kaydır · Tekerlek: yakınlaştır"}
+              </p>
+            )}
           </>
         )}
       </main>

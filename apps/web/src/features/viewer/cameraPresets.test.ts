@@ -1,7 +1,15 @@
 import { readFileSync } from "node:fs";
 import { normalizePlan, Plan, pointInPolygon } from "@ev3d/plan-core";
 import { describe, expect, it } from "vitest";
-import { CAMERA_PRESETS, cameraPose, EYE_HEIGHT, isCameraPreset } from "./cameraPresets";
+import {
+  CAMERA_PRESETS,
+  cameraPose,
+  EYE_HEIGHT,
+  isCameraPreset,
+  MODE_FOV,
+  topViewDistance,
+  walkSpawn,
+} from "./cameraPresets";
 
 const raw = JSON.parse(
   readFileSync(new URL("../../../public/samples/daire-2-1.json", import.meta.url), "utf8"),
@@ -37,5 +45,29 @@ describe("cameraPose", () => {
     expect(isCameraPreset("salon")).toBe(true);
     expect(isCameraPreset("x")).toBe(false);
     expect(isCameraPreset(null)).toBe(false);
+  });
+});
+
+describe("walkSpawn", () => {
+  it("starts in the room the camera looks at, facing the camera direction", () => {
+    const s = walkSpawn(floor, { x: 8.75, z: 7 }, { x: 0, z: -1 });
+    const kitchen = floor.rooms.find((r) => r.type === "kitchen")!;
+    expect(pointInPolygon({ x: s.x, y: s.z }, kitchen.polygon)).toBe(true);
+    expect(s.yaw).toBeCloseTo(0, 9);
+    expect(walkSpawn(floor, { x: 8.75, z: 7 }, { x: -1, z: 0 }).yaw).toBeCloseTo(Math.PI / 2, 9);
+  });
+
+  it("falls back to the living room when the target is outside", () => {
+    const s = walkSpawn(floor, { x: -20, z: -20 }, { x: 0, z: -1 });
+    const salon = floor.rooms.find((r) => r.type === "living")!;
+    expect(pointInPolygon({ x: s.x, y: s.z }, salon.polygon)).toBe(true);
+  });
+});
+
+describe("topViewDistance", () => {
+  it("fits the 9 m plan depth in a narrow lens", () => {
+    const d = topViewDistance(floor, MODE_FOV.top);
+    // Visible half height at that distance covers half the plan depth (4.5 m) with margin.
+    expect(d * Math.tan((MODE_FOV.top * Math.PI) / 360)).toBeGreaterThan(4.5);
   });
 });
