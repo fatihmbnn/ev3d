@@ -23,3 +23,6 @@ Thumbs.db
 
 # Serena
 .serena/cache/
+
+# Visual QA captures (baseline lives in tests/visual/baseline)
+tests/visual/current/
