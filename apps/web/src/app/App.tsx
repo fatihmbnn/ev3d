@@ -1,4 +1,7 @@
+import { normalizePlan, type Plan } from "@ev3d/plan-core";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { loadDraft } from "@/features/plan-editor/model/draft";
 import { isCameraPreset } from "@/features/viewer/cameraPresets";
 import { ModeSwitcher } from "@/features/viewer/ModeSwitcher";
 import { FpsReadout } from "@/features/viewer/FpsMeter";
@@ -7,7 +10,15 @@ import { Viewer } from "@/features/viewer/Viewer";
 import { WalkHud } from "@/features/viewer/WalkHud";
 import { useViewerStore } from "@/store/viewerStore";
 import { applySceneParams } from "./sceneParams";
-import { sampleFromUrl, usePlan } from "./usePlan";
+import { HomeScreen } from "./HomeScreen";
+
+import { parseRoute, routeSearch, type Route } from "./route";
+import { SAMPLES, sampleFromUrl, usePlan } from "./usePlan";
+
+// Konva and the editor load only when the 2D editor opens.
+const EditorScreen = lazy(() =>
+  import("@/features/plan-editor/EditorScreen").then((m) => ({ default: m.EditorScreen })),
+);
 
 // ?time=13&quality=medium: deterministic lighting for visual QA and shared links.
 applySceneParams(window.location.search);
@@ -16,8 +27,77 @@ if (new URLSearchParams(window.location.search).get("cam") === "kusbakisi") {
   useViewerStore.getState().setMode("top");
 }
 
+type PlanState = ReturnType<typeof usePlan>;
+
 export function App() {
+  const [route, setRoute] = useState<Route>(() => parseRoute(window.location.search));
+  useEffect(() => {
+    const onPop = () => setRoute(parseRoute(window.location.search));
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  const go = (next: Route) => {
+    window.history.pushState(
+      null,
+      "",
+      `${window.location.pathname}${routeSearch(next, window.location.search)}`,
+    );
+    setRoute(next);
+  };
+
+  if (route.screen === "home") {
+    return (
+      <HomeScreen
+        hasDraft={loadDraft() !== null}
+        onNew={() => go({ screen: "editor", source: "new" })}
+        onDraft={() => go({ screen: "editor", source: "draft" })}
+        onSample={() => go({ screen: "editor", source: "sample" })}
+        onSample3D={() => go({ screen: "viewer", source: "sample", sample: "2+1" })}
+      />
+    );
+  }
+  if (route.screen === "editor") {
+    return (
+      <Suspense fallback={<p className="p-4 text-sm text-muted-foreground">Editör yükleniyor…</p>}>
+        <EditorScreen
+          source={route.source}
+          sampleUrl={SAMPLES["2+1"]!}
+          onOpen3D={() => go({ screen: "viewer", source: "draft" })}
+          onHome={() => go({ screen: "home" })}
+        />
+      </Suspense>
+    );
+  }
+  const onEdit = () =>
+    go({ screen: "editor", source: route.source === "draft" ? "draft" : "sample" });
+  return route.source === "draft" ? (
+    <DraftViewer onEdit={onEdit} onHome={() => go({ screen: "home" })} />
+  ) : (
+    <SampleViewer onEdit={onEdit} onHome={() => go({ screen: "home" })} />
+  );
+}
+
+interface ViewerProps {
+  onEdit: () => void;
+  onHome: () => void;
+}
+
+function SampleViewer(props: ViewerProps) {
   const state = usePlan(sampleFromUrl(window.location.search));
+  return <ViewerScreen state={state} {...props} />;
+}
+
+function DraftViewer(props: ViewerProps) {
+  const [state] = useState<PlanState>(() => {
+    const draft: Plan | null = loadDraft();
+    if (!draft) return { status: "error", message: "Kayıtlı taslak bulunamadı." };
+    const { plan, warnings } = normalizePlan(draft);
+    return { status: "ready", plan, warnings };
+  });
+  return <ViewerScreen state={state} {...props} />;
+}
+
+function ViewerScreen({ state, onEdit, onHome }: ViewerProps & { state: PlanState }) {
   const cam = new URLSearchParams(window.location.search).get("cam");
   const mode = useViewerStore((s) => s.mode);
   const qa = useViewerStore((s) => s.qa);
@@ -27,15 +107,19 @@ export function App() {
     <div className="flex h-dvh flex-col bg-background text-foreground">
       <header className="flex items-center justify-between gap-4 border-b px-4 py-2">
         <div className="flex items-baseline gap-3">
-          <h1 className="text-lg font-semibold">EV3D</h1>
+          <h1 className="text-lg font-semibold">
+            <button type="button" onClick={onHome}>
+              EV3D
+            </button>
+          </h1>
           {state.status === "ready" && (
             <span className="text-sm text-muted-foreground">{state.plan.name}</span>
           )}
         </div>
         <div className="flex items-center gap-2">
           {state.status === "ready" && <ModeSwitcher />}
-          <Button size="sm" variant="outline" disabled>
-            Planını yükle
+          <Button size="sm" variant="outline" onClick={onEdit}>
+            2D'de düzenle
           </Button>
         </div>
       </header>

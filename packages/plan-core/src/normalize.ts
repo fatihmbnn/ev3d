@@ -262,8 +262,17 @@ export function detectRooms(
 ): Room[] {
   const faces = findRooms(walls, minArea);
   const unused = [...existing];
+  const usedIds = new Set(existing.map((r) => r.id));
+  const usedNames = new Set(existing.map((r) => r.name));
   let counter = 0;
-  return faces.map((face) => {
+  const nextAuto = () => {
+    do counter++;
+    while (usedIds.has(`room_auto_${counter}`) || usedNames.has(`Oda ${counter}`));
+    usedIds.add(`room_auto_${counter}`);
+    usedNames.add(`Oda ${counter}`);
+    return counter;
+  };
+  const matched = faces.map((face) => {
     const idx = unused.findIndex(
       (r) => r.polygon.length >= 3 && pointInPolygon(labelPoint(r.polygon), face.polygon),
     );
@@ -271,10 +280,16 @@ export function detectRooms(
       const [room] = unused.splice(idx, 1);
       return { ...room!, polygon: face.polygon };
     }
-    counter++;
+    return null;
+  });
+  // New faces get ids and names that no kept or existing room uses ("Oda 1", "Oda 2", …).
+  return faces.map((face, i) => {
+    const kept = matched[i];
+    if (kept) return kept;
+    const n = nextAuto();
     return {
-      id: `room_auto_${counter}`,
-      name: `Oda ${counter}`,
+      id: `room_auto_${n}`,
+      name: `Oda ${n}`,
       type: "other",
       polygon: face.polygon,
       floorMaterial: "parquet_oak",
@@ -302,7 +317,13 @@ export interface NormalizeResult {
   warnings: string[];
 }
 
-function normalizeFloor(floor: Floor, opt: NormalizeOptions, warnings: string[]): Floor {
+/** Normalizes one floor: walls, openings and rooms. Warnings are appended in Turkish. */
+export function normalizeFloor(
+  floor: Floor,
+  options: Partial<NormalizeOptions> = {},
+  warnings: string[] = [],
+): Floor {
+  const opt = { ...defaultNormalizeOptions, ...options };
   const walls = normalizeWalls(floor.walls, opt);
   const { openings, dropped } = attachOpenings(
     floor.openings,

@@ -48,3 +48,16 @@
 - **Kamera düzeltmesi:** Kamera efekti boyut değişiminde yeniden çalışınca `?cam=salon` gibi başlangıç pozlarını maket pozuna geri götürüyordu; mod değişmediyse (kuşbakışı hariç) kamera artık yerinde kalır.
 - **Görsel QA bulguları (3 tur):** Güneş hedefi sahne ağacında değildi (gölge kamerası orijine bakıyordu) → hedef sahnede `Object3D`. Göz hizasında tavan görünür ve gölge verir. Orta/yüksek profilde MSAA ×4 (süpürgelik ince kenarı SMAA ile toparlanmıyordu). N8AO yarıçapı 0.35 m. Lamba menzili oda boyutuyla sınırlı, gece dış zemin koyu. Örnekte hol mermer, mutfak beyaz seramik (`large_grey_tiles` dış mekân taşı gibi duruyordu).
 - **Ertelenenler:** Oda bazlı duvar boyası (yüz → oda eşlemesi), boya renk seçici arayüzü, halı ve duvar doku seçenekleri (tuğla, lambri) Faz 6 malzeme slotlarıyla birlikte.
+
+## 2026-12-12 — Faz 4
+- **Editör = react-konva (konva 10, react-konva 19).** Dünya katmanı tek `Group` içinde metre cinsinden çizilir (ölçek = piksel/metre); yazılar ve ölçü etiketleri ekran uzayında sabit boyutta. Konva yalnızca editör açılınca yüklenir (lazy chunk, 113 KB gzip).
+- **Her komut normalize eder:** Editör komutları saf fonksiyonlardır ve sonuçta `normalizeFloor` çalıştırır (birleşim bölme, köşe kaynağı, oda bulma). Bunun için `normalizeFloor` plan-core'dan dışa açıldı. Uç uca değen eş doğrultulu duvarlar normalize'da birleşmediği için "Duvarı böl" kalıcıdır.
+- **Otomatik oda adları benzersiz:** `detectRooms` yeni odalara mevcut id/adlarla çakışmayan `room_auto_N` / "Oda N" verir (editörde oda eklendikçe adlar karışmasın diye).
+- **Snap önceliği:** uç nokta > (açı ışını ile) duvar gövdesi > 45° adımlı açı (uzunluk 5 cm'e yuvarlı) > 5 cm ızgara. Tolerans ekranda 10 px. Alt basılıyken snap kapalı.
+- **Hızlı çizim:** Duvar aracında rakam yazıp Enter, imlecin yönünde (açıya oturtulmuş) o uzunlukta duvar çizer; zincir ilk noktaya veya mevcut bir köşeye kapanınca biter. Kabul hedefi (2 dk) bunun için.
+- **Geri al:** Belge geçmişi (en çok 200 adım) zustand store'unda; sürükleme boyunca önizleme `replace`, bırakınca tek adım. Seçim/görünüm geçmişe girmez.
+- **Yönlendirme:** Router kütüphanesi yok; ekranlar sorgu parametresinden okunur (`route.ts`), `pushState` + `popstate`. Editör planı localStorage'da taslak (`ev3d.draft.v1`), böylece `?view=draft` ve yenileme planı kaybetmez. Önceki "parametresiz açılınca örnek 3D" davranışı ana sayfayla değişti; `?sample=2+1` aynen çalışır.
+- **"3D'ye Geç":** `normalizePlan` uyarıları ve "kapalı oda yok" uyarısı varsa onay diyaloğu ("Yine de devam" / "Düzenlemeye dön"); duvarsız planda geçilmez.
+- **Kapı varsayılanları** 0.9×2.1 m, pencere 1.2×1.3 m denizlik 0.9; boşluklar duvar ucuna/birbirine 5 cm'den yaklaşamaz, sığmazsa eklenmez.
+- **Kapsam dışı (sonraya):** "Görüntüyü döndür/hizala" etkileşimli tutamak yerine panelde sayısal döndür/kaydır; otomatik algılanan elemanların sarı gösterimi hazır (`confidence < 0.6`) ama Faz 5 importer'larıyla anlam kazanacak.
+
