@@ -1,0 +1,209 @@
+import type { PxSegment } from "./graph";
+
+type P = { x: number; y: number };
+const DEG = Math.PI / 180;
+
+export const segLength = (s: PxSegment) => Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y);
+
+/**
+ * Dominant drawing angle in (−45°, 45°]: length-weighted mean of segment angles modulo 90°
+ * (computed on 4θ so 0° and 90° vote together). Used to undo a slightly rotated scan.
+ */
+export function dominantAngle(segs: readonly PxSegment[]): number {
+  let c = 0;
+  let s = 0;
+  for (const g of segs) {
+    const L = segLength(g);
+    const a = Math.atan2(g.b.y - g.a.y, g.b.x - g.a.x);
+    c += L * Math.cos(4 * a);
+    s += L * Math.sin(4 * a);
+  }
+  return Math.atan2(s, c) / 4;
+}
+
+export const rotatePoint = (p: P, angle: number): P => ({
+  x: p.x * Math.cos(angle) - p.y * Math.sin(angle),
+  y: p.x * Math.sin(angle) + p.y * Math.cos(angle),
+});
+
+export function rotateSegments(segs: readonly PxSegment[], angle: number): PxSegment[] {
+  return segs.map((s) => ({ ...s, a: rotatePoint(s.a, angle), b: rotatePoint(s.b, angle) }));
+}
+
+type Axis = "h" | "v" | null;
+export function axisOf(s: PxSegment, tolDeg = 10): Axis {
+  const a = Math.abs(Math.atan2(s.b.y - s.a.y, s.b.x - s.a.x));
+  if (a < tolDeg * DEG || a > Math.PI - tolDeg * DEG) return "h";
+  if (Math.abs(a - Math.PI / 2) < tolDeg * DEG) return "v";
+  return null;
+}
+
+/** Makes near-axis segments exactly horizontal/vertical, ordered so a < b along the axis. */
+export function snapAxes(segs: readonly PxSegment[]): PxSegment[] {
+  return segs.map((s) => {
+    const ax = axisOf(s);
+    if (ax === "h") {
+      const y = (s.a.y + s.b.y) / 2;
+      const [x0, x1] = [s.a.x, s.b.x].sort((p, q) => p - q);
+      return { ...s, a: { x: x0!, y }, b: { x: x1!, y } };
+    }
+    if (ax === "v") {
+      const x = (s.a.x + s.b.x) / 2;
+      const [y0, y1] = [s.a.y, s.b.y].sort((p, q) => p - q);
+      return { ...s, a: { x, y: y0! }, b: { x, y: y1! } };
+    }
+    return s;
+  });
+}
+
+interface Line {
+  axis: "h" | "v";
+  /** Perpendicular coordinate (y for horizontal lines). */
+  c: number;
+  /** Merged runs along the line [start, end, thickness]. */
+  runs: { s: number; e: number; t: number }[];
+}
+
+/**
+ * Groups axis segments into wall lines (same perpendicular coordinate within half a wall
+ * thickness), sets each line's coordinate to the length-weighted mean and merges overlapping
+ * runs and runs separated by less than `joinGap` px (skeleton breaks at junctions).
+ */
+export function buildLines(segs: readonly PxSegment[], joinGap: number): Line[] {
+  const lines: Line[] = [];
+  for (const axis of ["h", "v"] as const) {
+    const items = segs
+      .filter((s) => axisOf(s, 1) === axis)
+      .map((s) => ({
+        c: axis === "h" ? s.a.y : s.a.x,
+        s: axis === "h" ? s.a.x : s.a.y,
+        e: axis === "h" ? s.b.x : s.b.y,
+        t: s.thickness,
+      }))
+      .sort((p, q) => p.c - q.c);
+    let group: typeof items = [];
+    const flush = () => {
+      if (!group.length) return;
+      let wsum = 0;
+      let csum = 0;
+      for (const g of group) {
+        const L = g.e - g.s;
+        wsum += L;
+        csum += L * g.c;
+      }
+      const runs = group.map((g) => ({ s: g.s, e: g.e, t: g.t })).sort((p, q) => p.s - q.s);
+      const merged: Line["runs"] = [];
+      for (const r of runs) {
+        const last = merged[merged.length - 1];
+        if (last && r.s <= last.e + Math.max(joinGap, Math.min(last.t, r.t))) {
+          const l1 = last.e - last.s;
+          const l2 = r.e - r.s;
+          last.t = (last.t * l1 + r.t * l2) / Math.max(1e-6, l1 + l2);
+          last.e = Math.max(last.e, r.e);
+        } else merged.push({ ...r });
+      }
+      lines.push({ axis, c: csum / Math.max(1e-6, wsum), runs: merged });
+      group = [];
+    };
+    for (const it of items) {
+      const last = group[group.length - 1];
+      if (last && it.c - last.c > Math.max(2, Math.min(last.t, it.t) / 2)) flush();
+      group.push(it);
+    }
+    flush();
+  }
+  return lines;
+}
+
+export function linesToSegments(lines: readonly Line[]): PxSegment[] {
+  const out: PxSegment[] = [];
+  for (const l of lines) {
+    for (const r of l.runs) {
+      out.push(
+        l.axis === "h"
+          ? { a: { x: r.s, y: l.c }, b: { x: r.e, y: l.c }, thickness: r.t }
+          : { a: { x: l.c, y: r.s }, b: { x: l.c, y: r.e }, thickness: r.t },
+      );
+    }
+  }
+  return out;
+}
+
+/**
+ * Extends or trims axis segment ends onto a perpendicular segment that they nearly touch (L and
+ * T junctions), so the wall graph closes and rooms can be found.
+ */
+export function snapEnds(segs: PxSegment[], tolerance: number): PxSegment[] {
+  const out = segs.map((s) => ({ ...s, a: { ...s.a }, b: { ...s.b } }));
+  for (const s of out) {
+    const ax = axisOf(s, 1);
+    if (!ax) continue;
+    for (const end of ["a", "b"] as const) {
+      const p = s[end];
+      let best: { v: number; d: number } | null = null;
+      for (const o of out) {
+        if (o === s) continue;
+        const oax = axisOf(o, 1);
+        if (!oax || oax === ax) continue;
+        const tol = tolerance + Math.max(s.thickness, o.thickness) / 2;
+        if (ax === "h") {
+          // o is vertical at x = o.a.x, spanning y.
+          const inSpan = p.y >= o.a.y - tol && p.y <= o.b.y + tol;
+          const d = Math.abs(p.x - o.a.x);
+          if (inSpan && d <= tol && (!best || d < best.d)) best = { v: o.a.x, d };
+        } else {
+          const inSpan = p.x >= o.a.x - tol && p.x <= o.b.x + tol;
+          const d = Math.abs(p.y - o.a.y);
+          if (inSpan && d <= tol && (!best || d < best.d)) best = { v: o.a.y, d };
+        }
+      }
+      if (best) {
+        if (ax === "h") p.x = best.v;
+        else p.y = best.v;
+      }
+    }
+  }
+  // Perpendicular partners that end just short of this segment get extended to it as well
+  // (handled by the loop above from their side); finally drop degenerate pieces.
+  return out.filter((s) => segLength(s) > 1);
+}
+
+/**
+ * Thinning stops short of a stroke's real end (by about half its width, more where the end
+ * forks). Pushes each axis segment end outwards while the wall mask continues, up to `maxExt`.
+ */
+export function extendToMask(
+  segs: readonly PxSegment[],
+  mask: { width: number; height: number; data: Uint8Array },
+  maxExtFactor = 1,
+): PxSegment[] {
+  const on = (x: number, y: number) => {
+    const xi = Math.round(x);
+    const yi = Math.round(y);
+    return (
+      xi >= 0 &&
+      yi >= 0 &&
+      xi < mask.width &&
+      yi < mask.height &&
+      mask.data[yi * mask.width + xi] === 1
+    );
+  };
+  return segs.map((s) => {
+    const ax = axisOf(s, 1);
+    if (!ax) return s;
+    const max = Math.ceil(s.thickness * maxExtFactor);
+    const a = { ...s.a };
+    const b = { ...s.b };
+    const dx = ax === "h" ? 1 : 0;
+    const dy = ax === "v" ? 1 : 0;
+    for (let k = 0; k < max && on(a.x - dx, a.y - dy); k++) {
+      a.x -= dx;
+      a.y -= dy;
+    }
+    for (let k = 0; k < max && on(b.x + dx, b.y + dy); k++) {
+      b.x += dx;
+      b.y += dy;
+    }
+    return { ...s, a, b };
+  });
+}

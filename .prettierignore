@@ -8,3 +8,6 @@ test-results
 docs
 CLAUDE.md
 apps/web/public
+tools/ml/.venv
+tools/ml/.cache
+tests/fixtures/plans/*.json

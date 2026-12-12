@@ -29,3 +29,10 @@ tests/visual/current/
 
 # Downloaded source assets (re-created by tools/assets/download_polyhaven.mjs)
 tools/assets/.cache/
+
+# Tesseract language data (tools/ocr/download_tessdata.mjs)
+apps/web/public/tessdata/
+
+# ML tooling
+tools/ml/.venv/
+tools/ml/.cache/

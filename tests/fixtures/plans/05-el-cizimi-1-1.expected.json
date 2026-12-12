@@ -1,0 +1,272 @@
+{
+  "file": "05-el-cizimi-1-1.png",
+  "variant": "hand",
+  "clean": false,
+  "hasDimensions": true,
+  "hasLabels": true,
+  "pixelsPerMeter": 85,
+  "origin": {
+    "x": 170,
+    "y": 170
+  },
+  "plan": {
+    "walls": [
+      {
+        "id": "w0",
+        "a": {
+          "x": 0,
+          "y": 0
+        },
+        "b": {
+          "x": 7,
+          "y": 0
+        },
+        "thickness": 0.25,
+        "height": 2.7,
+        "kind": "exterior"
+      },
+      {
+        "id": "w1",
+        "a": {
+          "x": 7,
+          "y": 0
+        },
+        "b": {
+          "x": 7,
+          "y": 6
+        },
+        "thickness": 0.25,
+        "height": 2.7,
+        "kind": "exterior"
+      },
+      {
+        "id": "w2",
+        "a": {
+          "x": 7,
+          "y": 6
+        },
+        "b": {
+          "x": 0,
+          "y": 6
+        },
+        "thickness": 0.25,
+        "height": 2.7,
+        "kind": "exterior"
+      },
+      {
+        "id": "w3",
+        "a": {
+          "x": 0,
+          "y": 6
+        },
+        "b": {
+          "x": 0,
+          "y": 0
+        },
+        "thickness": 0.25,
+        "height": 2.7,
+        "kind": "exterior"
+      },
+      {
+        "id": "w4",
+        "a": {
+          "x": 3.6,
+          "y": 0
+        },
+        "b": {
+          "x": 3.6,
+          "y": 3.4
+        },
+        "thickness": 0.12,
+        "height": 2.7,
+        "kind": "interior"
+      },
+      {
+        "id": "w5",
+        "a": {
+          "x": 0,
+          "y": 3.4
+        },
+        "b": {
+          "x": 5.4,
+          "y": 3.4
+        },
+        "thickness": 0.12,
+        "height": 2.7,
+        "kind": "interior"
+      },
+      {
+        "id": "w6",
+        "a": {
+          "x": 5.4,
+          "y": 0
+        },
+        "b": {
+          "x": 5.4,
+          "y": 3.4
+        },
+        "thickness": 0.12,
+        "height": 2.7,
+        "kind": "interior"
+      }
+    ],
+    "openings": [
+      {
+        "id": "o0",
+        "wallId": "w5",
+        "type": "door",
+        "offset": 1.8,
+        "width": 0.9,
+        "height": 2.1,
+        "sill": 0,
+        "swing": "left",
+        "swingSide": "front"
+      },
+      {
+        "id": "o1",
+        "wallId": "w5",
+        "type": "door",
+        "offset": 4.5,
+        "width": 0.8,
+        "height": 2.1,
+        "sill": 0,
+        "swing": "right",
+        "swingSide": "front"
+      },
+      {
+        "id": "o2",
+        "wallId": "w2",
+        "type": "door",
+        "offset": 1.5,
+        "width": 1,
+        "height": 2.1,
+        "sill": 0,
+        "swing": "left",
+        "swingSide": "front"
+      },
+      {
+        "id": "o3",
+        "wallId": "w0",
+        "type": "window",
+        "offset": 1.8,
+        "width": 1.4,
+        "height": 1.3,
+        "sill": 0.9,
+        "swing": "none",
+        "swingSide": "front"
+      },
+      {
+        "id": "o4",
+        "wallId": "w0",
+        "type": "window",
+        "offset": 6.2,
+        "width": 1,
+        "height": 1.3,
+        "sill": 0.9,
+        "swing": "none",
+        "swingSide": "front"
+      },
+      {
+        "id": "o5",
+        "wallId": "w3",
+        "type": "window",
+        "offset": 1.5,
+        "width": 1.6,
+        "height": 1.3,
+        "sill": 0.9,
+        "swing": "none",
+        "swingSide": "front"
+      },
+      {
+        "id": "o6",
+        "wallId": "w1",
+        "type": "window",
+        "offset": 4.2,
+        "width": 1.4,
+        "height": 1.3,
+        "sill": 0.9,
+        "swing": "none",
+        "swingSide": "front"
+      }
+    ],
+    "rooms": [
+      {
+        "id": "r0",
+        "name": "Yatak Odası",
+        "type": "bedroom",
+        "polygon": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 3.6,
+            "y": 0
+          },
+          {
+            "x": 3.6,
+            "y": 3.4
+          },
+          {
+            "x": 0,
+            "y": 3.4
+          }
+        ]
+      },
+      {
+        "id": "r1",
+        "name": "Banyo",
+        "type": "bathroom",
+        "polygon": [
+          {
+            "x": 3.6,
+            "y": 0
+          },
+          {
+            "x": 5.4,
+            "y": 0
+          },
+          {
+            "x": 5.4,
+            "y": 3.4
+          },
+          {
+            "x": 3.6,
+            "y": 3.4
+          }
+        ]
+      },
+      {
+        "id": "r2",
+        "name": "Salon",
+        "type": "living",
+        "polygon": [
+          {
+            "x": 5.4,
+            "y": 0
+          },
+          {
+            "x": 7,
+            "y": 0
+          },
+          {
+            "x": 7,
+            "y": 6
+          },
+          {
+            "x": 0,
+            "y": 6
+          },
+          {
+            "x": 0,
+            "y": 3.4
+          },
+          {
+            "x": 5.4,
+            "y": 3.4
+          }
+        ]
+      }
+    ]
+  }
+}

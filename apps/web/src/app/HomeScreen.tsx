@@ -1,5 +1,7 @@
 import { FileUp, PencilRuler, Sparkles } from "lucide-react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { ACCEPTED_IMAGES } from "@/features/import/decode";
 
 interface Props {
   hasDraft: boolean;
@@ -7,10 +9,27 @@ interface Props {
   onDraft: () => void;
   onSample: () => void;
   onSample3D: () => void;
+  onFile: (file: File) => void;
 }
 
-/** Start page (doc §13): upload (Faz 5), draw an empty plan, or try the sample house. */
-export function HomeScreen({ hasDraft, onNew, onDraft, onSample, onSample3D }: Props) {
+const IMAGE_RE = /\.(png|jpe?g|webp|heic|heif)$/i;
+
+/** Start page (doc §13): upload a plan image, draw an empty plan, or try the sample house. */
+export function HomeScreen({ hasDraft, onNew, onDraft, onSample, onSample3D, onFile }: Props) {
+  const input = useRef<HTMLInputElement>(null);
+  const [drag, setDrag] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const pick = (file: File | undefined) => {
+    if (!file) return;
+    if (!IMAGE_RE.test(file.name) && !file.type.startsWith("image/")) {
+      setError(
+        "Şimdilik yalnızca resim (PNG, JPG, WebP, HEIC) destekleniyor; PDF, DXF, IFC sonraki fazda.",
+      );
+      return;
+    }
+    setError(null);
+    onFile(file);
+  };
   return (
     <div className="flex h-dvh flex-col bg-background text-foreground">
       <header className="border-b px-4 py-2">
@@ -23,16 +42,42 @@ export function HomeScreen({ hasDraft, onNew, onDraft, onSample, onSample3D }: P
             Planını yükle ya da kendin çiz; duvarları düzelt, sonra evin içinde dolaş.
           </p>
         </div>
-        <div
-          aria-disabled
-          className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed p-8 text-center text-muted-foreground"
+        <button
+          type="button"
+          data-testid="upload-zone"
+          onClick={() => input.current?.click()}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDrag(true);
+          }}
+          onDragLeave={() => setDrag(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDrag(false);
+            pick(e.dataTransfer.files[0]);
+          }}
+          className={`flex flex-col items-center gap-2 rounded-xl border-2 border-dashed p-8 text-center transition-colors hover:bg-muted ${drag ? "border-primary bg-muted" : ""}`}
         >
           <FileUp className="size-8" />
-          <p className="font-medium">Planını yükle</p>
-          <p className="text-xs">
-            Resim, PDF, DXF, DWG, IFC, SVG: plan içe aktarma yakında (Faz 5).
+          <span className="font-medium">Planını yükle</span>
+          <span className="text-xs text-muted-foreground">
+            Resim veya telefon fotoğrafı (PNG, JPG, WebP, HEIC). Sürükle bırak ya da tıkla. Analiz
+            bu cihazda yapılır.
+          </span>
+        </button>
+        <input
+          ref={input}
+          type="file"
+          accept={ACCEPTED_IMAGES}
+          className="hidden"
+          data-testid="upload-input"
+          onChange={(e) => pick(e.target.files?.[0])}
+        />
+        {error && (
+          <p className="text-sm text-destructive" role="alert">
+            {error}
           </p>
-        </div>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           <Button size="lg" className="h-auto justify-start gap-3 py-4" onClick={onNew}>
             <PencilRuler className="size-5" />

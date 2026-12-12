@@ -168,7 +168,7 @@ export function deleteWall(plan: Plan, wallId: string): EditResult {
 export function updateWall(
   plan: Plan,
   wallId: string,
-  patch: Partial<Pick<Wall, "thickness" | "kind" | "height">> & { length?: number },
+  patch: Partial<Pick<Wall, "thickness" | "kind" | "height" | "confidence">> & { length?: number },
 ): EditResult {
   const floor = floorOf(plan);
   const wall = floor.walls.find((w) => w.id === wallId);
@@ -182,6 +182,15 @@ export function updateWall(
     result = moveVertex(result.plan, wall.b, add(wall.a, scale(dir, length)));
   }
   return result;
+}
+
+/** Marks every wall and opening as checked by the user (importer confidence → 1). */
+export function confirmAll(plan: Plan): EditResult {
+  const floor = floorOf(plan);
+  return withFloor(plan, {
+    walls: floor.walls.map((w) => (w.confidence === undefined ? w : { ...w, confidence: 1 })),
+    openings: floor.openings.map((o) => (o.confidence === undefined ? o : { ...o, confidence: 1 })),
+  });
 }
 
 /** Valid centre offset for an opening of `width` on `wall`, or null if it does not fit. */

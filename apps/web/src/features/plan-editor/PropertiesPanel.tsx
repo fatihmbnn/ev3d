@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { useEditorStore, usePlanDoc } from "./editorStore";
 import {
+  confirmAll,
   deleteOpening,
   deleteWall,
   floorOf,
@@ -69,6 +70,7 @@ export function PropertiesPanel() {
   const apply = useEditorStore((s) => s.apply);
   const select = useEditorStore((s) => s.select);
 
+  const lowWalls = floor.walls.filter((w) => (w.confidence ?? 1) < 0.6).length;
   const wall =
     selection?.kind === "wall" ? floor.walls.find((w) => w.id === selection.id) : undefined;
   const opening =
@@ -105,6 +107,19 @@ export function PropertiesPanel() {
 
       {wall && (
         <Section title="Duvar">
+          {(wall.confidence ?? 1) < 0.6 && (
+            <div className="flex items-center justify-between gap-2 rounded-md bg-amber-50 p-2 text-xs text-amber-900">
+              <span>Otomatik bulundu, emin değilim.</span>
+              <Button
+                size="sm"
+                variant="outline"
+                data-testid="confirm-wall"
+                onClick={() => apply(updateWall(plan, wall.id, { confidence: 1 }))}
+              >
+                Doğru
+              </Button>
+            </div>
+          )}
           <NumberField
             label="Uzunluk (m)"
             value={wallLength(wall)}
@@ -290,6 +305,19 @@ export function PropertiesPanel() {
           {floor.walls.length} duvar · {floor.openings.length} kapı/pencere · {floor.rooms.length}{" "}
           oda
         </p>
+        {lowWalls > 0 && (
+          <div className="flex items-center justify-between gap-2 rounded-md bg-amber-50 p-2 text-xs text-amber-900">
+            <span>{lowWalls} sarı duvar kontrol bekliyor.</span>
+            <Button
+              size="sm"
+              variant="outline"
+              data-testid="confirm-all"
+              onClick={() => apply(confirmAll(plan))}
+            >
+              Hepsi doğru
+            </Button>
+          </div>
+        )}
         {warnings.length > 0 && (
           <ul role="status" className="rounded-md bg-amber-50 p-2 text-xs text-amber-900">
             {warnings.map((w) => (

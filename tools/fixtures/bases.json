@@ -1,0 +1,115 @@
+{
+  "_comment": "Compact base plans for the synthetic fixture set (metres). walls: [ax, ay, bx, by, kind]; openings: [wallIndex, type, offsetFromA, width, swing]; rooms: [name, type, polygon as flat x,y list]. Base 'daire-2-1' is read from apps/web/public/samples/daire-2-1.json.",
+  "studyo-1-1": {
+    "name": "1+1 Stüdyo",
+    "walls": [
+      [0, 0, 7, 0, "exterior"],
+      [7, 0, 7, 6, "exterior"],
+      [7, 6, 0, 6, "exterior"],
+      [0, 6, 0, 0, "exterior"],
+      [3.6, 0, 3.6, 3.4, "interior"],
+      [0, 3.4, 5.4, 3.4, "interior"],
+      [5.4, 0, 5.4, 3.4, "interior"]
+    ],
+    "openings": [
+      [5, "door", 1.8, 0.9, "left"],
+      [5, "door", 4.5, 0.8, "right"],
+      [2, "door", 1.5, 1.0, "left"],
+      [0, "window", 1.8, 1.4, "none"],
+      [0, "window", 6.2, 1.0, "none"],
+      [3, "window", 1.5, 1.6, "none"],
+      [1, "window", 4.2, 1.4, "none"]
+    ],
+    "rooms": [
+      ["Yatak Odası", "bedroom", [0, 0, 3.6, 0, 3.6, 3.4, 0, 3.4]],
+      ["Banyo", "bathroom", [3.6, 0, 5.4, 0, 5.4, 3.4, 3.6, 3.4]],
+      ["Salon", "living", [5.4, 0, 7, 0, 7, 6, 0, 6, 0, 3.4, 5.4, 3.4]]
+    ]
+  },
+  "daire-3-1": {
+    "name": "3+1 Daire",
+    "walls": [
+      [0, 0, 12, 0, "exterior"],
+      [12, 0, 12, 10, "exterior"],
+      [12, 10, 0, 10, "exterior"],
+      [0, 10, 0, 0, "exterior"],
+      [4, 0, 4, 4, "interior"],
+      [8, 0, 8, 4, "interior"],
+      [0, 4, 12, 4, "interior"],
+      [7, 4, 7, 10, "interior"],
+      [7, 7, 12, 7, "interior"],
+      [9.5, 7, 9.5, 10, "interior"]
+    ],
+    "openings": [
+      [6, "door", 2, 0.9, "left"],
+      [6, "door", 6, 0.9, "right"],
+      [6, "door", 10, 0.9, "left"],
+      [7, "passage", 1.5, 1.0, "none"],
+      [8, "door", 1.25, 0.8, "left"],
+      [8, "door", 3.75, 0.8, "right"],
+      [3, "door", 2, 1.0, "left"],
+      [0, "window", 2, 1.4, "none"],
+      [0, "window", 6, 1.4, "none"],
+      [0, "window", 10, 1.4, "none"],
+      [2, "window", 8.5, 2.0, "none"],
+      [1, "window", 5.5, 1.2, "none"],
+      [2, "window", 1.25, 0.6, "none"],
+      [2, "window", 3.75, 0.6, "none"]
+    ],
+    "rooms": [
+      ["Yatak Odası 1", "bedroom", [0, 0, 4, 0, 4, 4, 0, 4]],
+      ["Yatak Odası 2", "bedroom", [4, 0, 8, 0, 8, 4, 4, 4]],
+      ["Yatak Odası 3", "bedroom", [8, 0, 12, 0, 12, 4, 8, 4]],
+      ["Salon", "living", [0, 4, 7, 4, 7, 10, 0, 10]],
+      ["Mutfak", "kitchen", [7, 4, 12, 4, 12, 7, 7, 7]],
+      ["Banyo", "bathroom", [7, 7, 9.5, 7, 9.5, 10, 7, 10]],
+      ["WC", "wc", [9.5, 7, 12, 7, 12, 10, 9.5, 10]]
+    ]
+  },
+  "ev-l": {
+    "name": "L Tipi Ev",
+    "walls": [
+      [0, 0, 13, 0, "exterior"],
+      [13, 0, 13, 6, "exterior"],
+      [13, 6, 7, 6, "exterior"],
+      [7, 6, 7, 11, "exterior"],
+      [7, 11, 0, 11, "exterior"],
+      [0, 11, 0, 0, "exterior"],
+      [5, 0, 5, 6, "interior"],
+      [9, 0, 9, 6, "interior"],
+      [0, 6, 7, 6, "interior"],
+      [3.5, 6, 3.5, 11, "interior"]
+    ],
+    "openings": [
+      [6, "passage", 4, 1.2, "none"],
+      [7, "door", 4.5, 0.9, "left"],
+      [8, "door", 1.75, 0.9, "left"],
+      [8, "door", 5.25, 0.8, "right"],
+      [0, "door", 7, 1.0, "left"],
+      [0, "window", 2.5, 1.6, "none"],
+      [0, "window", 11, 1.4, "none"],
+      [1, "window", 3, 1.4, "none"],
+      [5, "window", 8, 1.6, "none"],
+      [4, "window", 5.25, 1.2, "none"],
+      [3, "window", 2.5, 0.6, "none"]
+    ],
+    "rooms": [
+      ["Salon", "living", [0, 0, 5, 0, 5, 6, 0, 6]],
+      ["Mutfak", "kitchen", [5, 0, 9, 0, 9, 6, 5, 6]],
+      ["Yatak Odası 1", "bedroom", [9, 0, 13, 0, 13, 6, 9, 6]],
+      ["Yatak Odası 2", "bedroom", [0, 6, 3.5, 6, 3.5, 11, 0, 11]],
+      ["Banyo", "bathroom", [3.5, 6, 7, 6, 7, 11, 3.5, 11]]
+    ]
+  },
+  "variants": [
+    { "file": "01-temiz-2-1", "base": "daire-2-1", "style": "clean", "clean": true },
+    { "file": "02-temiz-l", "base": "ev-l", "style": "clean", "dims": true, "clean": true },
+    { "file": "03-ilan-3-1", "base": "daire-3-1", "style": "listing", "dims": true, "clean": true },
+    { "file": "04-egik-foto-2-1", "base": "daire-2-1", "style": "photo", "dims": true },
+    { "file": "05-el-cizimi-1-1", "base": "studyo-1-1", "style": "hand", "dims": true },
+    { "file": "06-taranmis-3-1", "base": "daire-3-1", "style": "scan", "dims": true },
+    { "file": "07-renkli-l", "base": "ev-l", "style": "color", "dims": true, "clean": true },
+    { "file": "08-mobilyali-2-1", "base": "daire-2-1", "style": "furnished", "dims": true },
+    { "file": "09-olcusuz-1-1", "base": "studyo-1-1", "style": "clean", "labels": false }
+  ]
+}

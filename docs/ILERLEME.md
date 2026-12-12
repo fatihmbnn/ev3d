@@ -7,7 +7,8 @@
 | 2 | tamamlandı (2026-12-12) | Rapier yürüme, WASD + işaretçi kilidi, mobil joystick, kuşbakışı, animasyonlu mod geçişleri |
 | 3 | tamamlandı (2026-12-12) | HDRI, gün saati güneşi + gölge, oda lambaları, N8AO/Bloom/AgX/SMAA/Vignette, KTX2 PBR malzemeler, kalite profilleri, PerformanceMonitor |
 | 4 | tamamlandı (2026-12-12) | Konva 2D editör, tüm araçlar, snap, undo/redo, ana sayfa, "3D'ye Geç" |
-| 5 | başlamadı | Resim/PDF/DXF/SVG importer'ları |
+| 5 | tamamlandı (2026-12-12) | Resim import: klasik CV + ONNX duvar modeli + Tesseract OCR, kanal birleştirme, güven puanı, ölçek, yükleme ekranı |
+| 6 | başlamadı | Eşya sistemi |
 
 ## Faz 0 özeti
 - Paketler: `apps/web` (Vite, boş R3F sahnesi), `apps/api` (Hono, `GET /api/health`, port 8787), `packages/plan-core` (şimdilik `planToWorld` koordinat yardımcısı + test).
@@ -47,6 +48,15 @@
 - Kabul: E2E boş tuvalden 8×6 m, 3 odalı, 2 kapı + 1 pencereli evi çizip 3D'ye aktarıyor ve geri dönüyor (~2 sn; insan için ~20 tıklama + 4 uzunluk).
 - Testler: 118 birim, 6 E2E. Ana bundle 428 KB gzip; editör (Konva dahil) ayrı 113 KB chunk.
 
+## Faz 5 özeti
+- Akış: ana sayfada "Planını yükle" (sürükle bırak / tıkla; PNG, JPG, WebP, HEIC) → "Plan analiz ediliyor" ekranı (adım + % ilerleme) → özet (duvar/kapı/oda sayısı, ölçek kaynağı, kanal durumları, uyarılar) → "Düzeltmeye geç" ile 2D editör (altlık görüntüsü, sarı = düşük güven) → 3D.
+- `packages/importers` (saf TS, Vitest): `image/raster.ts` (gri, Bradley + Otsu eşik, mesafe dönüşümü, morfoloji), `paper.ts` (kâğıt köşesi + homografi), `wallMask.ts`, `skeleton.ts` (Zhang-Suen), `graph.ts` (iskelet grafiği, RDP), `regularize.ts` (eğim düzeltme, eksene oturtma, hat birleştirme, uç yakalama), `openings.ts` (kapı yayı + kanat, pencere çizgileri, geçit), `toPlan.ts` (PlanJSON + normalize), `ml.ts` (model girdisi/çıktısı), `ocr/parse.ts` (oda adı sözlüğü, ölçü kalıpları, alan yazısı eleme, ölçü zincirinden ölçek), `pipeline.ts` (kanal birleştirme, güven, ölçek seçimi), `score.ts` (isabet ölçümü).
+- `apps/web/src/features/import/`: `decode.ts` (HEIC → JPEG, en çok 4000 px), `analysis.worker.ts` (CV + ML Web Worker'da), `wallModel.ts` (onnxruntime-web WASM, model Cache Storage'da), `ocr.ts` (tesseract.js, tur+eng yerel), `importImage.ts`, `ImportScreen.tsx`. Editörde sarı duvar için "Doğru" ve "Hepsi doğru" onayı.
+- Yerel dosyalar (git dışı): `apps/web/public/models/wall-seg-int8.onnx` (44 MB, `pnpm ml:export`), `apps/web/public/tessdata/{tur,eng}.traineddata` (8.7 MB, `pnpm ocr:data`). ORT ve Tesseract WASM/worker dosyaları `vite-plugin-vendor.ts` ile paketlerden yerelden sunuluyor; COOP/COEP header'ları eklendi.
+- Test seti: `tests/fixtures/plans/` altında 9 sentetik plan (`pnpm fixtures:generate`): temiz ×2, ilan, eğik telefon fotoğrafı, el çizimi, taranmış, renkli, mobilyalı, ölçüsüz. İsabet raporu: `tests/fixtures/plans/RAPOR.md` (`pnpm importers:score`, `pnpm dev` açıkken).
+- Sonuç: temiz planlarda 40/40 duvar doğru; tüm sette 83/84 duvar, 105/106 kapı/pencere, fazla duvar yok; ölçek hatası ≤ %1.2. Analiz ~18 sn (ML açık, tek thread), ML kapalı ~1–2 sn.
+- Testler: 142 birim, 8 E2E (yeni: yerel import → editör → 3D, hiç dış istek yok; model 404 iken CV + OCR ile devam).
+
 ## Açık sorunlar
 - Blender MCP için Blender içinde `blender-mcp` eklentisinin (addon.py) kurulup "Connect" edilmesi gerekiyor (kullanıcı adımı).
 - Ana bundle 428 KB gzip; lazy: Rapier 851 KB (Gez), post-process 185 KB, editör 113 KB.
@@ -54,7 +64,10 @@
 - Küçük: süpürgelik üst kenarında DPR 1'de hafif kesiklik; gece dış görünüm çok karanlık (ay ışığı denenebilir); `THREE.Clock` uyarısı r3f'ten, D3D X3595 shader uyarısı (N8AO).
 - Mod geçişi Gez'e ~2 sn sürüyor (ilk seferde Rapier yüklemesi dahil); istenirse kısaltılabilir.
 - Kapı/pencere modelleri (§7.5) ve maket modunda kameraya bakan duvarların kesilmesi henüz yok.
-- COOP/COEP header'ları (onnxruntime çoklu thread) Faz 5'te eklenecek.
+- COOP/COEP header'ları eklendi ama ORT bir worker içinde çalışınca WASM thread'leri takılıyor (onnxruntime-web 1.31, `proxy: true` ile de); analiz worker'ında tek thread (~15 sn/çıkarım, ana thread'de 4 thread ~4 sn). WebGPU bu modelde çalışmıyor (`ceil_mode` MaxPool desteklenmiyor). Production barındırmada da COOP/COEP gerekli.
+- Resim import: ML modeli sentetik sette isabeti artırmıyor (CV zaten tam); katkısı güven puanında. Gerçek ilan/foto planlarıyla ölçülmeli (kullanıcı planları eklenebilir). Fotoğraf fixture'ında hol saplama duvarı ve küçük odaların adları kaçıyor; küçük yazılı oda adları (Banyo, WC, Hol) OCR'da sık kaçıyor.
+- Resim import kapsam dışı kalanlar: opsiyonel Ollama kanalı, kâğıt köşesi bulunamazsa elle 4 köşe işaretleme, alan yazılarıyla oda alanı doğrulama, `detectFormat` (magic byte; Faz 7 formatlarıyla). Model lisansı ticari olmayan kullanım (KARARLAR).
+- Altlık görüntüsü taslakta data URL (en çok 2400 px JPEG); IndexedDB'ye taşımak hâlâ açık.
 - Context7 eklenti sürümü (`plugin:context7`) kimlik doğrulama istiyor; proje kapsamındaki `context7` MCP'si ve `ctx7` CLI çalışıyor.
 - Editör: tek kat düzenleniyor (çok katlı planlarda ilk kat). Altlık görüntüsü data URL olarak taslağa yazılıyor; çok büyük görüntüde localStorage kotası dolarsa taslak kaydedilmez (bellekte çalışmaya devam eder). Faz 5'te görüntü IndexedDB'ye taşınabilir.
 - Editör: duvar silinince kapanmayan odanın adı kaybolur (oda yeniden kapanınca "Oda N" olur). Dokunmatik çizim ve mobil düzen sınırlı.

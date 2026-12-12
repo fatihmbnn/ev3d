@@ -15,6 +15,10 @@ import { HomeScreen } from "./HomeScreen";
 import { parseRoute, routeSearch, type Route } from "./route";
 import { SAMPLES, sampleFromUrl, usePlan } from "./usePlan";
 
+// The import pipeline (worker, OCR, ONNX) loads only when a file is chosen.
+const ImportScreen = lazy(() =>
+  import("@/features/import/ImportScreen").then((m) => ({ default: m.ImportScreen })),
+);
 // Konva and the editor load only when the 2D editor opens.
 const EditorScreen = lazy(() =>
   import("@/features/plan-editor/EditorScreen").then((m) => ({ default: m.EditorScreen })),
@@ -31,6 +35,7 @@ type PlanState = ReturnType<typeof usePlan>;
 
 export function App() {
   const [route, setRoute] = useState<Route>(() => parseRoute(window.location.search));
+  const [importFile, setImportFile] = useState<File | null>(null);
   useEffect(() => {
     const onPop = () => setRoute(parseRoute(window.location.search));
     window.addEventListener("popstate", onPop);
@@ -45,6 +50,20 @@ export function App() {
     setRoute(next);
   };
 
+  if (importFile) {
+    return (
+      <Suspense fallback={<p className="p-4 text-sm text-muted-foreground">Yükleniyor…</p>}>
+        <ImportScreen
+          file={importFile}
+          onDone={() => {
+            setImportFile(null);
+            go({ screen: "editor", source: "draft" });
+          }}
+          onCancel={() => setImportFile(null)}
+        />
+      </Suspense>
+    );
+  }
   if (route.screen === "home") {
     return (
       <HomeScreen
@@ -53,6 +72,7 @@ export function App() {
         onDraft={() => go({ screen: "editor", source: "draft" })}
         onSample={() => go({ screen: "editor", source: "sample" })}
         onSample3D={() => go({ screen: "viewer", source: "sample", sample: "2+1" })}
+        onFile={setImportFile}
       />
     );
   }
