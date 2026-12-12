@@ -76,3 +76,15 @@
 - **Normalize birleştirme mesafesi** resim importunda 0.08 m (varsayılan 0.05): piksel kuantizasyonu nedeniyle köşeler birkaç cm kaçabiliyor.
 - **Altlık görüntüsü** perspektifi düzeltilmiş görüntüdür; taslakta en çok 2400 px JPEG data URL, `pixelsPerMeter` buna göre ölçeklenir. Eğim düzeltmesi `imageTransform.rotation` ile altlığa da uygulanır.
 - **Ertelenenler:** Opsiyonel Ollama etiketleme kanalı, otomatik bulunamayan kâğıt için elle 4 köşe, alan yazılarıyla oda alanı doğrulama, `detectFormat` (Faz 7 PDF/DXF/IFC ile).
+
+## 2026-12-12 — Faz 6
+- **Normalize gltf-transform'da, Blender'da değil.** Poly Haven modelleri zaten metre ve Y-up; pivotu tabana alma, ölçek/döndürme düzeltmesi, birleştirme, sadeleştirme, KTX2 ve meshopt tek Node betiğinde (`build_furniture.mjs`) yapılıyor. Skill'deki `normalize_asset.py` adımı yerine bu; Blender yalnızca Poly Haven'da olmayan 13 eşyayı üretmek için headless çalışıyor (kullanıcı onayı: "Blender'da üret").
+- **Katalog ölçüleri ölçülen sınır kutusu.** Prosedürel eşyalarda batarya, başlık, kulp gibi çıkıntılar kutuyu büyüttüğü için config'deki ölçüler gerçek GLB sınırlarına eşitlendi; doğrulama ±%5.
+- **Cam:** ETC1S alfa kanalı kaybettiği için alfa karışımlı dokular sabit renk/opaklığa düzleştiriliyor; dokusunda alfa olmayan karışımlı malzemeler (tablo, aplik, fırın camı) şeffaf cam (opaklık 0.12) kabul ediliyor, yoksa resmi örten opak bir panele dönüşüyordu. Çalışma anında `KHR_materials_transmission` camı alfa karışımına çevriliyor: three.js transmission için her karede opak sahneyi ayrı bir hedefe yeniden çiziyordu (+100 draw call).
+- **Draw call bütçesi (§9, < 150):** Aynı eşyadan 2+ kopya InstancedMesh (doküman "3'ten fazla" diyor; bu eşik çiftleri de topluyor, bütçe için). Yalnızca 0.35 m'den yüksek zemin eşyaları güneş gölgesi veriyor; küçük, duvar ve yüzey eşyaları N8AO ile zemine oturuyor. Prosedürel eşyalarda düzenlenemeyen detay malzemeleri (tezgah, baza, seramik, kulp, batarya) `palette()` ile tek malzemeye katlanıyor; kulp ve batarya bu yüzden ayrı seçilebilir slot değil. Sonuç 253 → 142 draw call.
+- **Geri al:** zundo yerine editördeki `history.ts` (push/undo/redo/replace) eşya store'unda yeniden kullanılıyor; sürükleme önizlemesi geçmişe girmiyor, bırakınca tek adım. Çakışan bırakma önizlemeyi atar (geçmişe hiçbir şey yazılmaz).
+- **Seçim gösterimi kutu çizgisi (EdgesGeometry) + ayak izi**, drei `Outlines` değil: meshopt nicemlenmiş geometride normal şişirmeli kontur bozuk çıkıyordu.
+- **Snap:** Duvar snap mesafesi 20 cm, duvar eşyalarında 1.5 m (duvara yapışmaları için). Köşede iki duvar da yakınsa eşyanın sırtını zaten verdiği duvar (±45°) seçilir, yoksa en yakını. Açı 15° adım (Shift serbest), R 90°. Mesafe çizgileri yalnızca alt kenarı 0.5 m'den aşağıdaki duvar parçalarına bakıyor, yani kapı boşluğundan geçiyor.
+- **Küçük resimler** uygulamanın kendi yükleyici ve malzemeleriyle (KTX2 + meshopt) Playwright'ta render ediliyor (`thumbs.html`, build'e girmiyor), Blender'da değil: katalogda görünen ile sahnede görünen aynı.
+- **Kapsam dışı:** Eşyaların 2D editörde gösterimi, Gez'de eşya çarpışması, ölçek tutamacı, çoklu seçim, kumaş dokuları.
+

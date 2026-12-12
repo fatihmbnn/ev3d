@@ -26,6 +26,8 @@ let maxAnisotropy = 1;
 let resolveLoader!: (l: KTX2Loader) => void;
 /** Resolves once the renderer exists; materials may request textures before that. */
 const loaderReady = new Promise<KTX2Loader>((r) => (resolveLoader = r));
+/** Shared KTX2 loader (one transcoder worker pool for textures and furniture models). */
+export const ktx2LoaderReady = (): Promise<KTX2Loader> => loaderReady;
 let manifest: Promise<Record<string, TextureSetInfo>> | null = null;
 const sets = new Map<string, Promise<TextureSet | null>>();
 

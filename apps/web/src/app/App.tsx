@@ -1,7 +1,12 @@
 import { normalizePlan, type Plan } from "@ev3d/plan-core";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState, type DragEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { loadDraft } from "@/features/plan-editor/model/draft";
+import { CatalogPanel } from "@/features/furniture/CatalogPanel";
+import { FurniturePanel } from "@/features/furniture/FurniturePanel";
+import { useFurnitureStore } from "@/features/furniture/furnitureStore";
+import { CATALOG_DRAG_TYPE, placeFromCatalog } from "@/features/furniture/placement";
+import { useFurnitureShortcuts } from "@/features/furniture/useFurnitureShortcuts";
+import { loadDraft, saveDraft } from "@/features/plan-editor/model/draft";
 import { isCameraPreset } from "@/features/viewer/cameraPresets";
 import { ModeSwitcher } from "@/features/viewer/ModeSwitcher";
 import { FpsReadout } from "@/features/viewer/FpsMeter";
@@ -71,7 +76,7 @@ export function App() {
         onNew={() => go({ screen: "editor", source: "new" })}
         onDraft={() => go({ screen: "editor", source: "draft" })}
         onSample={() => go({ screen: "editor", source: "sample" })}
-        onSample3D={() => go({ screen: "viewer", source: "sample", sample: "2+1" })}
+        onSample3D={() => go({ screen: "viewer", source: "sample", sample: "2+1-esyali" })}
         onFile={setImportFile}
       />
     );
@@ -104,7 +109,7 @@ interface ViewerProps {
 
 function SampleViewer(props: ViewerProps) {
   const state = usePlan(sampleFromUrl(window.location.search));
-  return <ViewerScreen state={state} {...props} />;
+  return <ViewerScreen state={state} {...props} persist={false} />;
 }
 
 function DraftViewer(props: ViewerProps) {
@@ -114,14 +119,52 @@ function DraftViewer(props: ViewerProps) {
     const { plan, warnings } = normalizePlan(draft);
     return { status: "ready", plan, warnings };
   });
-  return <ViewerScreen state={state} {...props} />;
+  return <ViewerScreen state={state} {...props} persist />;
 }
 
-function ViewerScreen({ state, onEdit, onHome }: ViewerProps & { state: PlanState }) {
+function ViewerScreen({
+  state,
+  onEdit,
+  onHome,
+  persist,
+}: ViewerProps & { state: PlanState; persist: boolean }) {
   const cam = new URLSearchParams(window.location.search).get("cam");
   const mode = useViewerStore((s) => s.mode);
   const qa = useViewerStore((s) => s.qa);
   const stats = useViewerStore((s) => s.stats);
+  const catalogOpen = useFurnitureStore((s) => s.catalogOpen);
+  const setCatalogOpen = useFurnitureStore((s) => s.setCatalogOpen);
+  const plan = state.status === "ready" ? state.plan : null;
+
+  // Furniture of floor 0 lives in its own undoable store; drafts are saved after every change.
+  useEffect(() => {
+    if (!plan) return;
+    useFurnitureStore.getState().load(
+      plan.floors[0]!.furniture,
+      persist
+        ? (furniture) =>
+            saveDraft({
+              ...plan,
+              floors: plan.floors.map((f, i) => (i === 0 ? { ...f, furniture } : f)),
+            })
+        : undefined,
+    );
+  }, [plan, persist]);
+  const editing = mode !== "walk" && !qa;
+  useFurnitureShortcuts(editing && !!plan);
+
+  const onDragOver = (e: DragEvent) => {
+    if (editing && e.dataTransfer.types.includes(CATALOG_DRAG_TYPE)) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "copy";
+    }
+  };
+  const onDrop = (e: DragEvent) => {
+    const id = e.dataTransfer.getData(CATALOG_DRAG_TYPE);
+    if (!editing || !id) return;
+    e.preventDefault();
+    placeFromCatalog(id, { clientX: e.clientX, clientY: e.clientY });
+  };
 
   return (
     <div className="flex h-dvh flex-col bg-background text-foreground">
@@ -137,13 +180,24 @@ function ViewerScreen({ state, onEdit, onHome }: ViewerProps & { state: PlanStat
           )}
         </div>
         <div className="flex items-center gap-2">
+          {state.status === "ready" && editing && (
+            <Button
+              size="sm"
+              variant={catalogOpen ? "default" : "outline"}
+              onClick={() => setCatalogOpen(!catalogOpen)}
+              aria-pressed={catalogOpen}
+              data-testid="toggle-catalog"
+            >
+              Eşyalar
+            </Button>
+          )}
           {state.status === "ready" && <ModeSwitcher />}
           <Button size="sm" variant="outline" onClick={onEdit}>
             2D'de düzenle
           </Button>
         </div>
       </header>
-      <main className="relative min-h-0 flex-1">
+      <main className="relative min-h-0 flex-1" onDragOver={onDragOver} onDrop={onDrop}>
         {state.status === "loading" && (
           <p className="p-4 text-sm text-muted-foreground">Plan yükleniyor…</p>
         )}
@@ -156,8 +210,10 @@ function ViewerScreen({ state, onEdit, onHome }: ViewerProps & { state: PlanStat
           <>
             <Viewer plan={state.plan} cameraPreset={isCameraPreset(cam) ? cam : undefined} />
             {mode === "walk" && <WalkHud />}
+            {editing && catalogOpen && <CatalogPanel />}
+            {editing && <FurniturePanel />}
             {mode !== "walk" && state.warnings.length > 0 && (
-              <ul className="absolute top-2 left-2 rounded-md bg-amber-50 p-2 text-xs text-amber-900 shadow">
+              <ul className="absolute top-2 left-1/2 -translate-x-1/2 rounded-md bg-amber-50 p-2 text-xs text-amber-900 shadow">
                 {state.warnings.map((w) => (
                   <li key={w}>{w}</li>
                 ))}

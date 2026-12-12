@@ -1,0 +1,355 @@
+{
+  "comment": "50-item layout for samples/daire-2-1-esyali.json. Plan coordinates (x, y); facing = direction the front points (N = -y, S = +y, E = +x, W = -x). Poses are snapped and collision-checked by apps/web/src/features/furniture/sampleLayout.test.ts.",
+  "items": [
+    {
+      "catalogId": "bed_double",
+      "x": 1.155,
+      "y": 1.6,
+      "facing": "E",
+      "room": "bed1"
+    },
+    {
+      "catalogId": "nightstand",
+      "x": 0.34,
+      "y": 0.42,
+      "facing": "E",
+      "room": "bed1"
+    },
+    {
+      "catalogId": "nightstand",
+      "x": 0.34,
+      "y": 2.8,
+      "facing": "E",
+      "room": "bed1"
+    },
+    {
+      "catalogId": "wardrobe",
+      "x": 3.64,
+      "y": 1.0,
+      "facing": "W",
+      "room": "bed1"
+    },
+    {
+      "catalogId": "picture_frame",
+      "x": 0.15,
+      "y": 1.6,
+      "facing": "E",
+      "room": "bed1"
+    },
+    {
+      "catalogId": "ceiling_lamp",
+      "x": 2.0,
+      "y": 1.8,
+      "facing": "S",
+      "room": "bed1"
+    },
+    {
+      "catalogId": "bed_single",
+      "x": 7.59,
+      "y": 1.4,
+      "facing": "E",
+      "room": "bed2"
+    },
+    {
+      "catalogId": "nightstand",
+      "x": 6.77,
+      "y": 0.42,
+      "facing": "E",
+      "room": "bed2"
+    },
+    {
+      "catalogId": "office_desk",
+      "x": 9.7,
+      "y": 0.6,
+      "facing": "S",
+      "room": "bed2"
+    },
+    {
+      "catalogId": "dining_chair",
+      "x": 9.7,
+      "y": 1.45,
+      "facing": "N",
+      "room": "bed2"
+    },
+    {
+      "catalogId": "bookshelf",
+      "x": 9.8,
+      "y": 3.25,
+      "facing": "N",
+      "room": "bed2"
+    },
+    {
+      "catalogId": "ceiling_lamp",
+      "x": 8.75,
+      "y": 1.8,
+      "facing": "S",
+      "room": "bed2"
+    },
+    {
+      "catalogId": "bathtub",
+      "x": 5.25,
+      "y": 0.5,
+      "facing": "S",
+      "room": "bath"
+    },
+    {
+      "catalogId": "toilet",
+      "x": 4.37,
+      "y": 1.7,
+      "facing": "E",
+      "room": "bath"
+    },
+    {
+      "catalogId": "bathroom_sink",
+      "x": 6.215,
+      "y": 1.7,
+      "facing": "W",
+      "room": "bath"
+    },
+    {
+      "catalogId": "mirror",
+      "x": 6.42,
+      "y": 1.7,
+      "facing": "W",
+      "room": "bath"
+    },
+    {
+      "catalogId": "drawer_cabinet",
+      "x": 9.8,
+      "y": 4.69,
+      "facing": "N",
+      "room": "hall"
+    },
+    {
+      "catalogId": "wall_clock",
+      "x": 9.8,
+      "y": 3.68,
+      "facing": "S",
+      "room": "hall"
+    },
+    {
+      "catalogId": "ceiling_lamp",
+      "x": 6.5,
+      "y": 4.3,
+      "facing": "S",
+      "room": "hall"
+    },
+    {
+      "catalogId": "sofa_03",
+      "x": 5.97,
+      "y": 7.3,
+      "facing": "W",
+      "room": "salon"
+    },
+    {
+      "catalogId": "coffee_table_round",
+      "x": 4.6,
+      "y": 7.3,
+      "facing": "S",
+      "room": "salon"
+    },
+    {
+      "catalogId": "rug",
+      "x": 4.4,
+      "y": 7.3,
+      "facing": "E",
+      "room": "salon"
+    },
+    {
+      "catalogId": "tv_cabinet",
+      "x": 0.39,
+      "y": 7.6,
+      "facing": "E",
+      "room": "salon"
+    },
+    {
+      "catalogId": "tv_flat",
+      "x": 0.3,
+      "y": 7.6,
+      "facing": "E",
+      "room": "salon"
+    },
+    {
+      "catalogId": "armchair_01",
+      "x": 4.6,
+      "y": 5.7,
+      "facing": "S",
+      "room": "salon"
+    },
+    {
+      "catalogId": "lounge_chair",
+      "x": 3.0,
+      "y": 8.25,
+      "facing": "N",
+      "room": "salon"
+    },
+    {
+      "catalogId": "side_table",
+      "x": 6.2,
+      "y": 5.5,
+      "facing": "W",
+      "room": "salon"
+    },
+    {
+      "catalogId": "plant_small",
+      "x": 6.2,
+      "y": 5.5,
+      "facing": "W",
+      "room": "salon"
+    },
+    {
+      "catalogId": "bookshelf",
+      "x": 1.2,
+      "y": 3.95,
+      "facing": "S",
+      "room": "salon"
+    },
+    {
+      "catalogId": "modern_armchair",
+      "x": 1.0,
+      "y": 5.2,
+      "facing": "N",
+      "room": "salon"
+    },
+    {
+      "catalogId": "picture_frame",
+      "x": 6.42,
+      "y": 7.3,
+      "facing": "W",
+      "room": "salon"
+    },
+    {
+      "catalogId": "ceiling_lamp",
+      "x": 3.5,
+      "y": 7.0,
+      "facing": "S",
+      "room": "salon"
+    },
+    {
+      "catalogId": "fridge",
+      "x": 10.535,
+      "y": 5.41,
+      "facing": "W",
+      "room": "kitchen"
+    },
+    {
+      "catalogId": "kitchen_base",
+      "x": 10.575,
+      "y": 6.07,
+      "facing": "W",
+      "room": "kitchen"
+    },
+    {
+      "catalogId": "kitchen_sink",
+      "x": 10.575,
+      "y": 6.985,
+      "facing": "W",
+      "room": "kitchen"
+    },
+    {
+      "catalogId": "stove",
+      "x": 10.55,
+      "y": 7.85,
+      "facing": "W",
+      "room": "kitchen"
+    },
+    {
+      "catalogId": "kitchen_base",
+      "x": 10.575,
+      "y": 8.41,
+      "facing": "W",
+      "room": "kitchen"
+    },
+    {
+      "catalogId": "kitchen_base",
+      "x": 9.94,
+      "y": 8.56,
+      "facing": "N",
+      "room": "kitchen"
+    },
+    {
+      "catalogId": "kitchen_base",
+      "x": 9.325,
+      "y": 8.56,
+      "facing": "N",
+      "room": "kitchen"
+    },
+    {
+      "catalogId": "kitchen_wall",
+      "x": 10.7,
+      "y": 7.93,
+      "facing": "W",
+      "room": "kitchen"
+    },
+    {
+      "catalogId": "kitchen_wall",
+      "x": 10.7,
+      "y": 8.41,
+      "facing": "W",
+      "room": "kitchen"
+    },
+    {
+      "catalogId": "kitchen_wall",
+      "x": 9.94,
+      "y": 8.7,
+      "facing": "N",
+      "room": "kitchen"
+    },
+    {
+      "catalogId": "dining_table",
+      "x": 8.0,
+      "y": 6.8,
+      "facing": "S",
+      "room": "kitchen"
+    },
+    {
+      "catalogId": "dining_chair",
+      "x": 7.3,
+      "y": 5.75,
+      "facing": "S",
+      "room": "kitchen"
+    },
+    {
+      "catalogId": "dining_chair",
+      "x": 8.0,
+      "y": 5.75,
+      "facing": "S",
+      "room": "kitchen"
+    },
+    {
+      "catalogId": "dining_chair",
+      "x": 8.7,
+      "y": 5.75,
+      "facing": "S",
+      "room": "kitchen"
+    },
+    {
+      "catalogId": "dining_chair",
+      "x": 7.3,
+      "y": 7.85,
+      "facing": "N",
+      "room": "kitchen"
+    },
+    {
+      "catalogId": "dining_chair",
+      "x": 8.0,
+      "y": 7.85,
+      "facing": "N",
+      "room": "kitchen"
+    },
+    {
+      "catalogId": "dining_chair",
+      "x": 8.7,
+      "y": 7.85,
+      "facing": "N",
+      "room": "kitchen"
+    },
+    {
+      "catalogId": "ceiling_lamp",
+      "x": 8.0,
+      "y": 6.8,
+      "facing": "S",
+      "room": "kitchen"
+    }
+  ]
+}

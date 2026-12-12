@@ -8,7 +8,8 @@
 | 3 | tamamlandı (2026-12-12) | HDRI, gün saati güneşi + gölge, oda lambaları, N8AO/Bloom/AgX/SMAA/Vignette, KTX2 PBR malzemeler, kalite profilleri, PerformanceMonitor |
 | 4 | tamamlandı (2026-12-12) | Konva 2D editör, tüm araçlar, snap, undo/redo, ana sayfa, "3D'ye Geç" |
 | 5 | tamamlandı (2026-12-12) | Resim import: klasik CV + ONNX duvar modeli + Tesseract OCR, kanal birleştirme, güven puanı, ölçek, yükleme ekranı |
-| 6 | başlamadı | Eşya sistemi |
+| 6 | tamamlandı (2026-12-12) | 43 eşyalık katalog (Poly Haven CC0 + Blender prosedürel), sürükle-bırak, duvar/köşe snap, döndürme halkası, çakışma, mesafe çizgileri, malzeme slotları, özellik paneli, instancing, geri al/yinele |
+| 7 | başlamadı | |
 
 ## Faz 0 özeti
 - Paketler: `apps/web` (Vite, boş R3F sahnesi), `apps/api` (Hono, `GET /api/health`, port 8787), `packages/plan-core` (şimdilik `planToWorld` koordinat yardımcısı + test).
@@ -57,6 +58,16 @@
 - Sonuç: temiz planlarda 40/40 duvar doğru; tüm sette 83/84 duvar, 105/106 kapı/pencere, fazla duvar yok; ölçek hatası ≤ %1.2. Analiz ~18 sn (ML açık, tek thread), ML kapalı ~1–2 sn.
 - Testler: 142 birim, 8 E2E (yeni: yerel import → editör → 3D, hiç dış istek yok; model 404 iken CV + OCR ile devam).
 
+## Faz 6 özeti
+- Asset hattı (`pnpm assets:furniture`, `pnpm assets:thumbs`): Poly Haven'dan 30 model (1k glTF, `tools/assets/.cache`, git dışı) + Blender'da üretilen 13 eşya (`tools/blender/procedural_furniture.py`: yatak ×2, gardırop, mutfak alt/üst/eviye dolabı, buzdolabı, klozet, lavabo, küvet, duş, halı, TV). `build_furniture.mjs` (gltf-transform): pivot taban ortası, ön +Z, birleştirme, üçgen bütçesi (küçük 5k / orta 15k / büyük 30k), ana malzeme slotu `ana`, prosedürel eşyalarda detay malzemeleri palete katlanıyor, KTX2 + meshopt, ≤1.5 MB; ölçüler config'e göre ±%5 doğrulanıyor. 43/43 `validate_asset` geçti; toplam 28 MB, en büyük 1.50 MB, en çok 26k üçgen. Küçük resimler 256×256 WebP, uygulamanın kendi yükleyicisiyle (`thumbs.html`, yalnızca dev).
+- `apps/web/public/assets/catalog.json`: 9 kategori, 43 eşya (ölçü, yerleşim tipi, duvar snap, montaj yüksekliği, malzeme slotları ve seçenekleri, lisans, kaynak, yazar).
+- `plan-core/furniture.ts` (saf, 21 test): ayak izi, SAT çakışma (eşya-eşya ve eşya-duvar; halılar çakışmaz), duvar ve köşe snap (köşede eşyanın zaten sırtını verdiği duvar öncelikli), 15° açı snap, taban yüksekliği (zemin / yüzey üstü / duvar / tavan), en yakın duvara mesafe (kapı boşluğundan geçer), boş yer arama, ekle/güncelle/sil/çoğalt komutları, kilit. Şemaya `FurnitureInstance.locked` eklendi.
+- `apps/web/src/features/furniture/`: `CatalogPanel` (arama, kategori, sürükle-bırak veya tıkla-ekle, Lisanslar), `FurnitureLayer` (aynı eşyadan 2+ kopya InstancedMesh, seçili eşya ayrı; ayak izi + kutu çizgisi, döndürme halkası, mesafe çizgileri ve cm etiketleri; çakışmada kırmızı, bırakınca geri döner), `FurniturePanel` (malzeme seçenekleri, X/Z/açı, Çoğalt, Kilitle, Sil), `furnitureStore` (geri al/yinele, sürükleme tek adım, taslağa kayıt), kısayollar (Ctrl+Z, Ctrl+Shift+Z/Ctrl+Y, Del, Ctrl+D, R = 90°, Shift = serbest döndürme, Alt = snap kapalı, Esc).
+- Örnek: `?sample=2+1-esyali` (50 eşya, `tools/fixtures/furnished_layout.json` → `EV3D_WRITE_SAMPLE=1` ile üretiliyor); ana sayfadaki "Örnek evi doğrudan 3D'de aç" artık eşyalı örneği açıyor.
+- Kabul: 50 eşyalı sahne orta profil 1280×720'de 60.0 FPS (10 sn ortalama), 142 draw call/kare (tüm geçişler, gölge dahil), 555k üçgen/kare. Tüm işlemler (ekle, taşı, döndür, malzeme, çoğalt, kilit, sil) E2E'de tek tek geri alınıp yineleniyor.
+- Görsel QA: eşyasız baseline regresyonu temiz (5 kamera, fark yalnızca araç çubuğundaki "2D'de düzenle" düğmesinde, %0.19). Eşyalı örnekte 5 kamera geçti; bulunan tablo camı, mutfak üst dolabı ve kısa eşya gölgesi sorunları düzeltildi. Mutfak güney penceresinin denizliği (0.9 m) tezgâh hizasında olduğu için tezgâh devamı gibi görünüyor.
+- Testler: 170 birim, 11 E2E. Ana bundle 468 KB gzip.
+
 ## Açık sorunlar
 - Blender MCP için Blender içinde `blender-mcp` eklentisinin (addon.py) kurulup "Connect" edilmesi gerekiyor (kullanıcı adımı).
 - Ana bundle 428 KB gzip; lazy: Rapier 851 KB (Gez), post-process 185 KB, editör 113 KB.
@@ -72,3 +83,6 @@
 - Editör: tek kat düzenleniyor (çok katlı planlarda ilk kat). Altlık görüntüsü data URL olarak taslağa yazılıyor; çok büyük görüntüde localStorage kotası dolarsa taslak kaydedilmez (bellekte çalışmaya devam eder). Faz 5'te görüntü IndexedDB'ye taşınabilir.
 - Editör: duvar silinince kapanmayan odanın adı kaybolur (oda yeniden kapanınca "Oda N" olur). Dokunmatik çizim ve mobil düzen sınırlı.
 - Görsel QA baseline'ı yalnızca 3D sahneyi kapsıyor; Faz 4'te 3D kodu değişmedi, 2D editör için baseline yok.
+- Eşyalar 2D editörde görünmüyor ve Gez modunda fizik eşyaları yok sayıyor (eşyaların içinden geçilir). Örnek eşyalı ev (`?sample=`) kaydedilmiyor; yalnızca taslak (`?view=draft`) eşya değişikliklerini saklıyor.
+- Eşya: ölçek tutamacı yok (yalnızca döndürme), dokunmatik sürüklemede iki parmak döndürme yok, çoklu seçim yok. Kumaş seçenekleri ana malzemenin rengini değiştiriyor (ayrı kumaş dokusu yok).
+- Görsel QA baseline'ı eşyasız örneği kapsıyor; eşyalı görünümler için baseline yok.

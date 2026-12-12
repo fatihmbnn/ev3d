@@ -1,0 +1,710 @@
+{
+  "categories": {
+    "oturma": "Oturma",
+    "yatak": "Yatak",
+    "masa": "Masa ve Sandalye",
+    "depolama": "Depolama/Dolap",
+    "mutfak": "Mutfak",
+    "banyo": "Banyo",
+    "aydinlatma": "Aydınlatma",
+    "dekorasyon": "Dekorasyon",
+    "elektronik": "Elektronik"
+  },
+  "items": [
+    {
+      "id": "sofa_01",
+      "polyhaven": "Sofa_01",
+      "name": "Üçlü Kanepe",
+      "category": "oturma",
+      "tags": ["salon", "kanepe"],
+      "placement": "floor",
+      "snapToWall": true,
+      "options": {
+        "ana": "fabric"
+      }
+    },
+    {
+      "id": "sofa_02",
+      "polyhaven": "sofa_02",
+      "name": "İkili Kanepe",
+      "category": "oturma",
+      "tags": ["salon", "kanepe"],
+      "placement": "floor",
+      "snapToWall": true,
+      "options": {
+        "ana": "fabric"
+      }
+    },
+    {
+      "id": "sofa_03",
+      "polyhaven": "sofa_03",
+      "name": "Köşe Kanepe",
+      "category": "oturma",
+      "tags": ["salon", "kanepe"],
+      "placement": "floor",
+      "snapToWall": true,
+      "options": {
+        "ana": "fabric"
+      }
+    },
+    {
+      "id": "armchair_01",
+      "polyhaven": "ArmChair_01",
+      "name": "Berjer",
+      "category": "oturma",
+      "tags": ["salon", "koltuk"],
+      "placement": "floor",
+      "snapToWall": false,
+      "options": {
+        "ana": "fabric"
+      }
+    },
+    {
+      "id": "lounge_chair",
+      "polyhaven": "mid_century_lounge_chair",
+      "name": "Dinlenme Koltuğu",
+      "category": "oturma",
+      "tags": ["salon", "koltuk"],
+      "placement": "floor",
+      "snapToWall": false,
+      "options": {
+        "ana": "fabric"
+      }
+    },
+    {
+      "id": "modern_armchair",
+      "polyhaven": "modern_arm_chair_01",
+      "name": "Modern Koltuk",
+      "category": "oturma",
+      "tags": ["salon", "koltuk"],
+      "placement": "floor",
+      "snapToWall": false,
+      "options": {
+        "ana": "fabric"
+      }
+    },
+    {
+      "id": "ottoman_01",
+      "polyhaven": "Ottoman_01",
+      "name": "Puf",
+      "category": "oturma",
+      "tags": ["salon", "puf"],
+      "placement": "floor",
+      "snapToWall": false,
+      "options": {
+        "ana": "fabric"
+      }
+    },
+    {
+      "id": "dining_table",
+      "polyhaven": "dining_table",
+      "name": "Yemek Masası",
+      "category": "masa",
+      "tags": ["yemek", "masa"],
+      "placement": "floor",
+      "snapToWall": false,
+      "options": {
+        "ana": "wood"
+      }
+    },
+    {
+      "id": "dining_chair",
+      "polyhaven": "dining_chair_02",
+      "name": "Yemek Sandalyesi",
+      "category": "masa",
+      "tags": ["yemek", "sandalye"],
+      "placement": "floor",
+      "snapToWall": false,
+      "options": {
+        "ana": "wood"
+      }
+    },
+    {
+      "id": "round_table",
+      "polyhaven": "round_wooden_table_01",
+      "name": "Yuvarlak Masa",
+      "category": "masa",
+      "tags": ["yemek", "masa"],
+      "placement": "floor",
+      "snapToWall": false,
+      "options": {
+        "ana": "wood"
+      }
+    },
+    {
+      "id": "coffee_table_round",
+      "polyhaven": "coffee_table_round_01",
+      "name": "Yuvarlak Sehpa",
+      "category": "masa",
+      "tags": ["salon", "sehpa"],
+      "placement": "floor",
+      "snapToWall": false,
+      "options": {
+        "ana": "wood"
+      }
+    },
+    {
+      "id": "coffee_table_modern",
+      "polyhaven": "modern_coffee_table_01",
+      "name": "Orta Sehpa",
+      "category": "masa",
+      "tags": ["salon", "sehpa"],
+      "placement": "floor",
+      "snapToWall": false,
+      "rotateY": 90,
+      "options": {
+        "ana": "wood"
+      }
+    },
+    {
+      "id": "side_table",
+      "polyhaven": "side_table_01",
+      "name": "Yan Sehpa",
+      "category": "masa",
+      "tags": ["salon", "sehpa"],
+      "placement": "floor",
+      "snapToWall": false,
+      "options": {
+        "ana": "wood"
+      }
+    },
+    {
+      "id": "office_desk",
+      "polyhaven": "metal_office_desk",
+      "name": "Çalışma Masası",
+      "category": "masa",
+      "tags": ["çalışma", "masa"],
+      "placement": "floor",
+      "snapToWall": true,
+      "options": {
+        "ana": "metal"
+      }
+    },
+    {
+      "id": "bar_chair",
+      "polyhaven": "bar_chair_round_01",
+      "name": "Bar Taburesi",
+      "category": "masa",
+      "tags": ["mutfak", "tabure"],
+      "placement": "floor",
+      "snapToWall": false,
+      "options": {
+        "ana": "wood"
+      }
+    },
+    {
+      "id": "tv_cabinet",
+      "polyhaven": "modern_wooden_cabinet",
+      "name": "TV Ünitesi",
+      "category": "depolama",
+      "tags": ["salon", "dolap"],
+      "placement": "floor",
+      "snapToWall": true,
+      "options": {
+        "ana": "wood"
+      }
+    },
+    {
+      "id": "drawer_cabinet",
+      "polyhaven": "drawer_cabinet",
+      "name": "Çekmeceli Dolap",
+      "category": "depolama",
+      "tags": ["yatak odası", "dolap"],
+      "placement": "floor",
+      "snapToWall": true,
+      "options": {
+        "ana": "wood"
+      }
+    },
+    {
+      "id": "bookshelf",
+      "polyhaven": "wooden_bookshelf_worn",
+      "name": "Kitaplık",
+      "category": "depolama",
+      "tags": ["kitaplık"],
+      "placement": "floor",
+      "snapToWall": true,
+      "options": {
+        "ana": "wood"
+      }
+    },
+    {
+      "id": "steel_shelves",
+      "polyhaven": "steel_frame_shelves_01",
+      "name": "Metal Raf",
+      "category": "depolama",
+      "tags": ["raf"],
+      "placement": "floor",
+      "snapToWall": true,
+      "scale": 0.1,
+      "options": {
+        "ana": "metal"
+      }
+    },
+    {
+      "id": "nightstand",
+      "polyhaven": "ClassicNightstand_01",
+      "name": "Komodin",
+      "category": "depolama",
+      "tags": ["yatak odası"],
+      "placement": "floor",
+      "snapToWall": true,
+      "options": {
+        "ana": "wood"
+      }
+    },
+    {
+      "id": "display_shelves",
+      "polyhaven": "wooden_display_shelves_01",
+      "name": "Vitrin Rafı",
+      "category": "depolama",
+      "tags": ["raf"],
+      "placement": "floor",
+      "snapToWall": true,
+      "rotateY": 90,
+      "options": {
+        "ana": "wood"
+      }
+    },
+    {
+      "id": "ceiling_lamp",
+      "polyhaven": "modern_ceiling_lamp_01",
+      "name": "Tavan Lambası",
+      "category": "aydinlatma",
+      "tags": ["lamba"],
+      "placement": "ceiling",
+      "snapToWall": false,
+      "options": {
+        "ana": "metal"
+      }
+    },
+    {
+      "id": "desk_lamp",
+      "polyhaven": "desk_lamp_arm_01",
+      "name": "Masa Lambası",
+      "category": "aydinlatma",
+      "tags": ["lamba"],
+      "placement": "on_surface",
+      "snapToWall": false,
+      "options": {
+        "ana": "metal"
+      }
+    },
+    {
+      "id": "wall_lamp",
+      "polyhaven": "industrial_wall_lamp",
+      "name": "Aplik",
+      "category": "aydinlatma",
+      "tags": ["lamba"],
+      "placement": "wall",
+      "snapToWall": false,
+      "options": {
+        "ana": "metal"
+      },
+      "mountHeight": 1.7
+    },
+    {
+      "id": "plant_small",
+      "polyhaven": "potted_plant_04",
+      "name": "Saksı Bitkisi",
+      "category": "dekorasyon",
+      "tags": ["bitki"],
+      "placement": "on_surface",
+      "snapToWall": false,
+      "options": {
+        "ana": "none"
+      }
+    },
+    {
+      "id": "picture_frame",
+      "polyhaven": "hanging_picture_frame_01",
+      "name": "Tablo",
+      "category": "dekorasyon",
+      "tags": ["tablo"],
+      "placement": "wall",
+      "snapToWall": false,
+      "mountHeight": 1.15,
+      "options": {
+        "ana": "wood"
+      }
+    },
+    {
+      "id": "vase",
+      "polyhaven": "ceramic_vase_01",
+      "name": "Vazo",
+      "category": "dekorasyon",
+      "tags": ["vazo"],
+      "placement": "on_surface",
+      "snapToWall": false,
+      "options": {
+        "ana": "ceramic"
+      }
+    },
+    {
+      "id": "wall_clock",
+      "polyhaven": "wall_clock",
+      "name": "Duvar Saati",
+      "category": "dekorasyon",
+      "tags": ["saat"],
+      "placement": "wall",
+      "snapToWall": false,
+      "mountHeight": 1.75,
+      "options": {
+        "ana": "wood"
+      }
+    },
+    {
+      "id": "mirror",
+      "polyhaven": "ornate_mirror_01",
+      "name": "Ayna",
+      "category": "dekorasyon",
+      "tags": ["ayna"],
+      "placement": "wall",
+      "snapToWall": false,
+      "mountHeight": 1.2,
+      "options": {
+        "ana": "wood"
+      }
+    },
+    {
+      "id": "stove",
+      "polyhaven": "electric_stove",
+      "name": "Ocak",
+      "category": "mutfak",
+      "tags": ["mutfak"],
+      "placement": "floor",
+      "snapToWall": true,
+      "options": {
+        "ana": "none"
+      }
+    },
+    {
+      "id": "bed_double",
+      "procedural": "bed_double",
+      "name": "Çift Kişilik Yatak",
+      "category": "yatak",
+      "tags": ["yatak odası"],
+      "placement": "floor",
+      "snapToWall": true,
+      "dimensions": {
+        "w": 1.66,
+        "d": 2.1,
+        "h": 0.95
+      }
+    },
+    {
+      "id": "bed_single",
+      "procedural": "bed_single",
+      "name": "Tek Kişilik Yatak",
+      "category": "yatak",
+      "tags": ["yatak odası", "çocuk"],
+      "placement": "floor",
+      "snapToWall": true,
+      "dimensions": {
+        "w": 0.96,
+        "d": 2.1,
+        "h": 0.95
+      }
+    },
+    {
+      "id": "wardrobe",
+      "procedural": "wardrobe",
+      "name": "Gardırop",
+      "category": "depolama",
+      "tags": ["yatak odası", "dolap"],
+      "placement": "floor",
+      "snapToWall": true,
+      "dimensions": {
+        "w": 1.2,
+        "d": 0.64,
+        "h": 2.2
+      }
+    },
+    {
+      "id": "kitchen_base",
+      "procedural": "kitchen_base",
+      "name": "Mutfak Alt Dolabı",
+      "category": "mutfak",
+      "tags": ["mutfak", "dolap"],
+      "placement": "floor",
+      "snapToWall": true,
+      "dimensions": {
+        "w": 0.61,
+        "d": 0.625,
+        "h": 0.9
+      }
+    },
+    {
+      "id": "kitchen_sink",
+      "procedural": "kitchen_sink",
+      "name": "Eviye Dolabı",
+      "category": "mutfak",
+      "tags": ["mutfak"],
+      "placement": "floor",
+      "snapToWall": true,
+      "dimensions": {
+        "w": 1.21,
+        "d": 0.625,
+        "h": 1.182
+      }
+    },
+    {
+      "id": "kitchen_wall",
+      "procedural": "kitchen_wall",
+      "name": "Mutfak Üst Dolabı",
+      "category": "mutfak",
+      "tags": ["mutfak", "dolap"],
+      "placement": "wall",
+      "snapToWall": true,
+      "dimensions": {
+        "w": 0.596,
+        "d": 0.365,
+        "h": 0.7
+      },
+      "mountHeight": 1.45
+    },
+    {
+      "id": "fridge",
+      "procedural": "fridge",
+      "name": "Buzdolabı",
+      "category": "mutfak",
+      "tags": ["mutfak"],
+      "placement": "floor",
+      "snapToWall": true,
+      "dimensions": {
+        "w": 0.7,
+        "d": 0.715,
+        "h": 1.85
+      }
+    },
+    {
+      "id": "toilet",
+      "procedural": "toilet",
+      "name": "Klozet",
+      "category": "banyo",
+      "tags": ["banyo", "wc"],
+      "placement": "floor",
+      "snapToWall": true,
+      "dimensions": {
+        "w": 0.4,
+        "d": 0.665,
+        "h": 0.825
+      }
+    },
+    {
+      "id": "bathroom_sink",
+      "procedural": "bathroom_sink",
+      "name": "Lavabo Dolabı",
+      "category": "banyo",
+      "tags": ["banyo"],
+      "placement": "floor",
+      "snapToWall": true,
+      "dimensions": {
+        "w": 0.6,
+        "d": 0.45,
+        "h": 1.01
+      }
+    },
+    {
+      "id": "bathtub",
+      "procedural": "bathtub",
+      "name": "Küvet",
+      "category": "banyo",
+      "tags": ["banyo"],
+      "placement": "floor",
+      "snapToWall": true,
+      "dimensions": {
+        "w": 1.7,
+        "d": 0.75,
+        "h": 0.7
+      }
+    },
+    {
+      "id": "shower",
+      "procedural": "shower",
+      "name": "Duş Teknesi",
+      "category": "banyo",
+      "tags": ["banyo"],
+      "placement": "floor",
+      "snapToWall": true,
+      "dimensions": {
+        "w": 0.91,
+        "d": 0.9,
+        "h": 2
+      }
+    },
+    {
+      "id": "rug",
+      "procedural": "rug",
+      "name": "Halı",
+      "category": "dekorasyon",
+      "tags": ["halı"],
+      "placement": "floor",
+      "snapToWall": false,
+      "dimensions": {
+        "w": 2,
+        "d": 1.4,
+        "h": 0.012
+      }
+    },
+    {
+      "id": "tv_flat",
+      "procedural": "tv_flat",
+      "name": "Televizyon (55\")",
+      "category": "elektronik",
+      "tags": ["salon", "tv"],
+      "placement": "on_surface",
+      "snapToWall": true,
+      "dimensions": {
+        "w": 1.23,
+        "d": 0.22,
+        "h": 0.78
+      }
+    }
+  ],
+  "presets": {
+    "fabric": ["kumas_gri", "kumas_bej", "kumas_lacivert", "kumas_yesil", "kumas_hardal"],
+    "wood": ["ahsap_ceviz", "ahsap_acik", "lake_beyaz", "lake_siyah"],
+    "metal": ["metal_siyah", "metal_krom", "metal_pirinc"],
+    "ceramic": ["seramik_beyaz", "seramik_terracotta", "seramik_siyah"],
+    "body": ["lake_beyaz", "renk_mese", "renk_ceviz", "lake_antrasit"],
+    "linen": ["kumas_gri", "kumas_bej", "kumas_lacivert", "keten_beyaz"],
+    "rug": ["hali_kiremit", "hali_gri", "hali_lacivert", "hali_krem"],
+    "none": []
+  },
+  "slotPresets": {
+    "govde": "body",
+    "nevresim": "linen",
+    "kulp": "none",
+    "batarya": "none",
+    "hali": "rug",
+    "kapak": "none",
+    "yatak": "none",
+    "seramik": "none",
+    "tezgah": "none",
+    "eviye": "none",
+    "baza": "none",
+    "cam": "none",
+    "ekran": "none"
+  },
+  "materials": {
+    "kumas_gri": {
+      "name": "Gri kumaş",
+      "color": "#8a8a8f",
+      "tint": true
+    },
+    "kumas_bej": {
+      "name": "Bej kumaş",
+      "color": "#d8c6a5",
+      "tint": true
+    },
+    "kumas_lacivert": {
+      "name": "Lacivert kumaş",
+      "color": "#3b4a6b",
+      "tint": true
+    },
+    "kumas_yesil": {
+      "name": "Yeşil kumaş",
+      "color": "#5d7457",
+      "tint": true
+    },
+    "kumas_hardal": {
+      "name": "Hardal kumaş",
+      "color": "#c9a13d",
+      "tint": true
+    },
+    "keten_beyaz": {
+      "name": "Beyaz keten",
+      "color": "#ece8df",
+      "roughness": 0.95
+    },
+    "ahsap_ceviz": {
+      "name": "Ceviz tonu",
+      "color": "#7a5a42",
+      "tint": true
+    },
+    "ahsap_acik": {
+      "name": "Açık ahşap",
+      "color": "#f2dfc4",
+      "tint": true
+    },
+    "lake_beyaz": {
+      "name": "Beyaz lake",
+      "color": "#eeeeea",
+      "roughness": 0.4
+    },
+    "lake_siyah": {
+      "name": "Siyah lake",
+      "color": "#1d1d1f",
+      "roughness": 0.4
+    },
+    "lake_antrasit": {
+      "name": "Antrasit",
+      "color": "#3a3c40",
+      "roughness": 0.45
+    },
+    "renk_mese": {
+      "name": "Meşe",
+      "color": "#b08458",
+      "roughness": 0.6
+    },
+    "renk_ceviz": {
+      "name": "Ceviz",
+      "color": "#5e4130",
+      "roughness": 0.6
+    },
+    "metal_siyah": {
+      "name": "Siyah metal",
+      "color": "#202022",
+      "roughness": 0.45,
+      "metalness": 0.6
+    },
+    "metal_krom": {
+      "name": "Krom",
+      "color": "#d8d8d8",
+      "roughness": 0.15,
+      "metalness": 1
+    },
+    "metal_pirinc": {
+      "name": "Pirinç",
+      "color": "#c8a25a",
+      "roughness": 0.3,
+      "metalness": 1
+    },
+    "seramik_beyaz": {
+      "name": "Beyaz seramik",
+      "color": "#f1f0ec",
+      "roughness": 0.2
+    },
+    "seramik_terracotta": {
+      "name": "Terrakota",
+      "color": "#b5653f",
+      "roughness": 0.7
+    },
+    "seramik_siyah": {
+      "name": "Siyah seramik",
+      "color": "#222222",
+      "roughness": 0.3
+    },
+    "hali_kiremit": {
+      "name": "Kiremit",
+      "color": "#8e4f3a",
+      "roughness": 0.95
+    },
+    "hali_gri": {
+      "name": "Gri",
+      "color": "#8d8d8d",
+      "roughness": 0.95
+    },
+    "hali_lacivert": {
+      "name": "Lacivert",
+      "color": "#2f3d5c",
+      "roughness": 0.95
+    },
+    "hali_krem": {
+      "name": "Krem",
+      "color": "#e2d6bd",
+      "roughness": 0.95
+    }
+  }
+}

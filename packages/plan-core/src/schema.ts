@@ -56,6 +56,8 @@ export const FurnitureInstance = z.object({
   scale: z.number().default(1),
   materialOverrides: z.record(z.string(), z.string()).default({}),
   roomId: z.string().optional(),
+  /** Locked items cannot be moved, rotated or deleted until unlocked. */
+  locked: z.boolean().optional(),
 });
 
 export const PlanSource = z.object({

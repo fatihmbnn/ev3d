@@ -1,0 +1,1519 @@
+{
+  "version": 1,
+  "categories": {
+    "oturma": "Oturma",
+    "yatak": "Yatak",
+    "masa": "Masa ve Sandalye",
+    "depolama": "Depolama/Dolap",
+    "mutfak": "Mutfak",
+    "banyo": "Banyo",
+    "aydinlatma": "Aydınlatma",
+    "dekorasyon": "Dekorasyon",
+    "elektronik": "Elektronik"
+  },
+  "materials": {
+    "kumas_gri": {
+      "name": "Gri kumaş",
+      "color": "#8a8a8f",
+      "tint": true
+    },
+    "kumas_bej": {
+      "name": "Bej kumaş",
+      "color": "#d8c6a5",
+      "tint": true
+    },
+    "kumas_lacivert": {
+      "name": "Lacivert kumaş",
+      "color": "#3b4a6b",
+      "tint": true
+    },
+    "kumas_yesil": {
+      "name": "Yeşil kumaş",
+      "color": "#5d7457",
+      "tint": true
+    },
+    "kumas_hardal": {
+      "name": "Hardal kumaş",
+      "color": "#c9a13d",
+      "tint": true
+    },
+    "keten_beyaz": {
+      "name": "Beyaz keten",
+      "color": "#ece8df",
+      "roughness": 0.95
+    },
+    "ahsap_ceviz": {
+      "name": "Ceviz tonu",
+      "color": "#7a5a42",
+      "tint": true
+    },
+    "ahsap_acik": {
+      "name": "Açık ahşap",
+      "color": "#f2dfc4",
+      "tint": true
+    },
+    "lake_beyaz": {
+      "name": "Beyaz lake",
+      "color": "#eeeeea",
+      "roughness": 0.4
+    },
+    "lake_siyah": {
+      "name": "Siyah lake",
+      "color": "#1d1d1f",
+      "roughness": 0.4
+    },
+    "lake_antrasit": {
+      "name": "Antrasit",
+      "color": "#3a3c40",
+      "roughness": 0.45
+    },
+    "renk_mese": {
+      "name": "Meşe",
+      "color": "#b08458",
+      "roughness": 0.6
+    },
+    "renk_ceviz": {
+      "name": "Ceviz",
+      "color": "#5e4130",
+      "roughness": 0.6
+    },
+    "metal_siyah": {
+      "name": "Siyah metal",
+      "color": "#202022",
+      "roughness": 0.45,
+      "metalness": 0.6
+    },
+    "metal_krom": {
+      "name": "Krom",
+      "color": "#d8d8d8",
+      "roughness": 0.15,
+      "metalness": 1
+    },
+    "metal_pirinc": {
+      "name": "Pirinç",
+      "color": "#c8a25a",
+      "roughness": 0.3,
+      "metalness": 1
+    },
+    "seramik_beyaz": {
+      "name": "Beyaz seramik",
+      "color": "#f1f0ec",
+      "roughness": 0.2
+    },
+    "seramik_terracotta": {
+      "name": "Terrakota",
+      "color": "#b5653f",
+      "roughness": 0.7
+    },
+    "seramik_siyah": {
+      "name": "Siyah seramik",
+      "color": "#222222",
+      "roughness": 0.3
+    },
+    "hali_kiremit": {
+      "name": "Kiremit",
+      "color": "#8e4f3a",
+      "roughness": 0.95
+    },
+    "hali_gri": {
+      "name": "Gri",
+      "color": "#8d8d8d",
+      "roughness": 0.95
+    },
+    "hali_lacivert": {
+      "name": "Lacivert",
+      "color": "#2f3d5c",
+      "roughness": 0.95
+    },
+    "hali_krem": {
+      "name": "Krem",
+      "color": "#e2d6bd",
+      "roughness": 0.95
+    }
+  },
+  "items": [
+    {
+      "id": "sofa_01",
+      "name": "Üçlü Kanepe",
+      "category": "oturma",
+      "tags": [
+        "salon",
+        "kanepe"
+      ],
+      "model": "/assets/furniture/sofa_01.glb",
+      "thumbnail": "/assets/furniture/thumbs/sofa_01.webp",
+      "dimensions": {
+        "w": 1.571,
+        "d": 0.658,
+        "h": 0.797
+      },
+      "placement": "floor",
+      "snapToWall": true,
+      "materialSlots": {
+        "ana": [
+          "kumas_gri",
+          "kumas_bej",
+          "kumas_lacivert",
+          "kumas_yesil",
+          "kumas_hardal"
+        ]
+      },
+      "triangles": 4101,
+      "bytes": 1129680,
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/Sofa_01",
+      "authors": [
+        "Kirill Sannikov"
+      ]
+    },
+    {
+      "id": "sofa_02",
+      "name": "İkili Kanepe",
+      "category": "oturma",
+      "tags": [
+        "salon",
+        "kanepe"
+      ],
+      "model": "/assets/furniture/sofa_02.glb",
+      "thumbnail": "/assets/furniture/thumbs/sofa_02.webp",
+      "dimensions": {
+        "w": 1.807,
+        "d": 0.818,
+        "h": 0.71
+      },
+      "placement": "floor",
+      "snapToWall": true,
+      "materialSlots": {
+        "ana": [
+          "kumas_gri",
+          "kumas_bej",
+          "kumas_lacivert",
+          "kumas_yesil",
+          "kumas_hardal"
+        ]
+      },
+      "triangles": 2728,
+      "bytes": 1144724,
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/sofa_02",
+      "authors": [
+        "Kirill Sannikov"
+      ]
+    },
+    {
+      "id": "sofa_03",
+      "name": "Köşe Kanepe",
+      "category": "oturma",
+      "tags": [
+        "salon",
+        "kanepe"
+      ],
+      "model": "/assets/furniture/sofa_03.glb",
+      "thumbnail": "/assets/furniture/thumbs/sofa_03.webp",
+      "dimensions": {
+        "w": 2.731,
+        "d": 0.925,
+        "h": 1.118
+      },
+      "placement": "floor",
+      "snapToWall": true,
+      "materialSlots": {
+        "ana": [
+          "kumas_gri",
+          "kumas_bej",
+          "kumas_lacivert",
+          "kumas_yesil",
+          "kumas_hardal"
+        ]
+      },
+      "triangles": 8004,
+      "bytes": 1039440,
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/sofa_03",
+      "authors": [
+        "Fran Calvente"
+      ]
+    },
+    {
+      "id": "armchair_01",
+      "name": "Berjer",
+      "category": "oturma",
+      "tags": [
+        "salon",
+        "koltuk"
+      ],
+      "model": "/assets/furniture/armchair_01.glb",
+      "thumbnail": "/assets/furniture/thumbs/armchair_01.webp",
+      "dimensions": {
+        "w": 0.848,
+        "d": 0.766,
+        "h": 1.065
+      },
+      "placement": "floor",
+      "snapToWall": false,
+      "materialSlots": {
+        "ana": [
+          "kumas_gri",
+          "kumas_bej",
+          "kumas_lacivert",
+          "kumas_yesil",
+          "kumas_hardal"
+        ]
+      },
+      "triangles": 5626,
+      "bytes": 1538956,
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/ArmChair_01",
+      "authors": [
+        "Kirill Sannikov"
+      ]
+    },
+    {
+      "id": "lounge_chair",
+      "name": "Dinlenme Koltuğu",
+      "category": "oturma",
+      "tags": [
+        "salon",
+        "koltuk"
+      ],
+      "model": "/assets/furniture/lounge_chair.glb",
+      "thumbnail": "/assets/furniture/thumbs/lounge_chair.webp",
+      "dimensions": {
+        "w": 1.009,
+        "d": 1.19,
+        "h": 1.169
+      },
+      "placement": "floor",
+      "snapToWall": false,
+      "materialSlots": {
+        "ana": [
+          "kumas_gri",
+          "kumas_bej",
+          "kumas_lacivert",
+          "kumas_yesil",
+          "kumas_hardal"
+        ]
+      },
+      "triangles": 6148,
+      "bytes": 1299032,
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/mid_century_lounge_chair",
+      "authors": [
+        "Kuutti Siitonen"
+      ]
+    },
+    {
+      "id": "modern_armchair",
+      "name": "Modern Koltuk",
+      "category": "oturma",
+      "tags": [
+        "salon",
+        "koltuk"
+      ],
+      "model": "/assets/furniture/modern_armchair.glb",
+      "thumbnail": "/assets/furniture/thumbs/modern_armchair.webp",
+      "dimensions": {
+        "w": 0.82,
+        "d": 0.987,
+        "h": 1.023
+      },
+      "placement": "floor",
+      "snapToWall": false,
+      "materialSlots": {
+        "ana": [
+          "kumas_gri",
+          "kumas_bej",
+          "kumas_lacivert",
+          "kumas_yesil",
+          "kumas_hardal"
+        ]
+      },
+      "triangles": 8916,
+      "bytes": 575540,
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/modern_arm_chair_01",
+      "authors": [
+        "Vibrant Nordic"
+      ]
+    },
+    {
+      "id": "ottoman_01",
+      "name": "Puf",
+      "category": "oturma",
+      "tags": [
+        "salon",
+        "puf"
+      ],
+      "model": "/assets/furniture/ottoman_01.glb",
+      "thumbnail": "/assets/furniture/thumbs/ottoman_01.webp",
+      "dimensions": {
+        "w": 0.885,
+        "d": 0.621,
+        "h": 0.624
+      },
+      "placement": "floor",
+      "snapToWall": false,
+      "materialSlots": {
+        "ana": [
+          "kumas_gri",
+          "kumas_bej",
+          "kumas_lacivert",
+          "kumas_yesil",
+          "kumas_hardal"
+        ]
+      },
+      "triangles": 4240,
+      "bytes": 1368936,
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/Ottoman_01",
+      "authors": [
+        "Caspian Fortune"
+      ]
+    },
+    {
+      "id": "dining_table",
+      "name": "Yemek Masası",
+      "category": "masa",
+      "tags": [
+        "yemek",
+        "masa"
+      ],
+      "model": "/assets/furniture/dining_table.glb",
+      "thumbnail": "/assets/furniture/thumbs/dining_table.webp",
+      "dimensions": {
+        "w": 2.256,
+        "d": 1.39,
+        "h": 0.877
+      },
+      "placement": "floor",
+      "snapToWall": false,
+      "materialSlots": {
+        "ana": [
+          "ahsap_ceviz",
+          "ahsap_acik",
+          "lake_beyaz",
+          "lake_siyah"
+        ]
+      },
+      "triangles": 1048,
+      "bytes": 1339592,
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/dining_table",
+      "authors": [
+        "Aron Łyczek"
+      ]
+    },
+    {
+      "id": "dining_chair",
+      "name": "Yemek Sandalyesi",
+      "category": "masa",
+      "tags": [
+        "yemek",
+        "sandalye"
+      ],
+      "model": "/assets/furniture/dining_chair.glb",
+      "thumbnail": "/assets/furniture/thumbs/dining_chair.webp",
+      "dimensions": {
+        "w": 0.434,
+        "d": 0.576,
+        "h": 0.973
+      },
+      "placement": "floor",
+      "snapToWall": false,
+      "materialSlots": {
+        "ana": [
+          "ahsap_ceviz",
+          "ahsap_acik",
+          "lake_beyaz",
+          "lake_siyah"
+        ]
+      },
+      "triangles": 14249,
+      "bytes": 1148900,
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/dining_chair_02",
+      "authors": [
+        "James Ray Cock"
+      ]
+    },
+    {
+      "id": "round_table",
+      "name": "Yuvarlak Masa",
+      "category": "masa",
+      "tags": [
+        "yemek",
+        "masa"
+      ],
+      "model": "/assets/furniture/round_table.glb",
+      "thumbnail": "/assets/furniture/thumbs/round_table.webp",
+      "dimensions": {
+        "w": 1.399,
+        "d": 1.399,
+        "h": 1.005
+      },
+      "placement": "floor",
+      "snapToWall": false,
+      "materialSlots": {
+        "ana": [
+          "ahsap_ceviz",
+          "ahsap_acik",
+          "lake_beyaz",
+          "lake_siyah"
+        ]
+      },
+      "triangles": 8640,
+      "bytes": 656732,
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/round_wooden_table_01",
+      "authors": [
+        "Ulan Cabanilla"
+      ]
+    },
+    {
+      "id": "coffee_table_round",
+      "name": "Yuvarlak Sehpa",
+      "category": "masa",
+      "tags": [
+        "salon",
+        "sehpa"
+      ],
+      "model": "/assets/furniture/coffee_table_round.glb",
+      "thumbnail": "/assets/furniture/thumbs/coffee_table_round.webp",
+      "dimensions": {
+        "w": 1.301,
+        "d": 1.301,
+        "h": 0.491
+      },
+      "placement": "floor",
+      "snapToWall": false,
+      "materialSlots": {
+        "ana": [
+          "ahsap_ceviz",
+          "ahsap_acik",
+          "lake_beyaz",
+          "lake_siyah"
+        ]
+      },
+      "triangles": 4044,
+      "bytes": 701504,
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/coffee_table_round_01",
+      "authors": [
+        "Ulan Cabanilla"
+      ]
+    },
+    {
+      "id": "coffee_table_modern",
+      "name": "Orta Sehpa",
+      "category": "masa",
+      "tags": [
+        "salon",
+        "sehpa"
+      ],
+      "model": "/assets/furniture/coffee_table_modern.glb",
+      "thumbnail": "/assets/furniture/thumbs/coffee_table_modern.webp",
+      "dimensions": {
+        "w": 1.202,
+        "d": 0.6,
+        "h": 0.39
+      },
+      "placement": "floor",
+      "snapToWall": false,
+      "materialSlots": {
+        "ana": [
+          "ahsap_ceviz",
+          "ahsap_acik",
+          "lake_beyaz",
+          "lake_siyah"
+        ]
+      },
+      "triangles": 4504,
+      "bytes": 767468,
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/modern_coffee_table_01",
+      "authors": [
+        "Amin"
+      ]
+    },
+    {
+      "id": "side_table",
+      "name": "Yan Sehpa",
+      "category": "masa",
+      "tags": [
+        "salon",
+        "sehpa"
+      ],
+      "model": "/assets/furniture/side_table.glb",
+      "thumbnail": "/assets/furniture/thumbs/side_table.webp",
+      "dimensions": {
+        "w": 0.55,
+        "d": 0.45,
+        "h": 0.551
+      },
+      "placement": "floor",
+      "snapToWall": false,
+      "materialSlots": {
+        "ana": [
+          "ahsap_ceviz",
+          "ahsap_acik",
+          "lake_beyaz",
+          "lake_siyah"
+        ]
+      },
+      "triangles": 2756,
+      "bytes": 687720,
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/side_table_01",
+      "authors": [
+        "James Ray Cock"
+      ]
+    },
+    {
+      "id": "office_desk",
+      "name": "Çalışma Masası",
+      "category": "masa",
+      "tags": [
+        "çalışma",
+        "masa"
+      ],
+      "model": "/assets/furniture/office_desk.glb",
+      "thumbnail": "/assets/furniture/thumbs/office_desk.webp",
+      "dimensions": {
+        "w": 2,
+        "d": 0.947,
+        "h": 0.787
+      },
+      "placement": "floor",
+      "snapToWall": true,
+      "materialSlots": {
+        "ana": [
+          "metal_siyah",
+          "metal_krom",
+          "metal_pirinc"
+        ]
+      },
+      "triangles": 6898,
+      "bytes": 634152,
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/metal_office_desk",
+      "authors": [
+        "Ulan Cabanilla"
+      ]
+    },
+    {
+      "id": "bar_chair",
+      "name": "Bar Taburesi",
+      "category": "masa",
+      "tags": [
+        "mutfak",
+        "tabure"
+      ],
+      "model": "/assets/furniture/bar_chair.glb",
+      "thumbnail": "/assets/furniture/thumbs/bar_chair.webp",
+      "dimensions": {
+        "w": 0.483,
+        "d": 0.486,
+        "h": 0.751
+      },
+      "placement": "floor",
+      "snapToWall": false,
+      "materialSlots": {
+        "ana": [
+          "ahsap_ceviz",
+          "ahsap_acik",
+          "lake_beyaz",
+          "lake_siyah"
+        ]
+      },
+      "triangles": 14373,
+      "bytes": 1411180,
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/bar_chair_round_01",
+      "authors": [
+        "Dairon Sanchez"
+      ]
+    },
+    {
+      "id": "tv_cabinet",
+      "name": "TV Ünitesi",
+      "category": "depolama",
+      "tags": [
+        "salon",
+        "dolap"
+      ],
+      "model": "/assets/furniture/tv_cabinet.glb",
+      "thumbnail": "/assets/furniture/thumbs/tv_cabinet.webp",
+      "dimensions": {
+        "w": 2.44,
+        "d": 0.52,
+        "h": 0.68
+      },
+      "placement": "floor",
+      "snapToWall": true,
+      "materialSlots": {
+        "ana": [
+          "ahsap_ceviz",
+          "ahsap_acik",
+          "lake_beyaz",
+          "lake_siyah"
+        ]
+      },
+      "triangles": 24976,
+      "bytes": 1219416,
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/modern_wooden_cabinet",
+      "authors": [
+        "Patrik Pangerl"
+      ]
+    },
+    {
+      "id": "drawer_cabinet",
+      "name": "Çekmeceli Dolap",
+      "category": "depolama",
+      "tags": [
+        "yatak odası",
+        "dolap"
+      ],
+      "model": "/assets/furniture/drawer_cabinet.glb",
+      "thumbnail": "/assets/furniture/thumbs/drawer_cabinet.webp",
+      "dimensions": {
+        "w": 1.141,
+        "d": 0.488,
+        "h": 1.881
+      },
+      "placement": "floor",
+      "snapToWall": true,
+      "materialSlots": {
+        "ana": [
+          "ahsap_ceviz",
+          "ahsap_acik",
+          "lake_beyaz",
+          "lake_siyah"
+        ]
+      },
+      "triangles": 26406,
+      "bytes": 932808,
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/drawer_cabinet",
+      "authors": [
+        "Ulan Cabanilla"
+      ]
+    },
+    {
+      "id": "bookshelf",
+      "name": "Kitaplık",
+      "category": "depolama",
+      "tags": [
+        "kitaplık"
+      ],
+      "model": "/assets/furniture/bookshelf.glb",
+      "thumbnail": "/assets/furniture/thumbs/bookshelf.webp",
+      "dimensions": {
+        "w": 1.374,
+        "d": 0.581,
+        "h": 2.063
+      },
+      "placement": "floor",
+      "snapToWall": true,
+      "materialSlots": {
+        "ana": [
+          "ahsap_ceviz",
+          "ahsap_acik",
+          "lake_beyaz",
+          "lake_siyah"
+        ]
+      },
+      "triangles": 10106,
+      "bytes": 467200,
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/wooden_bookshelf_worn",
+      "authors": [
+        "Ulan Cabanilla"
+      ]
+    },
+    {
+      "id": "steel_shelves",
+      "name": "Metal Raf",
+      "category": "depolama",
+      "tags": [
+        "raf"
+      ],
+      "model": "/assets/furniture/steel_shelves.glb",
+      "thumbnail": "/assets/furniture/thumbs/steel_shelves.webp",
+      "dimensions": {
+        "w": 1.097,
+        "d": 0.502,
+        "h": 2.141
+      },
+      "placement": "floor",
+      "snapToWall": true,
+      "materialSlots": {
+        "ana": [
+          "metal_siyah",
+          "metal_krom",
+          "metal_pirinc"
+        ]
+      },
+      "triangles": 4348,
+      "bytes": 858824,
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/steel_frame_shelves_01",
+      "authors": [
+        "James Ray Cock"
+      ]
+    },
+    {
+      "id": "nightstand",
+      "name": "Komodin",
+      "category": "depolama",
+      "tags": [
+        "yatak odası"
+      ],
+      "model": "/assets/furniture/nightstand.glb",
+      "thumbnail": "/assets/furniture/thumbs/nightstand.webp",
+      "dimensions": {
+        "w": 0.568,
+        "d": 0.424,
+        "h": 0.7
+      },
+      "placement": "floor",
+      "snapToWall": true,
+      "materialSlots": {
+        "ana": [
+          "ahsap_ceviz",
+          "ahsap_acik",
+          "lake_beyaz",
+          "lake_siyah"
+        ]
+      },
+      "triangles": 2002,
+      "bytes": 1011348,
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/ClassicNightstand_01",
+      "authors": [
+        "Kirill Sannikov"
+      ]
+    },
+    {
+      "id": "display_shelves",
+      "name": "Vitrin Rafı",
+      "category": "depolama",
+      "tags": [
+        "raf"
+      ],
+      "model": "/assets/furniture/display_shelves.glb",
+      "thumbnail": "/assets/furniture/thumbs/display_shelves.webp",
+      "dimensions": {
+        "w": 1.078,
+        "d": 0.371,
+        "h": 1.556
+      },
+      "placement": "floor",
+      "snapToWall": true,
+      "materialSlots": {
+        "ana": [
+          "ahsap_ceviz",
+          "ahsap_acik",
+          "lake_beyaz",
+          "lake_siyah"
+        ]
+      },
+      "triangles": 3174,
+      "bytes": 693048,
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/wooden_display_shelves_01",
+      "authors": [
+        "James Ray Cock"
+      ]
+    },
+    {
+      "id": "ceiling_lamp",
+      "name": "Tavan Lambası",
+      "category": "aydinlatma",
+      "tags": [
+        "lamba"
+      ],
+      "model": "/assets/furniture/ceiling_lamp.glb",
+      "thumbnail": "/assets/furniture/thumbs/ceiling_lamp.webp",
+      "dimensions": {
+        "w": 0.432,
+        "d": 0.432,
+        "h": 0.952
+      },
+      "placement": "ceiling",
+      "snapToWall": false,
+      "materialSlots": {
+        "ana": [
+          "metal_siyah",
+          "metal_krom",
+          "metal_pirinc"
+        ]
+      },
+      "triangles": 5602,
+      "bytes": 616228,
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/modern_ceiling_lamp_01",
+      "authors": [
+        "James Ray Cock"
+      ]
+    },
+    {
+      "id": "desk_lamp",
+      "name": "Masa Lambası",
+      "category": "aydinlatma",
+      "tags": [
+        "lamba"
+      ],
+      "model": "/assets/furniture/desk_lamp.glb",
+      "thumbnail": "/assets/furniture/thumbs/desk_lamp.webp",
+      "dimensions": {
+        "w": 0.202,
+        "d": 0.614,
+        "h": 0.893
+      },
+      "placement": "on_surface",
+      "snapToWall": false,
+      "materialSlots": {
+        "ana": [
+          "metal_siyah",
+          "metal_krom",
+          "metal_pirinc"
+        ]
+      },
+      "triangles": 14255,
+      "bytes": 1288564,
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/desk_lamp_arm_01",
+      "authors": [
+        "Yann Kervran",
+        "Kuutti Siitonen"
+      ]
+    },
+    {
+      "id": "wall_lamp",
+      "name": "Aplik",
+      "category": "aydinlatma",
+      "tags": [
+        "lamba"
+      ],
+      "model": "/assets/furniture/wall_lamp.glb",
+      "thumbnail": "/assets/furniture/thumbs/wall_lamp.webp",
+      "dimensions": {
+        "w": 0.273,
+        "d": 0.14,
+        "h": 0.43
+      },
+      "placement": "wall",
+      "snapToWall": false,
+      "mountHeight": 1.7,
+      "materialSlots": {
+        "ana": [
+          "metal_siyah",
+          "metal_krom",
+          "metal_pirinc"
+        ]
+      },
+      "triangles": 4446,
+      "bytes": 560832,
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/industrial_wall_lamp",
+      "authors": [
+        "Kuutti Siitonen"
+      ]
+    },
+    {
+      "id": "plant_small",
+      "name": "Saksı Bitkisi",
+      "category": "dekorasyon",
+      "tags": [
+        "bitki"
+      ],
+      "model": "/assets/furniture/plant_small.glb",
+      "thumbnail": "/assets/furniture/thumbs/plant_small.webp",
+      "dimensions": {
+        "w": 0.167,
+        "d": 0.185,
+        "h": 0.267
+      },
+      "placement": "on_surface",
+      "snapToWall": false,
+      "materialSlots": {},
+      "triangles": 4750,
+      "bytes": 1338944,
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/potted_plant_04",
+      "authors": [
+        "James Ray Cock"
+      ]
+    },
+    {
+      "id": "picture_frame",
+      "name": "Tablo",
+      "category": "dekorasyon",
+      "tags": [
+        "tablo"
+      ],
+      "model": "/assets/furniture/picture_frame.glb",
+      "thumbnail": "/assets/furniture/thumbs/picture_frame.webp",
+      "dimensions": {
+        "w": 0.594,
+        "d": 0.016,
+        "h": 0.841
+      },
+      "placement": "wall",
+      "snapToWall": false,
+      "mountHeight": 1.15,
+      "materialSlots": {
+        "ana": [
+          "ahsap_ceviz",
+          "ahsap_acik",
+          "lake_beyaz",
+          "lake_siyah"
+        ]
+      },
+      "triangles": 2586,
+      "bytes": 460940,
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/hanging_picture_frame_01",
+      "authors": [
+        "James Ray Cock"
+      ]
+    },
+    {
+      "id": "vase",
+      "name": "Vazo",
+      "category": "dekorasyon",
+      "tags": [
+        "vazo"
+      ],
+      "model": "/assets/furniture/vase.glb",
+      "thumbnail": "/assets/furniture/thumbs/vase.webp",
+      "dimensions": {
+        "w": 0.204,
+        "d": 0.204,
+        "h": 0.4
+      },
+      "placement": "on_surface",
+      "snapToWall": false,
+      "materialSlots": {
+        "ana": [
+          "seramik_beyaz",
+          "seramik_terracotta",
+          "seramik_siyah"
+        ]
+      },
+      "triangles": 4750,
+      "bytes": 453112,
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/ceramic_vase_01",
+      "authors": [
+        "James Ray Cock"
+      ]
+    },
+    {
+      "id": "wall_clock",
+      "name": "Duvar Saati",
+      "category": "dekorasyon",
+      "tags": [
+        "saat"
+      ],
+      "model": "/assets/furniture/wall_clock.glb",
+      "thumbnail": "/assets/furniture/thumbs/wall_clock.webp",
+      "dimensions": {
+        "w": 0.32,
+        "d": 0.047,
+        "h": 0.32
+      },
+      "placement": "wall",
+      "snapToWall": false,
+      "mountHeight": 1.75,
+      "materialSlots": {
+        "ana": [
+          "ahsap_ceviz",
+          "ahsap_acik",
+          "lake_beyaz",
+          "lake_siyah"
+        ]
+      },
+      "triangles": 3658,
+      "bytes": 851044,
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/wall_clock",
+      "authors": [
+        "PierreB3D"
+      ]
+    },
+    {
+      "id": "mirror",
+      "name": "Ayna",
+      "category": "dekorasyon",
+      "tags": [
+        "ayna"
+      ],
+      "model": "/assets/furniture/mirror.glb",
+      "thumbnail": "/assets/furniture/thumbs/mirror.webp",
+      "dimensions": {
+        "w": 0.487,
+        "d": 0.026,
+        "h": 0.744
+      },
+      "placement": "wall",
+      "snapToWall": false,
+      "mountHeight": 1.2,
+      "materialSlots": {
+        "ana": [
+          "ahsap_ceviz",
+          "ahsap_acik",
+          "lake_beyaz",
+          "lake_siyah"
+        ]
+      },
+      "triangles": 14246,
+      "bytes": 621028,
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/ornate_mirror_01",
+      "authors": [
+        "James Ray Cock"
+      ]
+    },
+    {
+      "id": "stove",
+      "name": "Ocak",
+      "category": "mutfak",
+      "tags": [
+        "mutfak"
+      ],
+      "model": "/assets/furniture/stove.glb",
+      "thumbnail": "/assets/furniture/thumbs/stove.webp",
+      "dimensions": {
+        "w": 0.503,
+        "d": 0.648,
+        "h": 0.859
+      },
+      "placement": "floor",
+      "snapToWall": true,
+      "materialSlots": {},
+      "triangles": 13914,
+      "bytes": 1093132,
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/electric_stove",
+      "authors": [
+        "Kuutti Siitonen"
+      ]
+    },
+    {
+      "id": "bed_double",
+      "name": "Çift Kişilik Yatak",
+      "category": "yatak",
+      "tags": [
+        "yatak odası"
+      ],
+      "model": "/assets/furniture/bed_double.glb",
+      "thumbnail": "/assets/furniture/thumbs/bed_double.webp",
+      "dimensions": {
+        "w": 1.66,
+        "d": 2.1,
+        "h": 0.95
+      },
+      "placement": "floor",
+      "snapToWall": true,
+      "materialSlots": {
+        "govde": [
+          "lake_beyaz",
+          "renk_mese",
+          "renk_ceviz",
+          "lake_antrasit"
+        ],
+        "nevresim": [
+          "kumas_gri",
+          "kumas_bej",
+          "kumas_lacivert",
+          "keten_beyaz"
+        ]
+      },
+      "triangles": 1400,
+      "bytes": 25024,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    },
+    {
+      "id": "bed_single",
+      "name": "Tek Kişilik Yatak",
+      "category": "yatak",
+      "tags": [
+        "yatak odası",
+        "çocuk"
+      ],
+      "model": "/assets/furniture/bed_single.glb",
+      "thumbnail": "/assets/furniture/thumbs/bed_single.webp",
+      "dimensions": {
+        "w": 0.96,
+        "d": 2.1,
+        "h": 0.95
+      },
+      "placement": "floor",
+      "snapToWall": true,
+      "materialSlots": {
+        "govde": [
+          "lake_beyaz",
+          "renk_mese",
+          "renk_ceviz",
+          "lake_antrasit"
+        ],
+        "nevresim": [
+          "kumas_gri",
+          "kumas_bej",
+          "kumas_lacivert",
+          "keten_beyaz"
+        ]
+      },
+      "triangles": 1212,
+      "bytes": 22112,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    },
+    {
+      "id": "wardrobe",
+      "name": "Gardırop",
+      "category": "depolama",
+      "tags": [
+        "yatak odası",
+        "dolap"
+      ],
+      "model": "/assets/furniture/wardrobe.glb",
+      "thumbnail": "/assets/furniture/thumbs/wardrobe.webp",
+      "dimensions": {
+        "w": 1.2,
+        "d": 0.64,
+        "h": 2.2
+      },
+      "placement": "floor",
+      "snapToWall": true,
+      "materialSlots": {
+        "govde": [
+          "lake_beyaz",
+          "renk_mese",
+          "renk_ceviz",
+          "lake_antrasit"
+        ]
+      },
+      "triangles": 648,
+      "bytes": 10364,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    },
+    {
+      "id": "kitchen_base",
+      "name": "Mutfak Alt Dolabı",
+      "category": "mutfak",
+      "tags": [
+        "mutfak",
+        "dolap"
+      ],
+      "model": "/assets/furniture/kitchen_base.glb",
+      "thumbnail": "/assets/furniture/thumbs/kitchen_base.webp",
+      "dimensions": {
+        "w": 0.61,
+        "d": 0.625,
+        "h": 0.9
+      },
+      "placement": "floor",
+      "snapToWall": true,
+      "materialSlots": {
+        "govde": [
+          "lake_beyaz",
+          "renk_mese",
+          "renk_ceviz",
+          "lake_antrasit"
+        ]
+      },
+      "triangles": 540,
+      "bytes": 11624,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    },
+    {
+      "id": "kitchen_sink",
+      "name": "Eviye Dolabı",
+      "category": "mutfak",
+      "tags": [
+        "mutfak"
+      ],
+      "model": "/assets/furniture/kitchen_sink.glb",
+      "thumbnail": "/assets/furniture/thumbs/kitchen_sink.webp",
+      "dimensions": {
+        "w": 1.21,
+        "d": 0.625,
+        "h": 1.182
+      },
+      "placement": "floor",
+      "snapToWall": true,
+      "materialSlots": {
+        "govde": [
+          "lake_beyaz",
+          "renk_mese",
+          "renk_ceviz",
+          "lake_antrasit"
+        ]
+      },
+      "triangles": 1012,
+      "bytes": 17680,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    },
+    {
+      "id": "kitchen_wall",
+      "name": "Mutfak Üst Dolabı",
+      "category": "mutfak",
+      "tags": [
+        "mutfak",
+        "dolap"
+      ],
+      "model": "/assets/furniture/kitchen_wall.glb",
+      "thumbnail": "/assets/furniture/thumbs/kitchen_wall.webp",
+      "dimensions": {
+        "w": 0.596,
+        "d": 0.365,
+        "h": 0.7
+      },
+      "placement": "wall",
+      "snapToWall": true,
+      "mountHeight": 1.45,
+      "materialSlots": {
+        "govde": [
+          "lake_beyaz",
+          "renk_mese",
+          "renk_ceviz",
+          "lake_antrasit"
+        ]
+      },
+      "triangles": 324,
+      "bytes": 7564,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    },
+    {
+      "id": "fridge",
+      "name": "Buzdolabı",
+      "category": "mutfak",
+      "tags": [
+        "mutfak"
+      ],
+      "model": "/assets/furniture/fridge.glb",
+      "thumbnail": "/assets/furniture/thumbs/fridge.webp",
+      "dimensions": {
+        "w": 0.7,
+        "d": 0.715,
+        "h": 1.85
+      },
+      "placement": "floor",
+      "snapToWall": true,
+      "materialSlots": {
+        "govde": [
+          "lake_beyaz",
+          "renk_mese",
+          "renk_ceviz",
+          "lake_antrasit"
+        ]
+      },
+      "triangles": 780,
+      "bytes": 14512,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    },
+    {
+      "id": "toilet",
+      "name": "Klozet",
+      "category": "banyo",
+      "tags": [
+        "banyo",
+        "wc"
+      ],
+      "model": "/assets/furniture/toilet.glb",
+      "thumbnail": "/assets/furniture/thumbs/toilet.webp",
+      "dimensions": {
+        "w": 0.4,
+        "d": 0.665,
+        "h": 0.825
+      },
+      "placement": "floor",
+      "snapToWall": true,
+      "materialSlots": {},
+      "triangles": 1322,
+      "bytes": 25340,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    },
+    {
+      "id": "bathroom_sink",
+      "name": "Lavabo Dolabı",
+      "category": "banyo",
+      "tags": [
+        "banyo"
+      ],
+      "model": "/assets/furniture/bathroom_sink.glb",
+      "thumbnail": "/assets/furniture/thumbs/bathroom_sink.webp",
+      "dimensions": {
+        "w": 0.6,
+        "d": 0.45,
+        "h": 1.01
+      },
+      "placement": "floor",
+      "snapToWall": true,
+      "materialSlots": {
+        "govde": [
+          "lake_beyaz",
+          "renk_mese",
+          "renk_ceviz",
+          "lake_antrasit"
+        ]
+      },
+      "triangles": 496,
+      "bytes": 10892,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    },
+    {
+      "id": "bathtub",
+      "name": "Küvet",
+      "category": "banyo",
+      "tags": [
+        "banyo"
+      ],
+      "model": "/assets/furniture/bathtub.glb",
+      "thumbnail": "/assets/furniture/thumbs/bathtub.webp",
+      "dimensions": {
+        "w": 1.7,
+        "d": 0.75,
+        "h": 0.7
+      },
+      "placement": "floor",
+      "snapToWall": true,
+      "materialSlots": {},
+      "triangles": 496,
+      "bytes": 10032,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    },
+    {
+      "id": "shower",
+      "name": "Duş Teknesi",
+      "category": "banyo",
+      "tags": [
+        "banyo"
+      ],
+      "model": "/assets/furniture/shower.glb",
+      "thumbnail": "/assets/furniture/thumbs/shower.webp",
+      "dimensions": {
+        "w": 0.91,
+        "d": 0.9,
+        "h": 2
+      },
+      "placement": "floor",
+      "snapToWall": true,
+      "materialSlots": {},
+      "triangles": 552,
+      "bytes": 10980,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    },
+    {
+      "id": "rug",
+      "name": "Halı",
+      "category": "dekorasyon",
+      "tags": [
+        "halı"
+      ],
+      "model": "/assets/furniture/rug.glb",
+      "thumbnail": "/assets/furniture/thumbs/rug.webp",
+      "dimensions": {
+        "w": 2,
+        "d": 1.4,
+        "h": 0.012
+      },
+      "placement": "floor",
+      "snapToWall": false,
+      "materialSlots": {
+        "hali": [
+          "hali_kiremit",
+          "hali_gri",
+          "hali_lacivert",
+          "hali_krem"
+        ]
+      },
+      "triangles": 108,
+      "bytes": 3296,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    },
+    {
+      "id": "tv_flat",
+      "name": "Televizyon (55\")",
+      "category": "elektronik",
+      "tags": [
+        "salon",
+        "tv"
+      ],
+      "model": "/assets/furniture/tv_flat.glb",
+      "thumbnail": "/assets/furniture/thumbs/tv_flat.webp",
+      "dimensions": {
+        "w": 1.23,
+        "d": 0.22,
+        "h": 0.78
+      },
+      "placement": "on_surface",
+      "snapToWall": true,
+      "materialSlots": {
+        "govde": [
+          "lake_beyaz",
+          "renk_mese",
+          "renk_ceviz",
+          "lake_antrasit"
+        ]
+      },
+      "triangles": 336,
+      "bytes": 7800,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    }
+  ]
+}

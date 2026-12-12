@@ -3,6 +3,8 @@ import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
 import { lazy, Suspense, useEffect, useMemo } from "react";
 import { AgXToneMapping } from "three";
+import { FurnitureLayer } from "@/features/furniture/FurnitureLayer";
+import { useFurnitureStore } from "@/features/furniture/furnitureStore";
 import { useViewerStore } from "@/store/viewerStore";
 import { cameraPose, MODE_FOV, type CameraPresetName } from "./cameraPresets";
 import { CameraRig } from "./controls/CameraRig";
@@ -55,6 +57,9 @@ export function Viewer({ plan, cameraPreset = "maket-kd" }: ViewerProps) {
       // SMAA in the composer replaces MSAA.
       gl={{ antialias: false, powerPreference: "high-performance" }}
       camera={{ fov: MODE_FOV.orbit, near: 0.05, far: 400, position: pose.position }}
+      onPointerMissed={(e) => {
+        if (mode !== "walk" && e.button === 0) useFurnitureStore.getState().select(null);
+      }}
       onCreated={({ gl }) => {
         gl.toneMapping = AgXToneMapping;
         gl.toneMappingExposure = 1;
@@ -75,6 +80,7 @@ export function Viewer({ plan, cameraPreset = "maket-kd" }: ViewerProps) {
       {stats && <FpsMeter />}
       <TextureInvalidator />
       <House floor={floor} wallHeight={height} showCeiling={mode === "walk" && walkReady} />
+      <FurnitureLayer floor={floor} wallHeight={height} editable={mode !== "walk" && !qa} />
       <mesh
         rotation-x={-Math.PI / 2}
         position={[center.x, -0.01, center.z]}

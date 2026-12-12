@@ -1,0 +1,126 @@
+import { useEffect, useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { loadCatalog, searchCatalog, type Catalog } from "./catalog";
+import { useFurnitureStore } from "./furnitureStore";
+import { LicensesDialog } from "./LicensesDialog";
+import { CATALOG_DRAG_TYPE, placeFromCatalog } from "./placement";
+
+/** Left panel: category tabs, search and thumbnails (doc §9). Click adds, drag drops. */
+export function CatalogPanel() {
+  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [category, setCategory] = useState<string | undefined>();
+  const [query, setQuery] = useState("");
+  const [licenses, setLicenses] = useState(false);
+  const setOpen = useFurnitureStore((s) => s.setCatalogOpen);
+
+  useEffect(() => {
+    loadCatalog()
+      .then(setCatalog)
+      .catch((e: unknown) => setError(String(e)));
+  }, []);
+  const items = useMemo(
+    () => (catalog ? searchCatalog(catalog.items, query, category) : []),
+    [catalog, query, category],
+  );
+
+  return (
+    <aside
+      className="absolute top-2 bottom-10 left-2 flex w-72 flex-col rounded-md border bg-background/95 text-sm shadow backdrop-blur"
+      aria-label="Eşya kataloğu"
+      data-testid="catalog-panel"
+    >
+      <div className="flex items-center justify-between border-b px-3 py-2">
+        <h2 className="font-semibold">Eşya kataloğu</h2>
+        <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => setOpen(false)}>
+          Kapat
+        </Button>
+      </div>
+      <div className="flex flex-col gap-2 border-b p-2">
+        <input
+          type="search"
+          placeholder="Ara: kanepe, masa, lamba…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="h-8 rounded-md border bg-background px-2 text-sm"
+          aria-label="Katalogda ara"
+        />
+        <div className="flex flex-wrap gap-1" role="tablist" aria-label="Kategoriler">
+          <CategoryTab active={!category} onClick={() => setCategory(undefined)}>
+            Tümü
+          </CategoryTab>
+          {catalog &&
+            Object.entries(catalog.categories).map(([id, label]) => (
+              <CategoryTab key={id} active={category === id} onClick={() => setCategory(id)}>
+                {label}
+              </CategoryTab>
+            ))}
+        </div>
+      </div>
+      {error && <p className="p-3 text-destructive">{error}</p>}
+      <ul className="grid min-h-0 flex-1 grid-cols-2 content-start gap-2 overflow-y-auto p-2">
+        {items.map((item) => (
+          <li key={item.id}>
+            <button
+              type="button"
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.setData(CATALOG_DRAG_TYPE, item.id);
+                e.dataTransfer.effectAllowed = "copy";
+              }}
+              onClick={() => placeFromCatalog(item.id)}
+              className="flex w-full flex-col items-center gap-1 rounded-md border p-1 text-xs hover:bg-muted"
+              title={`${item.name} · ${fmt(item.dimensions.w)} × ${fmt(item.dimensions.d)} × ${fmt(item.dimensions.h)} m`}
+              data-testid={`catalog-item-${item.id}`}
+            >
+              <img
+                src={item.thumbnail}
+                alt=""
+                width={128}
+                height={128}
+                loading="lazy"
+                draggable={false}
+                className="aspect-square w-full rounded bg-muted object-contain"
+              />
+              <span className="line-clamp-1">{item.name}</span>
+            </button>
+          </li>
+        ))}
+        {catalog && !items.length && (
+          <li className="col-span-2 p-2 text-muted-foreground">Sonuç yok.</li>
+        )}
+      </ul>
+      <p className="flex items-center justify-between gap-2 border-t px-3 py-1.5 text-[11px] text-muted-foreground">
+        <span>Tıkla: ortaya ekle · Sürükle: yere bırak</span>
+        <button type="button" className="underline" onClick={() => setLicenses(true)}>
+          Lisanslar
+        </button>
+      </p>
+      {licenses && <LicensesDialog onClose={() => setLicenses(false)} />}
+    </aside>
+  );
+}
+
+const fmt = (m: number) => m.toFixed(2).replace(".", ",");
+
+function CategoryTab({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={active}
+      onClick={onClick}
+      className={`rounded-full border px-2 py-0.5 text-xs ${active ? "bg-foreground text-background" : "hover:bg-muted"}`}
+    >
+      {children}
+    </button>
+  );
+}

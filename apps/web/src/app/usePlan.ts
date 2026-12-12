@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 
 export const SAMPLES: Record<string, string> = {
   "2+1": "/samples/daire-2-1.json",
+  /** Same flat with 50 catalog items (Faz 6 performance scene). */
+  "2+1-esyali": "/samples/daire-2-1-esyali.json",
 };
 
 /** `?sample=2+1` (a literal "+" in a query string arrives as a space). Defaults to 2+1. */
