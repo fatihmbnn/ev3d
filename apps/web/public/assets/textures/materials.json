@@ -1,0 +1,105 @@
+{
+  "parquet_oak": {
+    "maps": {
+      "diff": "/assets/textures/parquet_oak_diff.ktx2",
+      "nor": "/assets/textures/parquet_oak_nor.ktx2",
+      "rough": "/assets/textures/parquet_oak_rough.ktx2"
+    },
+    "size": {
+      "w": 1.6999996900558472,
+      "h": 1.6999996900558472
+    },
+    "source": "https://polyhaven.com/a/wood_floor",
+    "title": "Wood Floor",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "license": "CC0"
+  },
+  "parquet_walnut": {
+    "maps": {
+      "diff": "/assets/textures/parquet_walnut_diff.ktx2",
+      "nor": "/assets/textures/parquet_walnut_nor.ktx2",
+      "rough": "/assets/textures/parquet_walnut_rough.ktx2"
+    },
+    "size": {
+      "w": 2,
+      "h": 2
+    },
+    "source": "https://polyhaven.com/a/dark_wooden_planks",
+    "title": "Dark Wooden Planks",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "license": "CC0"
+  },
+  "tile_white": {
+    "maps": {
+      "diff": "/assets/textures/tile_white_diff.ktx2",
+      "nor": "/assets/textures/tile_white_nor.ktx2",
+      "rough": "/assets/textures/tile_white_rough.ktx2"
+    },
+    "size": {
+      "w": 1.2699999809265137,
+      "h": 1.2699999809265137
+    },
+    "source": "https://polyhaven.com/a/long_white_tiles",
+    "title": "Long White Tiles",
+    "authors": [
+      "Jenelle van Heerden",
+      "Sergej Majboroda"
+    ],
+    "license": "CC0"
+  },
+  "tile_grey": {
+    "maps": {
+      "diff": "/assets/textures/tile_grey_diff.ktx2",
+      "nor": "/assets/textures/tile_grey_nor.ktx2",
+      "rough": "/assets/textures/tile_grey_rough.ktx2"
+    },
+    "size": {
+      "w": 3,
+      "h": 3
+    },
+    "source": "https://polyhaven.com/a/large_grey_tiles",
+    "title": "Large Grey Tiles",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "license": "CC0"
+  },
+  "marble": {
+    "maps": {
+      "diff": "/assets/textures/marble_diff.ktx2",
+      "nor": "/assets/textures/marble_nor.ktx2",
+      "rough": "/assets/textures/marble_rough.ktx2"
+    },
+    "size": {
+      "w": 1.5,
+      "h": 1.5
+    },
+    "source": "https://polyhaven.com/a/marble_01",
+    "title": "Marble 01",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "license": "CC0"
+  },
+  "plaster": {
+    "maps": {
+      "diff": "/assets/textures/plaster_diff.ktx2",
+      "nor": "/assets/textures/plaster_nor.ktx2",
+      "rough": "/assets/textures/plaster_rough.ktx2"
+    },
+    "size": {
+      "w": 2,
+      "h": 2
+    },
+    "source": "https://polyhaven.com/a/painted_plaster_wall",
+    "title": "Painted Plaster Wall",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "license": "CC0"
+  }
+}

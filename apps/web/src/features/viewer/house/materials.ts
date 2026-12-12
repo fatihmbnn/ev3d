@@ -1,49 +1,159 @@
-import { DoubleSide, MeshStandardMaterial } from "three";
+import { DoubleSide, MeshPhysicalMaterial, MeshStandardMaterial, Vector2 } from "three";
+import { loadTextureSet } from "./textureLibrary";
 
 /**
- * Placeholder PBR colours for material ids until the KTX2 texture library arrives (Faz 3).
+ * PBR material library. Materials are created synchronously with a matching base colour and
+ * upgraded in place once their KTX2 textures arrive; `onTexturesLoaded` lets the canvas re-render.
  */
-const FLOOR_COLORS: Record<string, string> = {
-  parquet_oak: "#b88a5b",
-  parquet_walnut: "#7a5236",
-  tile_white: "#e4e2dc",
-  tile_grey: "#a9a8a4",
-  marble: "#e8e6e1",
-  carpet: "#8c8f94",
+interface FloorSpec {
+  /** Texture set id in materials.json; undefined = untextured. */
+  textures?: string;
+  /** Fallback colour until textures load, and multiplier afterwards (white = texture as-is). */
+  color: string;
+  roughness: number;
+  clearcoat: number;
+  normalScale: number;
+  /** Colour multiplied over the texture once loaded (default white). */
+  tint?: string;
+}
+
+const FLOORS: Record<string, FloorSpec> = {
+  parquet_oak: {
+    textures: "parquet_oak",
+    color: "#b88a5b",
+    roughness: 1,
+    clearcoat: 0.1,
+    normalScale: 0.6,
+  },
+  parquet_walnut: {
+    textures: "parquet_walnut",
+    color: "#7a5236",
+    roughness: 1,
+    clearcoat: 0.1,
+    normalScale: 0.6,
+    // The source planks are a weathered grey-brown; warm them towards walnut.
+    tint: "#e8b98e",
+  },
+  tile_white: {
+    textures: "tile_white",
+    color: "#e4e2dc",
+    roughness: 1,
+    clearcoat: 0.2,
+    normalScale: 0.8,
+  },
+  tile_grey: {
+    textures: "tile_grey",
+    color: "#a9a8a4",
+    roughness: 1,
+    clearcoat: 0.1,
+    normalScale: 0.8,
+  },
+  marble: { textures: "marble", color: "#e8e6e1", roughness: 1, clearcoat: 0.3, normalScale: 0.5 },
+  carpet: { color: "#8c8f94", roughness: 0.95, clearcoat: 0, normalScale: 1 },
 };
 
-const cache = new Map<string, MeshStandardMaterial>();
+/** Wall paints share the plaster normal/roughness maps; only the colour differs (doc §8.4). */
+export const WALL_PAINTS: Record<string, string> = {
+  paint_white: "#f2efe9",
+  paint_offwhite: "#ece4d6",
+  paint_beige: "#dccbb0",
+  paint_grey: "#b9bbbd",
+};
 
-function cached(key: string, make: () => MeshStandardMaterial) {
+type Listener = () => void;
+const listeners = new Set<Listener>();
+/** Subscribe to texture upgrades (returns an unsubscribe function). */
+export function onTexturesLoaded(fn: Listener) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+const notify = () => listeners.forEach((fn) => fn());
+
+const cache = new Map<string, MeshStandardMaterial>();
+function cached<T extends MeshStandardMaterial>(key: string, make: () => T): T {
   let m = cache.get(key);
   if (!m) {
     m = make();
     cache.set(key, m);
   }
-  return m;
+  return m as T;
 }
 
-export function floorMaterial(id: string): MeshStandardMaterial {
+export function floorMaterial(id: string): MeshPhysicalMaterial {
   return cached(`floor:${id}`, () => {
-    const isTile = id.startsWith("tile") || id === "marble";
-    return new MeshStandardMaterial({
-      color: FLOOR_COLORS[id] ?? FLOOR_COLORS.parquet_oak,
-      roughness: isTile ? 0.35 : 0.6,
+    const spec = FLOORS[id] ?? FLOORS.parquet_oak!;
+    const m = new MeshPhysicalMaterial({
+      color: spec.color,
+      roughness: spec.textures ? 0.6 : spec.roughness,
+      clearcoat: spec.clearcoat,
+      clearcoatRoughness: 0.35,
     });
+    m.name = `floor:${id}`;
+    if (spec.textures) {
+      void loadTextureSet(spec.textures).then((set) => {
+        if (!set) return;
+        m.color.set(spec.tint ?? "#ffffff");
+        m.map = set.diff;
+        m.normalMap = set.nor;
+        m.normalScale = new Vector2(spec.normalScale, spec.normalScale);
+        m.roughnessMap = set.rough;
+        m.roughness = spec.roughness;
+        m.needsUpdate = true;
+        notify();
+      });
+    }
+    return m;
   });
 }
 
-export const wallMaterial = () =>
-  cached("wall", () => new MeshStandardMaterial({ color: "#f2efe9", roughness: 0.9 }));
+export function wallMaterial(paint = "paint_white"): MeshStandardMaterial {
+  return cached(`wall:${paint}`, () => {
+    const m = new MeshStandardMaterial({
+      color: WALL_PAINTS[paint] ?? WALL_PAINTS.paint_white,
+      roughness: 0.92,
+    });
+    m.name = `wall:${paint}`;
+    void loadTextureSet("plaster").then((set) => {
+      if (!set) return;
+      // Plaster relief only; the paint colour stays user-controlled.
+      m.normalMap = set.nor;
+      m.normalScale = new Vector2(0.35, 0.35);
+      m.roughnessMap = set.rough;
+      m.roughness = 1;
+      m.needsUpdate = true;
+      notify();
+    });
+    return m;
+  });
+}
 
 export const ceilingMaterial = () =>
   cached("ceiling", () => new MeshStandardMaterial({ color: "#fafafa", roughness: 0.95 }));
 
 export const baseboardMaterial = () =>
-  cached("baseboard", () => new MeshStandardMaterial({ color: "#ffffff", roughness: 0.5 }));
+  cached("baseboard", () => new MeshStandardMaterial({ color: "#f4f1ec", roughness: 0.7 }));
+
+/** Glowing diffuser of a ceiling lamp; emissive intensity follows the lamp level. */
+export const lampMaterial = () =>
+  cached(
+    "lamp",
+    () => new MeshStandardMaterial({ color: "#ffffff", emissive: "#fff1d6", emissiveIntensity: 0 }),
+  );
 
 export const groundMaterial = () =>
   cached(
     "ground",
-    () => new MeshStandardMaterial({ color: "#dcdcd8", roughness: 1, side: DoubleSide }),
+    () => new MeshStandardMaterial({ color: GROUND_DAY, roughness: 1, side: DoubleSide }),
   );
+
+/** Sets the glow of every lamp diffuser (0 = off, 1 = full). */
+export function setLampLevel(level: number) {
+  lampMaterial().emissiveIntensity = level * 6;
+}
+
+const GROUND_DAY = "#c9cbc4";
+const GROUND_NIGHT = "#2c2d2a";
+/** Darkens the outdoor ground at night (see Lighting). */
+export function setGroundNight(night: boolean) {
+  groundMaterial().color.set(night ? GROUND_NIGHT : GROUND_DAY);
+}

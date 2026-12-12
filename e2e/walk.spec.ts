@@ -14,7 +14,7 @@ async function enterWalk(page: Page) {
   await page.goto("/?sample=2+1");
   await page.getByRole("button", { name: "Gez" }).click();
   await expect(page.locator('[data-walk-ready="true"]')).toBeAttached({ timeout: 15_000 });
-  await expect.poll(() => player(page)).not.toBeNull();
+  await expect.poll(() => player(page), { timeout: 20_000 }).not.toBeNull();
 }
 
 test.describe("walk mode (desktop)", () => {

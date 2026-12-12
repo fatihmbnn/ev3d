@@ -389,7 +389,7 @@
               "y": 5
             }
           ],
-          "floorMaterial": "tile_grey",
+          "floorMaterial": "marble",
           "wallMaterial": "paint_white"
         },
         {
@@ -447,7 +447,7 @@
               "y": 9
             }
           ],
-          "floorMaterial": "tile_grey",
+          "floorMaterial": "tile_white",
           "wallMaterial": "paint_white"
         }
       ],

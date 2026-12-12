@@ -52,6 +52,7 @@ export function CameraRig({ floor, initialPose, span }: CameraRigProps) {
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const size = useThree((s) => s.size);
   const invalidate = useThree((s) => s.invalidate);
+  const three = useThree((s) => s.get);
   const mode = useViewerStore((s) => s.mode);
   const prevMode = useRef<ViewMode | null>(null);
   /** Eye position the entry transition into walk mode is heading for. */
@@ -60,11 +61,11 @@ export function CameraRig({ floor, initialPose, span }: CameraRigProps) {
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     const w = window as unknown as Record<string, unknown>;
-    w.__ev3dRig = { camera, controls: () => ref.current, store: useViewerStore };
+    w.__ev3dRig = { camera, controls: () => ref.current, store: useViewerStore, three };
     return () => {
       delete w.__ev3dRig;
     };
-  }, [camera]);
+  }, [camera, three]);
 
   useEffect(() => {
     const c = ref.current;
@@ -79,6 +80,9 @@ export function CameraRig({ floor, initialPose, span }: CameraRigProps) {
       void c.setLookAt(...initialPose.position, ...initialPose.target, false);
       if (mode === "orbit") return;
     }
+    // Re-run for another dependency (canvas resize, StrictMode): keep the user's view. Only the
+    // top view depends on the aspect ratio, so it alone is refitted.
+    if (prev === mode && mode !== "top") return;
     if (prev === "walk") {
       // The player moved the camera; sync the controls before animating away.
       const dir = camera.getWorldDirection(new Vector3());

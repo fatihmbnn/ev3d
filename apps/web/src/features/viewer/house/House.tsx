@@ -1,5 +1,7 @@
 import type { Floor } from "@ev3d/plan-core";
-import { useEffect, useMemo } from "react";
+import { useFrame } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
+import type { Mesh } from "three";
 import { buildBaseboardsGeometry, buildRoomSurface, buildWallsGeometry } from "./buildGeometry";
 import { baseboardMaterial, ceilingMaterial, floorMaterial, wallMaterial } from "./materials";
 
@@ -38,6 +40,17 @@ export function House({ floor, wallHeight, showCeiling = false }: HouseProps) {
     [geometries],
   );
 
+  // The ceiling is hidden from above (dollhouse) but shown, and casting the sun's shadow,
+  // whenever the camera is below it, so eye-level views never see sunlight through the roof.
+  const ceilingRef = useRef<Mesh>(null);
+  useFrame((state) => {
+    const m = ceilingRef.current;
+    if (!m) return;
+    const on = showCeiling || state.camera.position.y < floor.elevation + wallHeight;
+    m.visible = on;
+    m.castShadow = on;
+  });
+
   const wall = wallMaterial();
   return (
     <group position-y={floor.elevation} name={`floor-${floor.id}`}>
@@ -50,7 +63,13 @@ export function House({ floor, wallHeight, showCeiling = false }: HouseProps) {
           receiveShadow
         />
       ))}
-      <mesh geometry={geometries.ceiling} material={ceilingMaterial()} visible={showCeiling} />
+      <mesh
+        ref={ceilingRef}
+        geometry={geometries.ceiling}
+        material={ceilingMaterial()}
+        visible={showCeiling}
+        castShadow={showCeiling}
+      />
       <mesh geometry={geometries.baseboards} material={baseboardMaterial()} receiveShadow />
     </group>
   );

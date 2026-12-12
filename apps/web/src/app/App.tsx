@@ -1,15 +1,27 @@
 import { Button } from "@/components/ui/button";
 import { isCameraPreset } from "@/features/viewer/cameraPresets";
 import { ModeSwitcher } from "@/features/viewer/ModeSwitcher";
+import { FpsReadout } from "@/features/viewer/FpsMeter";
+import { SceneControls } from "@/features/viewer/SceneControls";
 import { Viewer } from "@/features/viewer/Viewer";
 import { WalkHud } from "@/features/viewer/WalkHud";
 import { useViewerStore } from "@/store/viewerStore";
+import { applySceneParams } from "./sceneParams";
 import { sampleFromUrl, usePlan } from "./usePlan";
+
+// ?time=13&quality=medium: deterministic lighting for visual QA and shared links.
+applySceneParams(window.location.search);
+// The top-down preset is the kuşbakışı mode, not an orbit pose.
+if (new URLSearchParams(window.location.search).get("cam") === "kusbakisi") {
+  useViewerStore.getState().setMode("top");
+}
 
 export function App() {
   const state = usePlan(sampleFromUrl(window.location.search));
   const cam = new URLSearchParams(window.location.search).get("cam");
   const mode = useViewerStore((s) => s.mode);
+  const qa = useViewerStore((s) => s.qa);
+  const stats = useViewerStore((s) => s.stats);
 
   return (
     <div className="flex h-dvh flex-col bg-background text-foreground">
@@ -47,7 +59,11 @@ export function App() {
                 ))}
               </ul>
             )}
-            {mode !== "walk" && (
+            {mode !== "walk" && !qa && (
+              <SceneControls planTimeOfDay={state.plan.settings.timeOfDay} />
+            )}
+            {stats && <FpsReadout />}
+            {mode !== "walk" && !qa && (
               <p className="pointer-events-none absolute bottom-2 left-2 text-xs text-muted-foreground">
                 {mode === "top"
                   ? "Sürükle: kaydır · Tekerlek: yakınlaştır"

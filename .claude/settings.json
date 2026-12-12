@@ -12,8 +12,7 @@
       "Read(./**/*.hdr)",
       "Read(./**/*.onnx)",
       "Read(./**/*.wasm)",
-      "Read(./pnpm-lock.yaml)",
-      "Read(./tests/visual/**/*.png)"
+      "Read(./pnpm-lock.yaml)"
     ]
   }
 }

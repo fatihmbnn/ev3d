@@ -26,3 +26,6 @@ Thumbs.db
 
 # Visual QA captures (baseline lives in tests/visual/baseline)
 tests/visual/current/
+
+# Downloaded source assets (re-created by tools/assets/download_polyhaven.mjs)
+tools/assets/.cache/
