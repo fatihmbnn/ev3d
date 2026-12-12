@@ -47,6 +47,8 @@ export function App() {
     return () => window.removeEventListener("popstate", onPop);
   }, []);
   const go = (next: Route) => {
+    // QA mode only applies to the page opened with `?qa=1` (see routeSearch).
+    useViewerStore.getState().setFlags({ qa: false });
     window.history.pushState(
       null,
       "",

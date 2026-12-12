@@ -23,4 +23,11 @@ describe("routes", () => {
     expect(routeSearch({ screen: "viewer", source: "sample", sample: "2+1" })).toBe("?sample=2+1");
     expect(routeSearch({ screen: "home" }, "?edit=new")).toBe("");
   });
+
+  it("drops screenshot-only parameters when moving to another screen", () => {
+    expect(routeSearch({ screen: "home" }, "?sample=2+1&cam=salon&qa=1&time=13")).toBe("?time=13");
+    expect(routeSearch({ screen: "viewer", source: "draft" }, "?time=13&qa=1&edit")).toBe(
+      "?time=13&view=draft",
+    );
+  });
 });

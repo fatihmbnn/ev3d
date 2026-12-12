@@ -20,10 +20,14 @@ export function parseRoute(search: string): Route {
   return { screen: "home" };
 }
 
-/** Query string for a route, keeping unrelated parameters (qa, time, quality, stats…). */
+/**
+ * Query string for a route, keeping viewer parameters (time, quality, stats). `qa` and `cam`
+ * belong to the page opened for a screenshot: moving to another screen drops them, otherwise QA
+ * mode (no catalog, no furniture editing) would follow the user around the app.
+ */
 export function routeSearch(route: Route, current = ""): string {
   const q = new URLSearchParams(current);
-  for (const k of ["edit", "view", "sample", "cam"]) q.delete(k);
+  for (const k of ["edit", "view", "sample", "cam", "qa"]) q.delete(k);
   if (route.screen === "editor") q.set("edit", route.source === "draft" ? "" : route.source);
   if (route.screen === "viewer" && route.source === "draft") q.set("view", "draft");
   if (route.screen === "viewer" && route.source === "sample") q.set("sample", route.sample);

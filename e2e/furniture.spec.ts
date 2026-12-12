@@ -201,6 +201,22 @@ test("drag and drop from the catalog onto the floor", async ({ page }) => {
   expect(Math.abs(t.position.z - 7.0)).toBeLessThan(0.6);
 });
 
+test("QA mode does not follow the user to other screens", async ({ page }) => {
+  // A screenshot URL (?qa=1) hides the catalog; after moving to the editor and back to 3D the
+  // catalog must be there again and adding from it must work.
+  await page.goto("/?sample=2+1&cam=salon&qa=1&time=13");
+  await expect(page.getByTestId("toggle-catalog")).toHaveCount(0);
+  await page.getByRole("button", { name: "2D'de düzenle" }).click();
+  await expect(page).not.toHaveURL(/qa=1/);
+  await page.getByRole("button", { name: "3D'ye Geç" }).click();
+  await expect(page).toHaveURL(/view=draft/);
+  await page.getByTestId("toggle-catalog").click();
+  await page.getByTestId("catalog-item-armchair_01").click();
+  await expect
+    .poll(async () => (await items(page)).map((f) => f.catalogId))
+    .toEqual(["armchair_01"]);
+});
+
 test("50-item scene: 60 FPS at medium quality and under 150 draw calls", async ({ page }) => {
   test.slow();
   await page.goto("/?sample=2+1-esyali&stats=1&quality=medium&time=13");

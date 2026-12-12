@@ -26,8 +26,18 @@ export interface FurnitureBridge {
 }
 
 let bridge: FurnitureBridge | null = null;
-export const setFurnitureBridge = (b: FurnitureBridge | null) => {
+/** Catalog clicks and drops made before the 3D layer was ready (models, textures loading). */
+let pending: (() => void)[] = [];
+
+export const setFurnitureBridge = (b: FurnitureBridge) => {
   bridge = b;
+  const queued = pending;
+  pending = [];
+  for (const run of queued) run();
+};
+/** Removes the bridge, unless another layer has already replaced it. */
+export const clearFurnitureBridge = (b: FurnitureBridge) => {
+  if (bridge === b) bridge = null;
 };
 export const getFurnitureBridge = () => bridge;
 
@@ -36,15 +46,22 @@ export const CATALOG_DRAG_TYPE = "application/x-ev3d-catalog";
 
 /**
  * Adds a catalog item at a screen point (drop) or at the view centre (click), snapped and moved
- * to the nearest free spot inside the house. Returns the new id.
+ * to the nearest free spot inside the house. Returns the new id, or null when the 3D layer is not
+ * ready yet (the request is then queued) or the item is unknown.
  */
 export function placeFromCatalog(
   catalogId: string,
   at?: { clientX: number; clientY: number },
 ): string | null {
   const b = bridge;
-  const spec = b?.catalog.get(catalogId);
-  if (!b || !spec) return null;
+  if (!b) {
+    // The 3D layer is still loading: place the item as soon as it is ready (at the view
+    // centre; the drop point is meaningless once the camera may have moved).
+    pending.push(() => placeFromCatalog(catalogId));
+    return null;
+  }
+  const spec = b.catalog.get(catalogId);
+  if (!spec) return null;
   const { min, max } = wallBounds(b.walls);
   const fallback = { x: (min.x + max.x) / 2, z: (min.y + max.y) / 2 };
   let point = (at ? b.toFloor(at.clientX, at.clientY) : b.viewCenter()) ?? fallback;

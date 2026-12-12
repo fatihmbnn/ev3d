@@ -29,7 +29,12 @@ import {
 import { loadCatalog, type Catalog, type CatalogItem } from "./catalog";
 import { useFurnitureStore, type Preview } from "./furnitureStore";
 import { collidingMaterial, loadModel, variantMaterial, type Model } from "./models";
-import { rayToPlane, setFurnitureBridge } from "./placement";
+import {
+  clearFurnitureBridge,
+  rayToPlane,
+  setFurnitureBridge,
+  type FurnitureBridge,
+} from "./placement";
 
 /**
  * From this many copies of the same item (and materials) on, one InstancedMesh per part. The
@@ -530,7 +535,7 @@ function useBridge({
 }) {
   const { camera, gl, invalidate } = useThree();
   useEffect(() => {
-    setFurnitureBridge({
+    const bridge: FurnitureBridge = {
       catalog: byId,
       ctx,
       rooms,
@@ -546,7 +551,8 @@ function useBridge({
       },
       canvas: gl.domElement,
       invalidate,
-    });
-    return () => setFurnitureBridge(null);
+    };
+    setFurnitureBridge(bridge);
+    return () => clearFurnitureBridge(bridge);
   }, [byId, ctx, rooms, floor.walls, camera, gl, invalidate]);
 }
