@@ -25,6 +25,7 @@
     "n8ao": "^2.1.1",
     "nipplejs": "^1.0.4",
     "onnxruntime-web": "^1.31.1",
+    "pdfjs-dist": "^6.5.438",
     "postprocessing": "^6.39.6",
     "radix-ui": "^1.8.4",
     "react": "^19.3.1",
@@ -32,6 +33,7 @@
     "react-konva": "^19.3.2",
     "tesseract.js": "^7.0.0",
     "three": "^0.187.0",
+    "web-ifc": "^0.0.81",
     "zustand": "^5.1.0"
   },
   "devDependencies": {

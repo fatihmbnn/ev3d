@@ -3,7 +3,7 @@ import {
   labelPoint,
   lerp,
   pointInPolygon,
-  wallBounds,
+  floorBounds,
   type Floor,
   type RoomType,
 } from "@ev3d/plan-core";
@@ -27,7 +27,7 @@ export function isCameraPreset(name: string | null): name is CameraPresetName {
  * "kusbakisi" straight down, "salon"/"mutfak" stand at eye height in that room's corner.
  */
 export function cameraPose(floor: Floor, preset: CameraPresetName): CameraPose {
-  const { min, max } = wallBounds(floor.walls);
+  const { min, max } = floorBounds(floor);
   const cx = (min.x + max.x) / 2;
   const cz = (min.y + max.y) / 2;
   const span = Math.max(max.x - min.x, max.y - min.y, 4);
@@ -60,7 +60,7 @@ export const MODE_FOV = { orbit: 50, top: 8, walk: 70 } as const;
 
 /** Camera distance that fits the whole plan in a top-down view with the given vertical fov. */
 export function topViewDistance(floor: Floor, fovDeg: number, aspect = 1): number {
-  const { min, max } = wallBounds(floor.walls);
+  const { min, max } = floorBounds(floor);
   const half = Math.max((max.y - min.y) / 2, (max.x - min.x) / 2 / Math.max(aspect, 0.1), 2);
   return (half / Math.tan((fovDeg * Math.PI) / 360)) * 1.15;
 }

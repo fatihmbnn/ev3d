@@ -2,7 +2,7 @@ import {
   findFreePose,
   pointInPolygon,
   roomAt,
-  wallBounds,
+  floorBounds,
   type Floor,
   type PlacementContext,
   type Wall,
@@ -62,7 +62,7 @@ export function placeFromCatalog(
   }
   const spec = b.catalog.get(catalogId);
   if (!spec) return null;
-  const { min, max } = wallBounds(b.walls);
+  const { min, max } = floorBounds({ walls: b.walls, rooms: b.rooms });
   const fallback = { x: (min.x + max.x) / 2, z: (min.y + max.y) / 2 };
   let point = (at ? b.toFloor(at.clientX, at.clientY) : b.viewCenter()) ?? fallback;
   const insideHouse = (p: { x: number; z: number }) =>

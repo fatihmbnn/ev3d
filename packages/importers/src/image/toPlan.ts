@@ -1,4 +1,11 @@
-import { normalizePlan, type Opening, type Plan, type Room, type Wall } from "@ev3d/plan-core";
+import {
+  normalizePlan,
+  type Opening,
+  type Plan,
+  type PlanSource,
+  type Room,
+  type Wall,
+} from "@ev3d/plan-core";
 import type { PxSegment } from "./graph";
 import type { PxOpening } from "./openings";
 
@@ -29,6 +36,10 @@ export interface BuildPlanInput {
   /** Deskew applied to the coordinates (radians); the underlay is rotated the same way. */
   deskew?: number;
   name?: string;
+  /** Source format; anything but "image" has no underlay or pixel scale. */
+  format?: PlanSource["format"];
+  /** Max distance (m) at which wall ends are welded by normalize. */
+  mergeDistance?: number;
 }
 
 const round = (v: number, step: number) => Math.round(v / step) * step;
@@ -113,19 +124,22 @@ export function buildPlan(input: BuildPlanInput): { plan: Plan; warnings: string
     version: 1,
     id: `import_${Date.now().toString(36)}`,
     name: input.name ?? input.fileName.replace(/\.[^.]+$/, ""),
-    source: {
-      format: "image",
-      fileName: input.fileName,
-      backgroundImage: input.backgroundImage,
-      pixelsPerMeter: ppm,
-      imageTransform: { x: 0, y: 0, rotation: ((input.deskew ?? 0) * 180) / Math.PI },
-    },
+    source:
+      (input.format ?? "image") === "image"
+        ? {
+            format: "image",
+            fileName: input.fileName,
+            backgroundImage: input.backgroundImage,
+            pixelsPerMeter: ppm,
+            imageTransform: { x: 0, y: 0, rotation: ((input.deskew ?? 0) * 180) / Math.PI },
+          }
+        : { format: input.format!, fileName: input.fileName },
     floors: [
       { id: "f0", name: "Zemin kat", elevation: 0, walls, openings, rooms: [], furniture: [] },
     ],
     settings: { defaultWallHeight: 2.7, northAngle: 0, timeOfDay: 14 },
   };
-  const result = normalizePlan(plan, { mergeDistance: 0.08 });
+  const result = normalizePlan(plan, { mergeDistance: input.mergeDistance ?? 0.08 });
   // Name the detected rooms from the OCR labels (point in polygon), keep "Oda N" otherwise.
   const floor = result.plan.floors[0]!;
   const named = floor.rooms.map((r) => {
@@ -140,7 +154,7 @@ export function buildPlan(input: BuildPlanInput): { plan: Plan; warnings: string
   };
 }
 
-function pointIn(p: { x: number; y: number }, poly: readonly { x: number; y: number }[]) {
+export function pointIn(p: { x: number; y: number }, poly: readonly { x: number; y: number }[]) {
   let c = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
     const a = poly[i]!;
@@ -151,7 +165,7 @@ function pointIn(p: { x: number; y: number }, poly: readonly { x: number; y: num
 }
 
 /** Two rooms labelled "Yatak Odası" become "Yatak Odası 1" and "Yatak Odası 2". */
-function dedupeNames(rooms: Room[]): Room[] {
+export function dedupeNames(rooms: Room[]): Room[] {
   const count = new Map<string, number>();
   for (const r of rooms) count.set(r.name, (count.get(r.name) ?? 0) + 1);
   const seen = new Map<string, number>();
@@ -163,7 +177,7 @@ function dedupeNames(rooms: Room[]): Room[] {
   });
 }
 
-function floorFor(type: Room["type"]): string {
+export function floorFor(type: Room["type"]): string {
   if (type === "kitchen" || type === "bathroom" || type === "wc") return "tile_white";
   if (type === "hall") return "marble";
   if (type === "balcony") return "tile_grey";

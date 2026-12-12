@@ -11,3 +11,5 @@ apps/web/public
 tools/ml/.venv
 tools/ml/.cache
 tests/fixtures/plans/*.json
+tests/fixtures/formats
+tools/dwg/libredwg

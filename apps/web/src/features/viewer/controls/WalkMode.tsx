@@ -5,12 +5,14 @@ import {
   CuboidCollider,
   Physics,
   RigidBody,
+  TrimeshCollider,
   useRapier,
   type RapierCollider,
   type RapierRigidBody,
 } from "@react-three/rapier";
 import type { KinematicCharacterController } from "@dimforge/rapier3d-compat";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { loadPlanModel, type LoadedModel, type ModelInfo } from "@/features/model/sceneModel";
 import { isTouchDevice, useViewerStore, type WalkSpawn } from "@/store/viewerStore";
 import {
   CAPSULE_CENTER,
@@ -36,11 +38,22 @@ interface WalkModeProps {
   spawn: WalkSpawn;
   /** Player drives the camera only once the entry transition has finished. */
   active: boolean;
+  /** 3D model plans collide with the model's own triangles instead of generated walls. */
+  model?: ModelInfo;
 }
 
 /** First-person walking: Rapier world with box colliders for the walls and a capsule player. */
-export default function WalkMode({ floor, spawn, active }: WalkModeProps) {
+export default function WalkMode({ floor, spawn, active, model }: WalkModeProps) {
   const boxes = useMemo(() => wallColliderBoxes(floor.walls, floor.openings), [floor]);
+  const [mesh, setMesh] = useState<LoadedModel["collider"] | null>(null);
+  useEffect(() => {
+    if (!model) return;
+    let live = true;
+    void loadPlanModel(model).then((m) => live && setMesh(m.collider));
+    return () => {
+      live = false;
+    };
+  }, [model]);
   return (
     <Physics gravity={[0, -PLAYER.gravity, 0]} timeStep={1 / 60}>
       <RigidBody type="fixed" colliders={false}>
@@ -53,6 +66,7 @@ export default function WalkMode({ floor, spawn, active }: WalkModeProps) {
             rotation={[0, b.rotationY, 0]}
           />
         ))}
+        {mesh && <TrimeshCollider args={[mesh.vertices, mesh.indices]} />}
       </RigidBody>
       <Player spawn={spawn} elevation={floor.elevation} active={active} />
     </Physics>

@@ -66,6 +66,21 @@ export const PlanSource = z.object({
   backgroundImage: z.string().optional(),
   pixelsPerMeter: z.number().optional(),
   imageTransform: z.object({ x: z.number(), y: z.number(), rotation: z.number() }).optional(),
+  /**
+   * A 3D model shown as it is instead of generated walls (GLB/OBJ, or IFC in "model" mode).
+   * The file is kept in the browser (IndexedDB) under `key`; it is scaled by `unitScale` and
+   * then moved by `offset` (m) so its floor is at y = 0 and its footprint starts at x = z = 0.
+   */
+  model: z
+    .object({
+      key: z.string(),
+      fileName: z.string(),
+      unitScale: z.number(),
+      offset: z.object({ x: z.number(), y: z.number(), z: z.number() }),
+      /** Size after scaling (m). */
+      size: z.object({ x: z.number(), y: z.number(), z: z.number() }),
+    })
+    .optional(),
 });
 
 export const Floor = z.object({

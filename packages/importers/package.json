@@ -6,13 +6,17 @@
   "exports": {
     ".": "./src/index.ts",
     "./image": "./src/image/index.ts",
-    "./score": "./src/score.ts"
+    "./score": "./src/score.ts",
+    "./detect": "./src/detect.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@ev3d/plan-core": "workspace:*"
+    "@ev3d/plan-core": "workspace:*",
+    "dxf-parser": "^1.1.2",
+    "pdfjs-dist": "^6.5.438",
+    "web-ifc": "^0.0.81"
   },
   "devDependencies": {
     "@types/pngjs": "^6.0.5",

@@ -9,7 +9,7 @@
 | 4 | tamamlandı (2026-12-12) | Konva 2D editör, tüm araçlar, snap, undo/redo, ana sayfa, "3D'ye Geç" |
 | 5 | tamamlandı (2026-12-12) | Resim import: klasik CV + ONNX duvar modeli + Tesseract OCR, kanal birleştirme, güven puanı, ölçek, yükleme ekranı |
 | 6 | tamamlandı (2026-12-12) | 43 eşyalık katalog (Poly Haven CC0 + Blender prosedürel), sürükle-bırak, duvar/köşe snap, döndürme halkası, çakışma, mesafe çizgileri, malzeme slotları, özellik paneli, instancing, geri al/yinele |
-| 7 | başlamadı | |
+| 7 | tamamlandı (2026-12-12) | PDF (vektör + taranmış + sayfa seçici), DXF (katman eşleştirme + birim), DWG (yerel sunucu, LibreDWG), SVG, IFC (plan ve model modu), GLB/OBJ (doğrudan 3D); format algılama (magic byte) |
 
 ## Faz 0 özeti
 - Paketler: `apps/web` (Vite, boş R3F sahnesi), `apps/api` (Hono, `GET /api/health`, port 8787), `packages/plan-core` (şimdilik `planToWorld` koordinat yardımcısı + test).
@@ -68,16 +68,26 @@
 - Görsel QA: eşyasız baseline regresyonu temiz (5 kamera, fark yalnızca araç çubuğundaki "2D'de düzenle" düğmesinde, %0.19). Eşyalı örnekte 5 kamera geçti; bulunan tablo camı, mutfak üst dolabı ve kısa eşya gölgesi sorunları düzeltildi. Mutfak güney penceresinin denizliği (0.9 m) tezgâh hizasında olduğu için tezgâh devamı gibi görünüyor.
 - Testler: 170 birim, 11 E2E. Ana bundle 468 KB gzip.
 
+## Faz 7 özeti
+- Akış: ana sayfa artık resim, PDF, DXF, DWG, SVG, IFC, GLB/glTF, OBJ kabul ediyor. Tür dosyanın ilk baytlarından algılanıyor (`importers/detect.ts`, uzantı yalnızca OBJ için). Yükleme ekranı yalnızca kullanıcının cevaplayabileceğini soruyor: PDF sayfası (çok sayfalıysa küçük resimlerle), DXF katman anlamları ("Bu katman nedir?": Duvar/Kapı/Pencere/Yazı/Yoksay) ve çizim birimi, IFC modu (Plana çevir / Modeli olduğu gibi göster). Planlar 2D düzeltme ekranına, modeller doğrudan 3D'ye gidiyor.
+- `packages/importers/src/vector/` (saf, ortak vektör hattı): `drawing.ts` (çizim tipleri, katman adı sınıflandırma, `$INSUNITS`, birim tahmini), `analyze.ts` (duvar yüzü çiftleri → merkez çizgisi, kalın çizgiler → duvar, ölçek: dosya birimi > kapı yayı (0.9 m) > dış duvar kalınlığı (0.25 m), eğim düzeltme, boşluk sınıflandırma: yay → kapı, 2+ cam çizgisi → pencere, serbest uçlu boşluk → geçit; `buildPlan` ile PlanJSON), `dxf.ts` (dxf-parser, blok INSERT'leri dönüşümleriyle açılıyor, MTEXT temizleme), `svg.ts` (bağımlılıksız SVG okuyucu: transform, path komutları, yaylar, metin; dolgulu koyu şekil kenarları = duvar yüzü), `pdf.ts` (pdf.js operatör listesi: CTM, çizgi kalınlığı, dolgu rengi, Bézier → yay; metin; taranmış sayfa tespiti).
+- `packages/importers/src/ifc/`: `read.ts` (web-ifc: duvar, kapı, pencere, dolgusuz boşluk, IfcSpace ayak izleri; kat yükseklikleri birim tahminiyle), `toPlan.ts` (en küçük alanlı dikdörtgen → duvar ekseni + kalınlık, uçları kesişen duvara oturtma, kapı/pencereyi en yakın duvara bağlama, IfcSpace adları → oda adları, kat başına floor). `model/analyze.ts`: birim (yükseklikten), zemin yüksekliği (taban alanının ≥ ¼'ü ve en büyüğün ≥ ½'si olan en alçak yatay yüzey), sınırlar.
+- `apps/api`: `POST /api/convert-dwg` (magic byte `AC10xx`, 20 MB, geçici klasör + her durumda silme, 60 sn zaman aşımı, `DWG2DXF_PATH`). Araç yoksa 501 + "DXF veya PDF olarak dışa aktarın". Kurulum: `tools/dwg/README.md`. API portu artık `API_PORT` (PORT'u araçlar web sunucusu için veriyor).
+- `apps/web`: `features/import/formats.ts` (format başına içe aktarma; pdf.js worker ve web-ifc WASM yerelden, tek thread), `ImportScreen.tsx` (adım makinesi), `features/model/` (IndexedDB model deposu, GLB/OBJ içe aktarma, IFC geometrisi → GLB, `ModelHouse`, Gez'de model üçgenlerinden trimesh collider). Şema: `PlanSource.model` (anahtar, birim ölçeği, öteleme, boyut); model planlarında duvar yok, ayak izi tek oda ("Model") olarak eşya ve gezinme için kullanılıyor; `floorBounds` duvarsız katlarda oda sınırını kullanıyor.
+- Test seti: `tests/fixtures/formats/` (`pnpm fixtures:formats`), 13 dosya, hepsi 4 temel plandan üretilmiş ve `expected.json`'lu: DXF ×2 (mm + adlı katmanlar + blok kapılar; cm + birim yok + bilinmeyen katman + patlatılmış kapılar), DWG ×2 (aynıları `dxf2dwg` ile), SVG ×2 (kalın çizgi; dolgulu poligon + grup dönüşümü), PDF ×3 (vektör, taranmış, kapak + plan 2 sayfa), IFC ×2 (IFC4 m; IFC2X3 mm), GLB ×2 (m; cm + 1.2 m yükseltilmiş).
+- Kabul: her format en az 2 fixture ile E2E'de (15 test). Vektör formatlarında tüm fixture'larda duvarlar 10/10, kapı/pencereler tam, oda sayısı ve adları tam; DWG gidiş-dönüşü DXF ile aynı sonuç. Hiçbir testte dış istek yok.
+- Testler: 208 birim (+1 koşullu), 27 E2E. Ana bundle 469 KB gzip; pdf.js (134 KB + worker), web-ifc (424 KB + 1.7 MB WASM), dxf-parser ve içe aktarma ekranı ayrı, yalnızca dosya seçilince yükleniyor.
+
 ## Açık sorunlar
 - Blender MCP için Blender içinde `blender-mcp` eklentisinin (addon.py) kurulup "Connect" edilmesi gerekiyor (kullanıcı adımı).
-- Ana bundle 428 KB gzip; lazy: Rapier 851 KB (Gez), post-process 185 KB, editör 113 KB.
+- Ana bundle 469 KB gzip; lazy: Rapier 851 KB (Gez), web-ifc 424 KB, pdf.js 134 KB, post-process 185 KB, editör 113 KB.
 - Vite, basis transcoder'ı `assets/` altına da hash'li kopyalıyor (dist'te ~585 KB fazlalık); `/basis/` kopyası kullanılıyor.
 - Küçük: süpürgelik üst kenarında DPR 1'de hafif kesiklik; gece dış görünüm çok karanlık (ay ışığı denenebilir); `THREE.Clock` uyarısı r3f'ten, D3D X3595 shader uyarısı (N8AO).
 - Mod geçişi Gez'e ~2 sn sürüyor (ilk seferde Rapier yüklemesi dahil); istenirse kısaltılabilir.
 - Kapı/pencere modelleri (§7.5) ve maket modunda kameraya bakan duvarların kesilmesi henüz yok.
 - COOP/COEP header'ları eklendi ama ORT bir worker içinde çalışınca WASM thread'leri takılıyor (onnxruntime-web 1.31, `proxy: true` ile de); analiz worker'ında tek thread (~15 sn/çıkarım, ana thread'de 4 thread ~4 sn). WebGPU bu modelde çalışmıyor (`ceil_mode` MaxPool desteklenmiyor). Production barındırmada da COOP/COEP gerekli.
 - Resim import: ML modeli sentetik sette isabeti artırmıyor (CV zaten tam); katkısı güven puanında. Gerçek ilan/foto planlarıyla ölçülmeli (kullanıcı planları eklenebilir). Fotoğraf fixture'ında hol saplama duvarı ve küçük odaların adları kaçıyor; küçük yazılı oda adları (Banyo, WC, Hol) OCR'da sık kaçıyor.
-- Resim import kapsam dışı kalanlar: opsiyonel Ollama kanalı, kâğıt köşesi bulunamazsa elle 4 köşe işaretleme, alan yazılarıyla oda alanı doğrulama, `detectFormat` (magic byte; Faz 7 formatlarıyla). Model lisansı ticari olmayan kullanım (KARARLAR).
+- Resim import kapsam dışı kalanlar: opsiyonel Ollama kanalı, kâğıt köşesi bulunamazsa elle 4 köşe işaretleme, alan yazılarıyla oda alanı doğrulama, Model lisansı ticari olmayan kullanım (KARARLAR).
 - Altlık görüntüsü taslakta data URL (en çok 2400 px JPEG); IndexedDB'ye taşımak hâlâ açık.
 - Context7 eklenti sürümü (`plugin:context7`) kimlik doğrulama istiyor; proje kapsamındaki `context7` MCP'si ve `ctx7` CLI çalışıyor.
 - Editör: tek kat düzenleniyor (çok katlı planlarda ilk kat). Altlık görüntüsü data URL olarak taslağa yazılıyor; çok büyük görüntüde localStorage kotası dolarsa taslak kaydedilmez (bellekte çalışmaya devam eder). Faz 5'te görüntü IndexedDB'ye taşınabilir.
@@ -86,3 +96,9 @@
 - Eşyalar 2D editörde görünmüyor ve Gez modunda fizik eşyaları yok sayıyor (eşyaların içinden geçilir). Örnek eşyalı ev (`?sample=`) kaydedilmiyor; yalnızca taslak (`?view=draft`) eşya değişikliklerini saklıyor.
 - Eşya: ölçek tutamacı yok (yalnızca döndürme), dokunmatik sürüklemede iki parmak döndürme yok, çoklu seçim yok. Kumaş seçenekleri ana malzemenin rengini değiştiriyor (ayrı kumaş dokusu yok).
 - Görsel QA baseline'ı eşyasız örneği kapsıyor; eşyalı görünümler için baseline yok.
+- Vektör import (DXF/SVG/PDF) yalnızca eksene paralel duvarlarda kapı/pencere arıyor; eğik duvarlar korunuyor ama üstlerindeki boşluklar bulunmuyor. Eğri duvarlar (ARC duvar katmanında) desteklenmiyor. DIMENSION varlıkları okunmuyor (ölçek dosya biriminden).
+- DXF içe aktarma raporundaki duvar sayısı birleşim noktalarında bölünmüş parçaları sayıyor (ör. 10 gerçek duvar için 21).
+- IFC: IfcDoor menteşe yönü yalnızca IFC4 `OperationType`'tan; IFC2X3'te sol varsayılıyor. Çok katlı IFC'de editör ilk katı düzenliyor. Eğri/çokgen duvarlar (min. alan dikdörtgeni uymayanlar) atlanıp uyarı veriliyor. Model modunda IFC stil renkleri kullanılıyor; renk tanımı olmayan dosyalarda kapı/pencere opak.
+- GLB/IFC model modu 2D düzeltme ekranından geçmiyor (duvar yok); eşya duvar snap'i yok, eşyalar model içinde serbest. KTX2 dokulu GLB'ler içe aktarma ekranında okunamıyor (uyarı veriliyor). Harici dosyalı `.gltf` desteklenmiyor.
+- DWG yalnızca `pnpm dev`/API çalışırken; LibreDWG her makinede elle kurulmalı (`tools/dwg/README.md`).
+- Gerçek dünya dosyalarıyla (mimari ofis DXF/DWG'leri, ilan PDF'leri, Revit IFC'leri) henüz denenmedi; test seti sentetik.

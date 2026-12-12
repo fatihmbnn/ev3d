@@ -1,7 +1,7 @@
 import { FileUp, PencilRuler, Sparkles } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ACCEPTED_IMAGES } from "@/features/import/decode";
+import { ACCEPTED_EXTENSIONS } from "@ev3d/importers/detect";
 
 interface Props {
   hasDraft: boolean;
@@ -12,8 +12,6 @@ interface Props {
   onFile: (file: File) => void;
 }
 
-const IMAGE_RE = /\.(png|jpe?g|webp|heic|heif)$/i;
-
 /** Start page (doc §13): upload a plan image, draw an empty plan, or try the sample house. */
 export function HomeScreen({ hasDraft, onNew, onDraft, onSample, onSample3D, onFile }: Props) {
   const input = useRef<HTMLInputElement>(null);
@@ -21,9 +19,10 @@ export function HomeScreen({ hasDraft, onNew, onDraft, onSample, onSample3D, onF
   const [error, setError] = useState<string | null>(null);
   const pick = (file: File | undefined) => {
     if (!file) return;
-    if (!IMAGE_RE.test(file.name) && !file.type.startsWith("image/")) {
+    const ext = `.${file.name.toLowerCase().split(".").pop()}`;
+    if (!ACCEPTED_EXTENSIONS.includes(ext) && !file.type.startsWith("image/")) {
       setError(
-        "Şimdilik yalnızca resim (PNG, JPG, WebP, HEIC) destekleniyor; PDF, DXF, IFC sonraki fazda.",
+        "Bu dosya türü desteklenmiyor. Resim, PDF, DXF, DWG, SVG, IFC, GLB veya OBJ yükleyebilirsin.",
       );
       return;
     }
@@ -61,14 +60,14 @@ export function HomeScreen({ hasDraft, onNew, onDraft, onSample, onSample3D, onF
           <FileUp className="size-8" />
           <span className="font-medium">Planını yükle</span>
           <span className="text-xs text-muted-foreground">
-            Resim veya telefon fotoğrafı (PNG, JPG, WebP, HEIC). Sürükle bırak ya da tıkla. Analiz
-            bu cihazda yapılır.
+            Resim, telefon fotoğrafı, PDF, DXF, DWG, SVG, IFC veya GLB/OBJ. Sürükle bırak ya da
+            tıkla. Analiz bu cihazda yapılır.
           </span>
         </button>
         <input
           ref={input}
           type="file"
-          accept={ACCEPTED_IMAGES}
+          accept={`${ACCEPTED_EXTENSIONS.join(",")},image/*`}
           className="hidden"
           data-testid="upload-input"
           onChange={(e) => pick(e.target.files?.[0])}

@@ -50,6 +50,18 @@ export async function importImageFile(
   const t0 = performance.now();
   onProgress("Dosya okunuyor", 0);
   const image = await decodeImageFile(file);
+  const r = await importImage(image, file.name, onProgress, opts);
+  return { ...r, seconds: (performance.now() - t0) / 1000 };
+}
+
+/** Plan image pixels (a photo, a scan, a rendered PDF page) → PlanJSON. */
+export async function importImage(
+  image: RGBAImage,
+  fileName: string,
+  onProgress: OnProgress,
+  opts: { useModel?: boolean; format?: "image" | "pdf" } = {},
+): Promise<ImportResult> {
+  const t0 = performance.now();
   let geometry: Geometry;
   try {
     geometry = await runWorker(image, opts.useModel ?? true, onProgress);
@@ -70,8 +82,9 @@ export async function importImageFile(
   // The underlay is stored with the draft: at most 2400 px keeps it within localStorage.
   const k = Math.min(1, UNDERLAY_MAX / Math.max(geometry.image.width, geometry.image.height));
   const backgroundImage = await toDataUrl(geometry.image, 0.85, k);
-  const name = file.name.replace(/\.[^.]+$/, "");
-  const r = finishPlan(geometry, { texts, ocr, fileName: file.name, backgroundImage, name });
+  const name = fileName.replace(/\.[^.]+$/, "");
+  const r = finishPlan(geometry, { texts, ocr, fileName, backgroundImage, name });
+  if (opts.format === "pdf") r.plan.source.format = "pdf";
   if (r.plan.source.pixelsPerMeter) r.plan.source.pixelsPerMeter *= k;
   if (ocr === "failed") r.warnings.unshift("Yazı tanıma (OCR) çalışmadı; oda isimlerini elle gir.");
   onProgress("Bitti", 1);

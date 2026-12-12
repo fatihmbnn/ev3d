@@ -69,7 +69,12 @@ interface Line {
  * thickness), sets each line's coordinate to the length-weighted mean and merges overlapping
  * runs and runs separated by less than `joinGap` px (skeleton breaks at junctions).
  */
-export function buildLines(segs: readonly PxSegment[], joinGap: number): Line[] {
+export function buildLines(
+  segs: readonly PxSegment[],
+  joinGap: number,
+  /** Smallest distance between two separate parallel lines (px; metres need a smaller one). */
+  minSeparation = 2,
+): Line[] {
   const lines: Line[] = [];
   for (const axis of ["h", "v"] as const) {
     const items = segs
@@ -107,7 +112,7 @@ export function buildLines(segs: readonly PxSegment[], joinGap: number): Line[] 
     };
     for (const it of items) {
       const last = group[group.length - 1];
-      if (last && it.c - last.c > Math.max(2, Math.min(last.t, it.t) / 2)) flush();
+      if (last && it.c - last.c > Math.max(minSeparation, Math.min(last.t, it.t) / 2)) flush();
       group.push(it);
     }
     flush();
@@ -133,7 +138,7 @@ export function linesToSegments(lines: readonly Line[]): PxSegment[] {
  * Extends or trims axis segment ends onto a perpendicular segment that they nearly touch (L and
  * T junctions), so the wall graph closes and rooms can be found.
  */
-export function snapEnds(segs: PxSegment[], tolerance: number): PxSegment[] {
+export function snapEnds(segs: PxSegment[], tolerance: number, minLength = 1): PxSegment[] {
   const out = segs.map((s) => ({ ...s, a: { ...s.a }, b: { ...s.b } }));
   for (const s of out) {
     const ax = axisOf(s, 1);
@@ -165,7 +170,7 @@ export function snapEnds(segs: PxSegment[], tolerance: number): PxSegment[] {
   }
   // Perpendicular partners that end just short of this segment get extended to it as well
   // (handled by the loop above from their side); finally drop degenerate pieces.
-  return out.filter((s) => segLength(s) > 1);
+  return out.filter((s) => segLength(s) > minLength);
 }
 
 /**

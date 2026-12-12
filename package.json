@@ -19,6 +19,7 @@
     "assets:furniture": "node tools/assets/download_furniture.mjs && node tools/assets/build_furniture.mjs",
     "assets:thumbs": "node tools/assets/thumbs.mjs",
     "fixtures:generate": "node tools/fixtures/generate.mjs",
+    "fixtures:formats": "node tools/fixtures/generate_formats.mjs",
     "importers:score": "node tools/fixtures/score_browser.mjs",
     "ml:export": "tools/ml/.venv/Scripts/python.exe -I tools/ml/export_onnx.py",
     "ocr:data": "node tools/ocr/download_tessdata.mjs"

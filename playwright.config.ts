@@ -13,10 +13,19 @@ export default defineConfig({
     launchOptions: { args: ["--use-angle=default", "--enable-gpu", "--ignore-gpu-blocklist"] },
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    command: "pnpm --filter @ev3d/web dev",
-    url: "http://localhost:5173",
-    reuseExistingServer: true,
-    timeout: 60_000,
-  },
+  webServer: [
+    {
+      command: "pnpm --filter @ev3d/web dev",
+      url: "http://localhost:5173",
+      reuseExistingServer: true,
+      timeout: 60_000,
+    },
+    {
+      // DWG conversion (Faz 7) runs on the local API.
+      command: "pnpm --filter @ev3d/api dev",
+      url: "http://localhost:8787/api/health",
+      reuseExistingServer: true,
+      timeout: 60_000,
+    },
+  ],
 });

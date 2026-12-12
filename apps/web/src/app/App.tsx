@@ -62,9 +62,13 @@ export function App() {
       <Suspense fallback={<p className="p-4 text-sm text-muted-foreground">Yükleniyor…</p>}>
         <ImportScreen
           file={importFile}
-          onDone={() => {
+          onDone={(target) => {
             setImportFile(null);
-            go({ screen: "editor", source: "draft" });
+            go(
+              target === "viewer"
+                ? { screen: "viewer", source: "draft" }
+                : { screen: "editor", source: "draft" },
+            );
           }}
           onCancel={() => setImportFile(null)}
         />
@@ -194,9 +198,11 @@ function ViewerScreen({
             </Button>
           )}
           {state.status === "ready" && <ModeSwitcher />}
-          <Button size="sm" variant="outline" onClick={onEdit}>
-            2D'de düzenle
-          </Button>
+          {!(state.status === "ready" && state.plan.source.model) && (
+            <Button size="sm" variant="outline" onClick={onEdit}>
+              2D'de düzenle
+            </Button>
+          )}
         </div>
       </header>
       <main className="relative min-h-0 flex-1" onDragOver={onDragOver} onDrop={onDrop}>

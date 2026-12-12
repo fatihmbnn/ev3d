@@ -357,6 +357,9 @@ export function normalizePlan(
 ): NormalizeResult {
   const opt = { ...defaultNormalizeOptions, ...options };
   const warnings: string[] = [];
-  const floors = plan.floors.map((f) => normalizeFloor(f, opt, warnings));
+  // A 3D model plan (GLB/IFC geometry) has no walls: its footprint room is kept as it is.
+  const floors = plan.source.model
+    ? plan.floors
+    : plan.floors.map((f) => normalizeFloor(f, opt, warnings));
   return { plan: { ...plan, floors }, warnings };
 }

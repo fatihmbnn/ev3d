@@ -36,3 +36,6 @@ apps/web/public/tessdata/
 # ML tooling
 tools/ml/.venv/
 tools/ml/.cache/
+
+# LibreDWG binaries (tools/dwg/README.md)
+tools/dwg/libredwg/

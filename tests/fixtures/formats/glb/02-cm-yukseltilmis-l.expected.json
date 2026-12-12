@@ -1,0 +1,12 @@
+{
+  "file": "02-cm-yukseltilmis-l.glb",
+  "model": {
+    "floorY": 0,
+    "size": {
+      "x": 13.25,
+      "z": 11.25
+    },
+    "height": 2.7
+  },
+  "units": "cm"
+}

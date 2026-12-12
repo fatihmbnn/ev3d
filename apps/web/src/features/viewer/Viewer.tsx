@@ -1,10 +1,11 @@
-import { wallBounds, type Plan } from "@ev3d/plan-core";
+import { floorBounds, type Plan } from "@ev3d/plan-core";
 import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
 import { lazy, Suspense, useEffect, useMemo } from "react";
 import { AgXToneMapping } from "three";
 import { FurnitureLayer } from "@/features/furniture/FurnitureLayer";
 import { useFurnitureStore } from "@/features/furniture/furnitureStore";
+import { ModelHouse } from "@/features/model/ModelHouse";
 import { useViewerStore } from "@/store/viewerStore";
 import { cameraPose, MODE_FOV, type CameraPresetName } from "./cameraPresets";
 import { CameraRig } from "./controls/CameraRig";
@@ -39,13 +40,13 @@ export function Viewer({ plan, cameraPreset = "maket-kd" }: ViewerProps) {
   const stats = useViewerStore((s) => s.stats);
 
   const { center, span, size } = useMemo(() => {
-    const { min, max } = wallBounds(floor.walls);
+    const { min, max } = floorBounds(floor);
     return {
       center: { x: (min.x + max.x) / 2, z: (min.y + max.y) / 2 },
       span: Math.max(max.x - min.x, max.y - min.y, 4),
       size: { x: max.x - min.x, z: max.y - min.y },
     };
-  }, [floor.walls]);
+  }, [floor]);
   const pose = useMemo(() => cameraPose(floor, cameraPreset), [floor, cameraPreset]);
   const height = plan.settings.defaultWallHeight;
 
@@ -79,7 +80,11 @@ export function Viewer({ plan, cameraPreset = "maket-kd" }: ViewerProps) {
       {!qa && <PerformanceMonitor bounds={fpsBounds} onDecline={declineQuality} flipflops={3} />}
       {stats && <FpsMeter />}
       <TextureInvalidator />
-      <House floor={floor} wallHeight={height} showCeiling={mode === "walk" && walkReady} />
+      {plan.source.model ? (
+        <ModelHouse info={plan.source.model} />
+      ) : (
+        <House floor={floor} wallHeight={height} showCeiling={mode === "walk" && walkReady} />
+      )}
       <FurnitureLayer floor={floor} wallHeight={height} editable={mode !== "walk" && !qa} />
       <mesh
         rotation-x={-Math.PI / 2}
@@ -95,7 +100,7 @@ export function Viewer({ plan, cameraPreset = "maket-kd" }: ViewerProps) {
       <CameraRig floor={floor} initialPose={pose} span={span} />
       {mode === "walk" && spawn && (
         <Suspense fallback={null}>
-          <WalkMode floor={floor} spawn={spawn} active={walkReady} />
+          <WalkMode floor={floor} spawn={spawn} active={walkReady} model={plan.source.model} />
         </Suspense>
       )}
     </Canvas>

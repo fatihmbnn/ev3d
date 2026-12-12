@@ -486,6 +486,23 @@ export function baseboardSegments(
 }
 
 /** Axis-aligned bounds of all wall end points. */
+/**
+ * Plan extent of a floor: its walls, or its room outlines when it has none (3D model plans).
+ * An empty floor gives a 10 m square so cameras still have something to frame.
+ */
+export function floorBounds(floor: {
+  walls: readonly Wall[];
+  rooms: readonly { polygon: readonly Vec2[] }[];
+}): { min: Vec2; max: Vec2 } {
+  if (floor.walls.length) return wallBounds(floor.walls);
+  const pts = floor.rooms.flatMap((r) => r.polygon);
+  if (!pts.length) return { min: { x: 0, y: 0 }, max: { x: 10, y: 10 } };
+  return {
+    min: { x: Math.min(...pts.map((p) => p.x)), y: Math.min(...pts.map((p) => p.y)) },
+    max: { x: Math.max(...pts.map((p) => p.x)), y: Math.max(...pts.map((p) => p.y)) },
+  };
+}
+
 export function wallBounds(walls: readonly Wall[]): { min: Vec2; max: Vec2 } {
   const min = { x: Infinity, y: Infinity };
   const max = { x: -Infinity, y: -Infinity };
