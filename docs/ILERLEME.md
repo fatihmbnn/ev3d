@@ -10,6 +10,7 @@
 | 5 | tamamlandı (2026-12-12) | Resim import: klasik CV + ONNX duvar modeli + Tesseract OCR, kanal birleştirme, güven puanı, ölçek, yükleme ekranı |
 | 6 | tamamlandı (2026-12-12) | 43 eşyalık katalog (Poly Haven CC0 + Blender prosedürel), sürükle-bırak, duvar/köşe snap, döndürme halkası, çakışma, mesafe çizgileri, malzeme slotları, özellik paneli, instancing, geri al/yinele |
 | 7 | tamamlandı (2026-12-12) | PDF (vektör + taranmış + sayfa seçici), DXF (katman eşleştirme + birim), DWG (yerel sunucu, LibreDWG), SVG, IFC (plan ve model modu), GLB/OBJ (doğrudan 3D); format algılama (magic byte) |
+| 8 | tamamlandı (2026-12-12) | Projeler IndexedDB'de (otomatik kayıt 2 sn), Projelerim, `.ev3d.json` indir/aç, GLB dışa aktarma, 2× ekran görüntüsü, path tracing fotoğraf modu (500 örnek) |
 
 ## Faz 0 özeti
 - Paketler: `apps/web` (Vite, boş R3F sahnesi), `apps/api` (Hono, `GET /api/health`, port 8787), `packages/plan-core` (şimdilik `planToWorld` koordinat yardımcısı + test).
@@ -78,6 +79,17 @@
 - Kabul: her format en az 2 fixture ile E2E'de (15 test). Vektör formatlarında tüm fixture'larda duvarlar 10/10, kapı/pencereler tam, oda sayısı ve adları tam; DWG gidiş-dönüşü DXF ile aynı sonuç. Hiçbir testte dış istek yok.
 - Testler: 208 birim (+1 koşullu), 27 E2E. Ana bundle 469 KB gzip; pdf.js (134 KB + worker), web-ifc (424 KB + 1.7 MB WASM), dxf-parser ve içe aktarma ekranı ayrı, yalnızca dosya seçilince yükleniyor.
 
+## Faz 8 özeti
+- Kayıt (`features/projects/`): her plan bir proje. `idb-keyval` deposu `ev3d-projects`; anahtarlar `meta:<id>` (ad, tarih, küçük resim, oda/eşya sayısı, model anahtarı), `plan:<id>`, `view:<id>` (kamera modu, konum, hedef, gün saati). Açık proje localStorage `ev3d.currentProject` ve adreste `p=<id>`; sayfa yenilenince proje, eşyalar, kamera ve saat geri geliyor. Eski `ev3d.draft.v1` taslağı bir kez projeye taşınıyor. Otomatik kayıt 2 sn debounce; ekrandan çıkarken, sekme gizlenince/kapanırken hemen yazıyor. Plan ve görünüm önce, küçük resim ardından ayrı yazılıyor (kapanan sekme resmi beklemiyor). Üst barda "Kaydedilecek… / Kaydediliyor… / Kaydedildi".
+- Ana sayfa: "Son projeye devam et (ad)" ve "Projelerim". Projelerim: küçük resimli liste; 3D, 2D, Adlandır, Kopyala, İndir, Sil (onaylı; kullanılmayan model dosyaları da siliniyor), "Dosyadan aç (.ev3d.json)". Örnekler kendiliğinden proje olmuyor: "Kaydet" "(kopya)" adıyla proje oluşturuyor. Editör "Yeni plan"/"Örnek" ile açılınca hemen proje oluşturup adresi ona bağlıyor.
+- `.ev3d.json` (`fileFormat.ts`, zod): `format`, `version: 1`, plan, görünüm, kullanılan katalog eşyaları (ad, kaynak, lisans), model planlarında model dosyası (base64). Açarken katalogda olmayan eşyalar bildiriliyor; başka dosyalar Türkçe hatayla reddediliyor.
+- Dışa aktar menüsü: proje dosyası, GLB (GLTFExporter; ev + eşyalar, InstancedMesh tek tek nesnelere açılıyor, KTX2 dokular `WebGLTextureUtils` ile PNG'ye çevriliyor, en çok 2048 px; yardımcı çizgiler/seçim dışarıda), ekran görüntüsü (kalite profilinden bağımsız 2× DPR ile birkaç kare, post-process sonrası okunuyor, PNG).
+- Fotoğraf modu (`features/photo/`, §8.6): three-gpu-pathtracer 0.0.28 `WebGLPathTracer`. Kamera dondurulup arayüz gizleniyor; sahnenin kopyası hazırlanıyor: instancing açılıyor, çok malzemeli mesh'ler grup başına mesh'e bölünüyor, nicemlenmiş (meshopt) özellikler float'a çevriliyor ve her mesh kendi geometrisini alıyor (tracer birleştirmede bunlar olmadan ev ±1 m'ye eziliyor ve malzemeler kayıyordu), yanmayan lambalar gizleniyor. 6 sekme, `filterGlossyFactor` 0.5, ardından kenar koruyan yumuşatma (`DenoiseMaterial`). Panel: "n / 500 örnek · s sn", ilk açılışta "Işık hesaplayıcı hazırlanıyor…", bitince "PNG indir".
+- Küçük resim: görüntüleyicinin post-process'ten çıkan bir sonraki karesi kopyalanıyor (`captureFrame`), editörde planın SVG çizimi. İlk sürümde sahne AgX ile yeniden çiziliyordu; bu tüm malzemeleri yeniden derletip ilk kayıtta ana thread'i ~6 sn donduruyordu (E2E yakaladı).
+- Kabul: (1) E2E: kanepe taşınıyor, kamera ve saat değiştiriliyor, 2 sn içinde "Kaydedildi"; düz yenilemede 50 eşya, kanepe konumu, kamera (14, 6, 2) ve 18:30 geri geliyor; editör planı da yenilemede kalıyor. (2) E2E: fotoğraf 500/500 örnek, PNG iniyor; gürültü (250 ve 500 örnek görüntülerinin farkının RMS'i, 8 bit) 2.14 < 2.5 (maket). Salon iç görünümünde aynı ölçü 3.1.
+- Süre (RTX 4060 Laptop, ANGLE/D3D11): shader derlemesi ilk seferde ~110–120 sn (tarayıcı önbelleğe alıyor; aynı profilde sonraki fotoğraflarda ~0 sn), sonra ~15 örnek/sn: 500 örnek maket 960×640'ta ~30 sn, salon ~70 sn.
+- Testler: 224 birim (+1 koşullu), 32 E2E (5 yeni: yenileme, editör yenileme, Projelerim, dışa aktarma + dosyadan açma, fotoğraf). Görsel QA: 5 baseline kamerasında 3D sahne birebir aynı (üst bar altında %0.00 fark); fark yalnızca yeni üst bar düğmeleri (%0.19). Ana bundle 477 KB gzip; Projelerim, fotoğraf modu (path tracer) ve GLTFExporter ayrı ve lazy.
+
 ## Açık sorunlar
 - Blender MCP için Blender içinde `blender-mcp` eklentisinin (addon.py) kurulup "Connect" edilmesi gerekiyor (kullanıcı adımı).
 - Ana bundle 469 KB gzip; lazy: Rapier 851 KB (Gez), web-ifc 424 KB, pdf.js 134 KB, post-process 185 KB, editör 113 KB.
@@ -88,12 +100,11 @@
 - COOP/COEP header'ları eklendi ama ORT bir worker içinde çalışınca WASM thread'leri takılıyor (onnxruntime-web 1.31, `proxy: true` ile de); analiz worker'ında tek thread (~15 sn/çıkarım, ana thread'de 4 thread ~4 sn). WebGPU bu modelde çalışmıyor (`ceil_mode` MaxPool desteklenmiyor). Production barındırmada da COOP/COEP gerekli.
 - Resim import: ML modeli sentetik sette isabeti artırmıyor (CV zaten tam); katkısı güven puanında. Gerçek ilan/foto planlarıyla ölçülmeli (kullanıcı planları eklenebilir). Fotoğraf fixture'ında hol saplama duvarı ve küçük odaların adları kaçıyor; küçük yazılı oda adları (Banyo, WC, Hol) OCR'da sık kaçıyor.
 - Resim import kapsam dışı kalanlar: opsiyonel Ollama kanalı, kâğıt köşesi bulunamazsa elle 4 köşe işaretleme, alan yazılarıyla oda alanı doğrulama, Model lisansı ticari olmayan kullanım (KARARLAR).
-- Altlık görüntüsü taslakta data URL (en çok 2400 px JPEG); IndexedDB'ye taşımak hâlâ açık.
 - Context7 eklenti sürümü (`plugin:context7`) kimlik doğrulama istiyor; proje kapsamındaki `context7` MCP'si ve `ctx7` CLI çalışıyor.
-- Editör: tek kat düzenleniyor (çok katlı planlarda ilk kat). Altlık görüntüsü data URL olarak taslağa yazılıyor; çok büyük görüntüde localStorage kotası dolarsa taslak kaydedilmez (bellekte çalışmaya devam eder). Faz 5'te görüntü IndexedDB'ye taşınabilir.
+- Editör: tek kat düzenleniyor (çok katlı planlarda ilk kat). Altlık görüntüsü data URL olarak planın içinde (artık IndexedDB'de, localStorage kotası sorunu kalktı); `.ev3d.json` dosyasını büyütüyor.
 - Editör: duvar silinince kapanmayan odanın adı kaybolur (oda yeniden kapanınca "Oda N" olur). Dokunmatik çizim ve mobil düzen sınırlı.
 - Görsel QA baseline'ı yalnızca 3D sahneyi kapsıyor; Faz 4'te 3D kodu değişmedi, 2D editör için baseline yok.
-- Eşyalar 2D editörde görünmüyor ve Gez modunda fizik eşyaları yok sayıyor (eşyaların içinden geçilir). Örnek eşyalı ev (`?sample=`) kaydedilmiyor; yalnızca taslak (`?view=draft`) eşya değişikliklerini saklıyor.
+- Eşyalar 2D editörde görünmüyor ve Gez modunda fizik eşyaları yok sayıyor (eşyaların içinden geçilir). Örneklerde (`?sample=`) yapılan değişiklikler "Kaydet"e basılmadan saklanmıyor.
 - Eşya: ölçek tutamacı yok (yalnızca döndürme), dokunmatik sürüklemede iki parmak döndürme yok, çoklu seçim yok. Kumaş seçenekleri ana malzemenin rengini değiştiriyor (ayrı kumaş dokusu yok).
 - Görsel QA baseline'ı eşyasız örneği kapsıyor; eşyalı görünümler için baseline yok.
 - Vektör import (DXF/SVG/PDF) yalnızca eksene paralel duvarlarda kapı/pencere arıyor; eğik duvarlar korunuyor ama üstlerindeki boşluklar bulunmuyor. Eğri duvarlar (ARC duvar katmanında) desteklenmiyor. DIMENSION varlıkları okunmuyor (ölçek dosya biriminden).
@@ -102,3 +113,6 @@
 - GLB/IFC model modu 2D düzeltme ekranından geçmiyor (duvar yok); eşya duvar snap'i yok, eşyalar model içinde serbest. KTX2 dokulu GLB'ler içe aktarma ekranında okunamıyor (uyarı veriliyor). Harici dosyalı `.gltf` desteklenmiyor.
 - DWG yalnızca `pnpm dev`/API çalışırken; LibreDWG her makinede elle kurulmalı (`tools/dwg/README.md`).
 - Gerçek dünya dosyalarıyla (mimari ofis DXF/DWG'leri, ilan PDF'leri, Revit IFC'leri) henüz denenmedi; test seti sentetik.
+- Fotoğraf modu: Windows'ta (ANGLE/D3D) ilk fotoğrafta path tracing shader'ının derlenmesi 1–2 dk sürüyor (panel bunu söylüyor; tarayıcı önbelleğe alıyor). BVH ana thread'de kuruluyor (büyük sahnede birkaç yüz ms takılma; `setBVHWorker` ile worker'a alınabilir). three-gpu-pathtracer 0.0.28'e sabitlendi: sonraki sürümler yalnızca WebGPU (KARARLAR). İç mekân görünümlerinde 500 örnekte hafif tanecik kalabiliyor (salon RMS 3.1); hemisphere ışığı tracer'da yok sayılıyor.
+- Projeler: aynı projeyi iki sekmede düzenlemek son yazanın kazandığı bir durum (kilit yok). `.ev3d.json` model planlarında model dosyasını base64 taşıdığı için büyük olabiliyor. Bulut eşitleme/paylaşım yok (§10 dışı).
+- `furniture.spec` FPS ölçümü tam E2E koşusunda bir kez 56 FPS verdi (eşik 58; GLB içe aktarma testlerinden hemen sonra); tek başına tekrarlarda 60.0. Gözlem altında.

@@ -3,11 +3,12 @@ import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
 import { lazy, Suspense, useEffect, useMemo } from "react";
 import { AgXToneMapping } from "three";
+import { CaptureHook } from "@/features/export/screenshot";
 import { FurnitureLayer } from "@/features/furniture/FurnitureLayer";
 import { useFurnitureStore } from "@/features/furniture/furnitureStore";
 import { ModelHouse } from "@/features/model/ModelHouse";
 import { useViewerStore } from "@/store/viewerStore";
-import { cameraPose, MODE_FOV, type CameraPresetName } from "./cameraPresets";
+import { cameraPose, MODE_FOV, type CameraPose, type CameraPresetName } from "./cameraPresets";
 import { CameraRig } from "./controls/CameraRig";
 import { House } from "./house/House";
 import { FpsMeter } from "./FpsMeter";
@@ -20,15 +21,19 @@ import { fpsBounds, QUALITY_PROFILES } from "./quality/qualityProfiles";
 const WalkMode = lazy(() => import("./controls/WalkMode"));
 // postprocessing + N8AO are a separate chunk; the scene renders without them until they arrive.
 const Effects = lazy(() => import("./Effects"));
+// The path tracer (three-gpu-pathtracer + BVH) loads only for a photo.
+const PhotoTracer = lazy(() => import("@/features/photo/PhotoTracer"));
 
 interface ViewerProps {
   plan: Plan;
   /** Initial camera; defaults to the north-east dollhouse view. */
   cameraPreset?: CameraPresetName;
+  /** Saved orbit view; a camera preset from the URL wins. */
+  initialPose?: CameraPose;
 }
 
 /** 3D view of a plan with maket (orbit), kuşbakışı (top) and gezinme (walk) modes. */
-export function Viewer({ plan, cameraPreset = "maket-kd" }: ViewerProps) {
+export function Viewer({ plan, cameraPreset, initialPose }: ViewerProps) {
   const floor = plan.floors[0]!;
   const mode = useViewerStore((s) => s.mode);
   const walkReady = useViewerStore((s) => s.walkReady);
@@ -38,6 +43,7 @@ export function Viewer({ plan, cameraPreset = "maket-kd" }: ViewerProps) {
   const declineQuality = useViewerStore((s) => s.declineQuality);
   const qa = useViewerStore((s) => s.qa);
   const stats = useViewerStore((s) => s.stats);
+  const photo = useViewerStore((s) => s.photo);
 
   const { center, span, size } = useMemo(() => {
     const { min, max } = floorBounds(floor);
@@ -47,16 +53,21 @@ export function Viewer({ plan, cameraPreset = "maket-kd" }: ViewerProps) {
       size: { x: max.x - min.x, z: max.y - min.y },
     };
   }, [floor]);
-  const pose = useMemo(() => cameraPose(floor, cameraPreset), [floor, cameraPreset]);
+  const pose = useMemo(
+    () =>
+      !cameraPreset && initialPose ? initialPose : cameraPose(floor, cameraPreset ?? "maket-kd"),
+    [floor, cameraPreset, initialPose],
+  );
   const height = plan.settings.defaultWallHeight;
 
   return (
     <Canvas
       shadows="percentage"
-      frameloop={mode === "walk" || stats ? "always" : "demand"}
+      frameloop={mode === "walk" || stats || photo ? "always" : "demand"}
       dpr={[1, QUALITY_PROFILES[quality].dpr]}
       // SMAA in the composer replaces MSAA.
       gl={{ antialias: false, powerPreference: "high-performance" }}
+      data-testid="scene-canvas"
       camera={{ fov: MODE_FOV.orbit, near: 0.05, far: 400, position: pose.position }}
       onPointerMissed={(e) => {
         if (mode !== "walk" && e.button === 0) useFurnitureStore.getState().select(null);
@@ -77,15 +88,24 @@ export function Viewer({ plan, cameraPreset = "maket-kd" }: ViewerProps) {
         size={size}
         showFixtures={mode === "walk" && walkReady}
       />
-      {!qa && <PerformanceMonitor bounds={fpsBounds} onDecline={declineQuality} flipflops={3} />}
+      {!qa && !photo && (
+        <PerformanceMonitor bounds={fpsBounds} onDecline={declineQuality} flipflops={3} />
+      )}
       {stats && <FpsMeter />}
       <TextureInvalidator />
-      {plan.source.model ? (
-        <ModelHouse info={plan.source.model} />
-      ) : (
-        <House floor={floor} wallHeight={height} showCeiling={mode === "walk" && walkReady} />
-      )}
-      <FurnitureLayer floor={floor} wallHeight={height} editable={mode !== "walk" && !qa} />
+      {/* Everything under "ev3d-export" is the house: GLB export and photo mode use it. */}
+      <group name="ev3d-export">
+        {plan.source.model ? (
+          <ModelHouse info={plan.source.model} />
+        ) : (
+          <House floor={floor} wallHeight={height} showCeiling={mode === "walk" && walkReady} />
+        )}
+        <FurnitureLayer
+          floor={floor}
+          wallHeight={height}
+          editable={mode !== "walk" && !qa && !photo}
+        />
+      </group>
       <mesh
         rotation-x={-Math.PI / 2}
         position={[center.x, -0.01, center.z]}
@@ -94,10 +114,9 @@ export function Viewer({ plan, cameraPreset = "maket-kd" }: ViewerProps) {
       >
         <circleGeometry args={[span * 8, 64]} />
       </mesh>
-      <Suspense fallback={null}>
-        <Effects />
-      </Suspense>
+      <Suspense fallback={null}>{photo ? <PhotoTracer /> : <Effects />}</Suspense>
       <CameraRig floor={floor} initialPose={pose} span={span} />
+      <CaptureHook />
       {mode === "walk" && spawn && (
         <Suspense fallback={null}>
           <WalkMode floor={floor} spawn={spawn} active={walkReady} model={plan.source.model} />

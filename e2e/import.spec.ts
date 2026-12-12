@@ -36,13 +36,14 @@ test("imports a clean plan image locally and opens it in 3D", async ({ page }) =
   await page.getByTestId("import-open-editor").click();
   await expect(page.getByText(/\d+ duvar · 14 kapı\/pencere · 6 oda/)).toBeVisible();
   // Room labels are drawn on the canvas: check the saved draft instead.
-  const names = await page.evaluate(() =>
-    (
-      JSON.parse(localStorage.getItem("ev3d.draft.v1")!) as {
-        floors: { rooms: { name: string }[] }[];
-      }
-    ).floors[0]!.rooms.map((r) => r.name),
-  );
+  const names = await page.evaluate(async () => {
+    const w = window as unknown as {
+      __ev3dProjects: {
+        current: () => Promise<{ plan: { floors: { rooms: { name: string }[] }[] } }>;
+      };
+    };
+    return (await w.__ev3dProjects.current()).plan.floors[0]!.rooms.map((r) => r.name);
+  });
   expect(names).toContain("Salon");
   await page.getByRole("button", { name: "3D'ye Geç" }).click();
   await expect(page.locator("canvas").first()).toBeVisible();

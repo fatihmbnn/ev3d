@@ -1,3 +1,5 @@
+import type { CameraControlsImpl } from "@react-three/drei";
+import type { RootState } from "@react-three/fiber";
 import { create } from "zustand";
 import {
   defaultQuality,
@@ -7,6 +9,12 @@ import {
 
 /** Camera modes: maket (orbit), kuşbakışı (top) and gezinme (walk). */
 export type ViewMode = "orbit" | "top" | "walk";
+
+/** Handles into the mounted canvas, for saving the view, screenshots, export and photo mode. */
+export interface SceneRig {
+  three: () => RootState;
+  controls: () => CameraControlsImpl | null;
+}
 
 export interface WalkSpawn {
   x: number;
@@ -31,6 +39,17 @@ interface ViewerState {
   qa: boolean;
   /** Continuous rendering with an FPS readout. */
   stats: boolean;
+  rig: SceneRig | null;
+  /** Bumped when the user stops moving the camera (the view is worth saving). */
+  viewVersion: number;
+  /** Photo mode: the path tracer owns the canvas. */
+  photo: boolean;
+  /** The post-processing composer is mounted and draws each frame. */
+  effects: boolean;
+  setEffects: (effects: boolean) => void;
+  setRig: (rig: SceneRig | null) => void;
+  bumpView: () => void;
+  setPhoto: (photo: boolean) => void;
   setFlags: (flags: { qa?: boolean; stats?: boolean }) => void;
   setQuality: (quality: QualityLevel, auto?: boolean) => void;
   declineQuality: () => void;
@@ -51,6 +70,14 @@ export const useViewerStore = create<ViewerState>()((set) => ({
   timeOfDay: null,
   qa: false,
   stats: false,
+  rig: null,
+  viewVersion: 0,
+  photo: false,
+  effects: false,
+  setEffects: (effects) => set({ effects }),
+  setRig: (rig) => set({ rig }),
+  bumpView: () => set((s) => ({ viewVersion: s.viewVersion + 1 })),
+  setPhoto: (photo) => set({ photo }),
   setFlags: (flags) => set(flags),
   setQuality: (quality, auto = false) => set({ quality, autoQuality: auto }),
   declineQuality: () => set((s) => (s.autoQuality ? { quality: stepDown(s.quality) } : s)),

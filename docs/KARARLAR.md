@@ -103,3 +103,15 @@
 - **Test seti sentetik** (kullanıcı onayı): 4 temel PlanJSON'dan DXF/SVG/IFC/GLB betikle, PDF Chromium baskısıyla, DWG `dxf2dwg` ile üretiliyor. Doğru cevaplar kesin, isabet her formatta ölçülüyor.
 - **API portu `API_PORT`** (önceden `PORT`): önizleme/geliştirme araçları `PORT`'u web sunucusu için verdiğinde API 5173'ü kapıyordu.
 
+## 2026-12-12 — Faz 8
+- **three-gpu-pathtracer 0.0.28'e sabit** (§1'deki kütüphane): 0.0.29 ve sonrası yalnızca WebGPU `PathTracer` sunuyor, uygulama WebGL (R3F) kullanıyor. `three-mesh-bvh` ^0.10 eşi olarak eklendi.
+- **Tracer için sahne hazırlığı** (geri alınabilir, yalnızca fotoğraf süresince): InstancedMesh'ler tek mesh'lere açılıyor; çok malzemeli mesh'ler grup başına mesh'e bölünüyor; nicemlenmiş özellikler float'a çevriliyor ve paylaşılan geometriler kopyalanıyor. Sebep: tracer tüm mesh'leri ilk mesh'in özellik tipleriyle tek geometride birleştiriyor (meshopt int16 → ev ±1 m'ye eziliyor), malzeme indeksini geometriye yazıyor (paylaşılan geometri → yanlış malzeme) ve çok gruplu geometride grupları kaydırıyor.
+- **Gürültü:** 500 örnek + kenar koruyan `DenoiseMaterial` (sigma 3, eşik 0.07); `filterGlossyFactor` 0.5; sıfır şiddetli lambalar gizleniyor. Ölçü: 250 ve 500 örnek görüntülerinin farkının RMS'i (500 örneklik görüntünün gürültüsüne eşit); E2E eşiği 2.5 (8 bit).
+- **Shader derlemesi ayrı bir durum** ("Işık hesaplayıcı hazırlanıyor"): `KHR_parallel_shader_compile` ile arka planda, tracer bu sırada rasterize sahneyi gösteriyor; örnek sayacı derleme bitince başlıyor. Karo bölme 2 MP üstünde 2×2, altında yok.
+- **Proje deposu `idb-keyval`** (§1), plan/görünüm/meta ayrı anahtarlarda: liste planları okumadan çiziliyor. Açık projenin kimliği localStorage'da ve adreste (`p=`), yer imi/yenileme aynı projeyi açıyor.
+- **Örnekler proje değil:** "Kaydet" adı "(kopya)" ekli yeni proje oluşturuyor; editör "Yeni plan"/"Örnek" ise hemen proje oluşturuyor (yenilemede kaybolmasın).
+- **Küçük resim görüntüleyicinin kendi karesinden** (post-process sonrası, `captureFrame`), yeniden render değil: ton eşlemeyi değiştirip ayrıca çizmek tüm malzemeleri yeniden derletiyor (Windows'ta ~6 sn donma). Editörde SVG plan çizimi. Ekran görüntüsü de aynı yoldan, 2× DPR ile.
+- **Otomatik kayıt önce plan ve görünümü yazıyor**, küçük resmi sonra (en çok 3 sn bekleyerek): sekme kapanırken veri resim yüzünden beklemiyor.
+- **GLB dışa aktarma** sahnenin `ev3d-export` grubundan dünya dönüşümleri pişirilmiş bir kopyayla: instancing açılıyor (EXT_mesh_gpu_instancing yerine, her araçta açılsın diye), standart olmayan malzemeli yardımcılar (seçim çizgileri, ölçü etiketleri) dışarıda, KTX2 dokular PNG'ye çevriliyor (`WebGLTextureUtils`), doku en çok 2048 px.
+- **`.ev3d.json` sürüm 1** katalog eşyalarını kimlik + ad + kaynak + lisans olarak taşıyor (§10 "katalog referansları"); GLB'ler dosyaya gömülmüyor, model planlarında yalnızca içe aktarılan model base64.
+

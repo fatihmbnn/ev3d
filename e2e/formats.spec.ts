@@ -21,8 +21,12 @@ interface Draft {
   };
   floors: { walls: unknown[]; openings: unknown[]; rooms: { name: string }[] }[];
 }
+/** The imported plan, as saved in the current project (IndexedDB). */
 const draft = (page: Page) =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("ev3d.draft.v1")!) as Draft);
+  page.evaluate(async () => {
+    const w = window as unknown as { __ev3dProjects: { current: () => Promise<{ plan: unknown }> } };
+    return (await w.__ev3dProjects.current()).plan as Draft;
+  });
 
 /** Opens the home page, blocks every non-local request and chooses the file. */
 async function start(page: Page, fmt: string, name: string) {
@@ -37,7 +41,6 @@ async function start(page: Page, fmt: string, name: string) {
     },
   );
   await page.goto("/");
-  await page.evaluate(() => localStorage.removeItem("ev3d.draft.v1"));
   await page.getByTestId("upload-input").setInputFiles(fixture(fmt, name));
   return { external, errors };
 }

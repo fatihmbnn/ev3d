@@ -291,9 +291,12 @@ importers:
       heic2any:
         specifier: ^0.0.4
         version: 0.0.4
+      idb-keyval:
+        specifier: ^6.3.0
+        version: 6.3.0
       konva:
         specifier: ^10.14.0
-        version: 10.14.0
+        version: 10.14.0(@napi-rs/canvas@1.2.1)
       lucide-react:
         specifier: ^1.89.0
         version: 1.89.0(@types/react@19.3.3)(react@19.3.1)
@@ -323,16 +326,25 @@ importers:
         version: 19.3.1(react@19.3.1)
       react-konva:
         specifier: ^19.3.2
-        version: 19.3.2(@types/react@19.3.3)(konva@10.14.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 19.3.2(@types/react@19.3.3)(konva@10.14.0(@napi-rs/canvas@1.2.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       tesseract.js:
         specifier: ^7.0.0
         version: 7.0.0
       three:
         specifier: ^0.187.0
         version: 0.187.0
+      three-gpu-pathtracer:
+        specifier: 0.0.28
+        version: 0.0.28(three-mesh-bvh@0.10.1(three@0.187.0))(three@0.187.0)(xatlas-web@0.1.0)
+      three-mesh-bvh:
+        specifier: ^0.10.1
+        version: 0.10.1(three@0.187.0)
       web-ifc:
         specifier: ^0.0.81
         version: 0.0.81
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
       zustand:
         specifier: ^5.1.0
         version: 5.1.0(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
@@ -3883,6 +3895,18 @@ packages:
   text-hex@1.0.0:
     resolution: {integrity: sha512-uuVGNWzgJ4yhRaNSiubPY7OjISw4sw4E5Uv0wbjp+OzcbmVU/rsT8ujgcXJhn9ypzsgr5vlzpPqP+MBBKcGvbg==}
 
+  three-gpu-pathtracer@0.0.28:
+    resolution: {integrity: sha512-Ybfa6qpRIU2QP4EXQJaawYZzVN4raSFqsr9qhXXVSiCi59fjef0pyyXztYYWqAnX7bweKmD70p2xMEWehl019A==}
+    peerDependencies:
+      three: '>=0.187.0'
+      three-mesh-bvh: '>=0.9.17'
+      xatlas-web: ^0.1.0
+
+  three-mesh-bvh@0.10.1:
+    resolution: {integrity: sha512-iFaMOwSfUV34x6t5b5rxjfQ/uiobViRUh2xEZhFsNjsFB20mYeNfSSkLgSibysLuxMA0yPXhSrXiTvZNBjKRIw==}
+    peerDependencies:
+      three: '>= 0.159.0'
+
   three-mesh-bvh@0.8.3:
     resolution: {integrity: sha512-4G5lBaF+g2auKX3P0yqx+MJC6oVt6sB5k+CchS6Ob0qvH0YIhuUk1eYr7ktsIpY+albCqE80/FVQGV190PmiAg==}
     peerDependencies:
@@ -4196,6 +4220,9 @@ packages:
   wsl-utils@1.0.1:
     resolution: {integrity: sha512-c16PKLIRxBYpR3jSWsdS7SFp0COm5SOQdiFjY818dYFHJbMGuLBszpF07LBWmOS1uzrHa9VGdynsEgoeKy0oOQ==}
     engines: {node: '>=20'}
+
+  xatlas-web@0.1.0:
+    resolution: {integrity: sha512-PprVfuXbaIskxLTLBUQRaWfgSy9xUQqAMIRooOw0P6NYqwgh6T0voeer6+Z5M7AFt5SGXUybuww/uDGs1yw8vQ==}
 
   yallist@3.1.1:
     resolution: {integrity: sha512-a4UGQaWPH59mOXUYnAG2ewncQS4i4F43Tv3JoAM+s2VDAmS9NsK8GpDMLrCHPksFT7h3K6TOoUNn2pb7RoXx4g==}
@@ -6874,7 +6901,9 @@ snapshots:
 
   kleur@4.1.5: {}
 
-  konva@10.14.0: {}
+  konva@10.14.0(@napi-rs/canvas@1.2.1):
+    optionalDependencies:
+      '@napi-rs/canvas': 1.2.1
 
   ktx-parse@1.1.0: {}
 
@@ -7357,11 +7386,11 @@ snapshots:
       react: 19.3.1
       scheduler: 0.28.0
 
-  react-konva@19.3.2(@types/react@19.3.3)(konva@10.14.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  react-konva@19.3.2(@types/react@19.3.3)(konva@10.14.0(@napi-rs/canvas@1.2.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
       '@types/react-reconciler': 0.34.0(@types/react@19.3.3)
       its-fine: 2.1.1(@types/react@19.3.3)(react@19.3.1)
-      konva: 10.14.0
+      konva: 10.14.0(@napi-rs/canvas@1.2.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       react-reconciler: 0.34.0(react@19.3.1)
@@ -7688,6 +7717,16 @@ snapshots:
 
   text-hex@1.0.0: {}
 
+  three-gpu-pathtracer@0.0.28(three-mesh-bvh@0.10.1(three@0.187.0))(three@0.187.0)(xatlas-web@0.1.0):
+    dependencies:
+      three: 0.187.0
+      three-mesh-bvh: 0.10.1(three@0.187.0)
+      xatlas-web: 0.1.0
+
+  three-mesh-bvh@0.10.1(three@0.187.0):
+    dependencies:
+      three: 0.187.0
+
   three-mesh-bvh@0.8.3(three@0.187.0):
     dependencies:
       three: 0.187.0
@@ -7945,6 +7984,8 @@ snapshots:
     dependencies:
       is-wsl: 3.1.1
       powershell-utils: 0.2.1
+
+  xatlas-web@0.1.0: {}
 
   yallist@3.1.1: {}
 

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { addWall, emptyPlan } from "./commands";
-import { loadDraft, saveDraft } from "./draft";
 import { checkForExport } from "./exportCheck";
 
 describe("checkForExport", () => {
@@ -14,20 +13,5 @@ describe("checkForExport", () => {
     expect(c.blocked).toBeNull();
     expect(c.warnings.join(" ")).toMatch(/kapalı oda yok/);
     expect(c.warnings.join(" ")).toMatch(/2 duvar ucu açıkta/);
-  });
-});
-
-describe("draft storage", () => {
-  it("round-trips a plan and ignores broken data", () => {
-    const mem = new Map<string, string>();
-    const storage = {
-      getItem: (k: string) => mem.get(k) ?? null,
-      setItem: (k: string, v: string) => void mem.set(k, v),
-    };
-    const p = addWall(emptyPlan("Taslak"), { x: 0, y: 0 }, { x: 3, y: 0 }).plan;
-    expect(saveDraft(p, storage)).toBe(true);
-    expect(loadDraft(storage)?.name).toBe("Taslak");
-    mem.set("ev3d.draft.v1", "{bad");
-    expect(loadDraft(storage)).toBeNull();
   });
 });

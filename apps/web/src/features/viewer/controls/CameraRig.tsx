@@ -59,6 +59,21 @@ export function CameraRig({ floor, initialPose, span }: CameraRigProps) {
   const walkTarget = useRef<Vector3 | null>(null);
 
   useEffect(() => {
+    const store = useViewerStore.getState();
+    store.setRig({ three, controls: () => ref.current });
+    // A finished drag or zoom is a view worth saving.
+    const c = ref.current;
+    const onEnd = () => {
+      if (useViewerStore.getState().mode !== "walk") useViewerStore.getState().bumpView();
+    };
+    c?.addEventListener("rest", onEnd);
+    return () => {
+      c?.removeEventListener("rest", onEnd);
+      useViewerStore.getState().setRig(null);
+    };
+  }, [three]);
+
+  useEffect(() => {
     if (!import.meta.env.DEV) return;
     const w = window as unknown as Record<string, unknown>;
     w.__ev3dRig = { camera, controls: () => ref.current, store: useViewerStore, three };
@@ -110,6 +125,13 @@ export function CameraRig({ floor, initialPose, span }: CameraRigProps) {
     }
     invalidate();
   }, [mode, floor, span, initialPose, camera, size, invalidate]);
+
+  // Photo mode freezes the camera: a moved camera would restart the path tracer.
+  const photo = useViewerStore((s) => s.photo);
+  useEffect(() => {
+    const c = ref.current;
+    if (c) c.enabled = !photo && mode !== "walk";
+  }, [photo, mode]);
 
   // Ease the lens between modes and keep the near plane proportional to the distance.
   useFrame((state, dt) => {

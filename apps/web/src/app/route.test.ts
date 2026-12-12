@@ -13,6 +13,29 @@ describe("routes", () => {
     expect(parseRoute("?edit")).toEqual({ screen: "editor", source: "draft" });
     expect(parseRoute("?edit=new")).toEqual({ screen: "editor", source: "new" });
     expect(parseRoute("?edit=sample")).toEqual({ screen: "editor", source: "sample" });
+    expect(parseRoute("?projects")).toEqual({ screen: "projects" });
+  });
+
+  it("carries the project id of draft screens", () => {
+    expect(parseRoute("?view=draft&p=p1abc")).toEqual({
+      screen: "viewer",
+      source: "draft",
+      project: "p1abc",
+    });
+    expect(parseRoute("?edit&p=p1abc")).toEqual({
+      screen: "editor",
+      source: "draft",
+      project: "p1abc",
+    });
+    // "new" and "sample" create a project; an id next to them is ignored.
+    expect(parseRoute("?edit=new&p=p1abc")).toEqual({ screen: "editor", source: "new" });
+    expect(
+      routeSearch({ screen: "viewer", source: "draft", project: "p1abc" }, "?edit&p=old"),
+    ).toBe("?view=draft&p=p1abc");
+    expect(routeSearch({ screen: "projects" }, "?view=draft&p=p1abc&time=9")).toBe(
+      "?time=9&projects",
+    );
+    expect(routeSearch({ screen: "home" }, "?projects")).toBe("");
   });
 
   it("builds query strings and keeps unrelated parameters", () => {

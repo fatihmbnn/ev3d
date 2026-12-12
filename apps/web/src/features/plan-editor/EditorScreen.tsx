@@ -1,9 +1,16 @@
 import { Plan, normalizePlan } from "@ev3d/plan-core";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { SaveStatus } from "@/features/projects/SaveStatus";
+import {
+  createAutosaver,
+  openProject,
+  startProject,
+  type Autosaver,
+} from "@/features/projects/store";
+import { planThumbnail } from "@/features/projects/thumbnail";
 import { useEditorStore } from "./editorStore";
 import { deleteOpening, deleteWall, emptyPlan, floorOf } from "./model/commands";
-import { loadDraft, saveDraft } from "./model/draft";
 import { checkForExport } from "./model/exportCheck";
 import { fitView } from "./model/view";
 import { PlanCanvas } from "./PlanCanvas";
@@ -13,14 +20,18 @@ import { isTyping, TOOLS } from "./tools";
 
 interface Props {
   source: "draft" | "new" | "sample";
+  /** Project to open for "draft" (else the current one). */
+  project?: string;
   sampleUrl: string;
-  /** Opens 3D with the (saved) draft. */
-  onOpen3D: () => void;
+  /** A new project was created for "new" or "sample" (the URL should point at it). */
+  onProject: (id: string) => void;
+  /** Opens 3D with the saved project. */
+  onOpen3D: (id: string) => void;
   onHome: () => void;
 }
 
 /** 2D plan editor ("2D Düzeltme"): toolbar, Konva canvas, properties and "3D'ye Geç". */
-export function EditorScreen({ source, sampleUrl, onOpen3D, onHome }: Props) {
+export function EditorScreen({ source, project, sampleUrl, onProject, onOpen3D, onHome }: Props) {
   const plan = useEditorStore((s) => s.history.present);
   const [ready, setReady] = useState(false);
   const [confirm, setConfirm] = useState<string[] | null>(null);
@@ -28,25 +39,47 @@ export function EditorScreen({ source, sampleUrl, onOpen3D, onHome }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const size = useElementSize(box);
 
-  // Load the starting plan once.
+  const saver = useRef<Autosaver | null>(null);
+  const onProjectRef = useRef(onProject);
+  // Kept current after each render, so the loading effect below can run only once.
+  useEffect(() => {
+    onProjectRef.current = onProject;
+  });
+
+  // Load the starting plan once: the project, or a new project for "new" / "sample".
   useEffect(() => {
     let cancelled = false;
-    const start = (p: Plan) => {
+    const begin = (id: string, p: Plan) => {
       if (cancelled) return;
       useEditorStore.getState().load(p);
+      saver.current = createAutosaver(id);
       setReady(true);
     };
-    if (source === "new") start(emptyPlan());
-    else if (source === "draft") start(loadDraft() ?? emptyPlan());
-    else
-      fetch(sampleUrl)
+    const fresh = async (p: Plan) => {
+      const id = await startProject(p);
+      if (cancelled) return;
+      onProjectRef.current(id);
+      begin(id, p);
+    };
+    void (async () => {
+      if (source === "draft") {
+        const found = await openProject(project);
+        if (found) return begin(found.meta.id, found.plan);
+        return fresh(emptyPlan());
+      }
+      if (source === "new") return fresh(emptyPlan());
+      const sample = await fetch(sampleUrl)
         .then((r) => r.json())
-        .then((json: unknown) => start(normalizePlan(Plan.parse(json)).plan))
-        .catch(() => start(emptyPlan()));
+        .then((json: unknown) => normalizePlan(Plan.parse(json)).plan)
+        .catch(() => emptyPlan());
+      return fresh(sample);
+    })();
     return () => {
       cancelled = true;
+      void saver.current?.dispose();
+      saver.current = null;
     };
-  }, [source, sampleUrl]);
+  }, [source, project, sampleUrl]);
 
   // Fit the view when a plan is loaded and the canvas has a size.
   const fitted = useRef(false);
@@ -57,11 +90,16 @@ export function EditorScreen({ source, sampleUrl, onOpen3D, onHome }: Props) {
     useEditorStore.getState().setView(fitView(walls, size.width, size.height));
   }, [ready, size.width, size.height]);
 
-  // Autosave (debounced).
+  // Autosave (2 s debounce, doc §10). The list shows the plan drawing until 3D makes an image.
+  const loaded = useRef<Plan | null>(null);
   useEffect(() => {
     if (!ready) return;
-    const t = setTimeout(() => saveDraft(plan), 300);
-    return () => clearTimeout(t);
+    if (loaded.current === null) {
+      loaded.current = plan;
+      return;
+    }
+    if (plan === loaded.current) return;
+    saver.current?.schedule({ plan, thumbnail: async () => planThumbnail(plan) });
   }, [plan, ready]);
 
   // Shortcuts (doc §5): W wall, D door, P window, Del delete, Ctrl+Z / Ctrl+Shift+Z.
@@ -108,9 +146,11 @@ export function EditorScreen({ source, sampleUrl, onOpen3D, onHome }: Props) {
     else open3D();
   };
   const open3D = () => {
-    saveDraft(plan);
+    const s = saver.current;
+    if (!s) return;
+    s.schedule({ plan, thumbnail: async () => planThumbnail(plan) });
     setConfirm(null);
-    onOpen3D();
+    void s.flush().then(() => onOpen3D(s.id));
   };
 
   return (
@@ -123,6 +163,7 @@ export function EditorScreen({ source, sampleUrl, onOpen3D, onHome }: Props) {
           <span className="text-sm text-muted-foreground">2D düzeltme · {plan.name}</span>
         </div>
         <div className="flex items-center gap-2">
+          {ready && <SaveStatus />}
           {blocked && (
             <span role="alert" className="text-xs text-destructive">
               {blocked}

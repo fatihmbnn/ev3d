@@ -4,25 +4,39 @@ import { Button } from "@/components/ui/button";
 import { ACCEPTED_EXTENSIONS } from "@ev3d/importers/detect";
 
 interface Props {
-  hasDraft: boolean;
+  /** Name of the project "Son projeye devam et" opens, if any. */
+  lastProject: string | null;
+  /** True when "Projelerim" has something to show. */
+  hasProjects: boolean;
   onNew: () => void;
   onDraft: () => void;
+  onProjects: () => void;
   onSample: () => void;
   onSample3D: () => void;
   onFile: (file: File) => void;
 }
 
 /** Start page (doc §13): upload a plan image, draw an empty plan, or try the sample house. */
-export function HomeScreen({ hasDraft, onNew, onDraft, onSample, onSample3D, onFile }: Props) {
+export function HomeScreen({
+  lastProject,
+  hasProjects,
+  onNew,
+  onDraft,
+  onProjects,
+  onSample,
+  onSample3D,
+  onFile,
+}: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const pick = (file: File | undefined) => {
     if (!file) return;
     const ext = `.${file.name.toLowerCase().split(".").pop()}`;
-    if (!ACCEPTED_EXTENSIONS.includes(ext) && !file.type.startsWith("image/")) {
+    const project = file.name.toLowerCase().endsWith(".ev3d.json");
+    if (!project && !ACCEPTED_EXTENSIONS.includes(ext) && !file.type.startsWith("image/")) {
       setError(
-        "Bu dosya türü desteklenmiyor. Resim, PDF, DXF, DWG, SVG, IFC, GLB veya OBJ yükleyebilirsin.",
+        "Bu dosya türü desteklenmiyor. Resim, PDF, DXF, DWG, SVG, IFC, GLB, OBJ veya .ev3d.json yükleyebilirsin.",
       );
       return;
     }
@@ -67,7 +81,7 @@ export function HomeScreen({ hasDraft, onNew, onDraft, onSample, onSample3D, onF
         <input
           ref={input}
           type="file"
-          accept={`${ACCEPTED_EXTENSIONS.join(",")},image/*`}
+          accept={`${ACCEPTED_EXTENSIONS.join(",")},.ev3d.json,image/*`}
           className="hidden"
           data-testid="upload-input"
           onChange={(e) => pick(e.target.files?.[0])}
@@ -101,9 +115,24 @@ export function HomeScreen({ hasDraft, onNew, onDraft, onSample, onSample3D, onF
           </Button>
         </div>
         <div className="flex flex-wrap gap-4 text-sm">
-          {hasDraft && (
-            <button type="button" className="underline underline-offset-4" onClick={onDraft}>
-              Son taslağa devam et
+          {lastProject && (
+            <button
+              type="button"
+              className="underline underline-offset-4"
+              onClick={onDraft}
+              data-testid="continue-project"
+            >
+              Son projeye devam et ({lastProject})
+            </button>
+          )}
+          {hasProjects && (
+            <button
+              type="button"
+              className="underline underline-offset-4"
+              onClick={onProjects}
+              data-testid="open-projects"
+            >
+              Projelerim
             </button>
           )}
           <button type="button" className="underline underline-offset-4" onClick={onSample3D}>

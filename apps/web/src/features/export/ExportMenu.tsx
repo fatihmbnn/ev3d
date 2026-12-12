@@ -1,0 +1,101 @@
+import type { Plan } from "@ev3d/plan-core";
+import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { projectFileName } from "@/features/projects/fileFormat";
+import type { ViewState } from "@/features/projects/repo";
+import { downloadBlob } from "./download";
+import { exportGlb, projectFileBlob } from "./exporters";
+import { requestScreenshot } from "./captureFrame";
+
+type Job = "project" | "glb" | "png";
+
+const LABEL: Record<Job, string> = {
+  project: "Proje dosyası (.ev3d.json)",
+  glb: "3D model (.glb)",
+  png: "Ekran görüntüsü (.png, 2×)",
+};
+
+/** "Dışa aktar": project file, GLB of the house with furniture, 2× screenshot (doc §10). */
+export function ExportMenu({
+  plan,
+  view,
+}: {
+  plan: () => Plan | null;
+  view: () => ViewState | null;
+}) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState<Job | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    window.addEventListener("pointerdown", onDown);
+    return () => window.removeEventListener("pointerdown", onDown);
+  }, [open]);
+
+  const run = async (job: Job) => {
+    const p = plan();
+    if (!p) return;
+    setBusy(job);
+    setError(null);
+    try {
+      if (job === "project") {
+        downloadBlob(await projectFileBlob(p, view()), projectFileName(p.name));
+      } else if (job === "glb") {
+        downloadBlob(await exportGlb(), projectFileName(p.name, ".glb"));
+      } else {
+        const blob = await requestScreenshot();
+        if (!blob) throw new Error("Ekran görüntüsü alınamadı.");
+        downloadBlob(blob, projectFileName(p.name, ".png"));
+      }
+      setOpen(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <div className="relative" ref={box}>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        data-testid="export-menu"
+      >
+        Dışa aktar
+      </Button>
+      {open && (
+        <div
+          className="absolute right-0 z-20 mt-1 w-64 rounded-md border bg-background p-1 shadow-lg"
+          role="menu"
+        >
+          {(Object.keys(LABEL) as Job[]).map((job) => (
+            <button
+              key={job}
+              type="button"
+              role="menuitem"
+              disabled={busy !== null}
+              onClick={() => void run(job)}
+              className="block w-full rounded px-3 py-2 text-left text-sm hover:bg-muted disabled:opacity-50"
+              data-testid={`export-${job}`}
+            >
+              {busy === job ? "Hazırlanıyor…" : LABEL[job]}
+            </button>
+          ))}
+          {error && (
+            <p className="px-3 py-2 text-xs text-destructive" role="alert">
+              {error}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

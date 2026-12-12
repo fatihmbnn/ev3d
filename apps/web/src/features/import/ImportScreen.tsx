@@ -1,7 +1,7 @@
 import { detectFormat, type DxfFile, type FileFormat, type LayerRole } from "@ev3d/importers";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { saveDraft } from "@/features/plan-editor/model/draft";
+import { startProject } from "@/features/projects/store";
 import {
   convertDwg,
   importDxf,
@@ -22,7 +22,8 @@ import { importImageFile } from "./importImage";
 
 interface Props {
   file: File;
-  onDone: (target: "editor" | "viewer") => void;
+  /** The imported plan is saved as a new project with this id. */
+  onDone: (target: "editor" | "viewer", project: string) => void;
   onCancel: () => void;
 }
 
@@ -54,7 +55,7 @@ type Step =
   | { kind: "pdf-page"; doc: PdfDoc }
   | { kind: "dxf-layers"; dxf: DxfFile; format: "dxf" | "dwg" }
   | { kind: "ifc-mode" }
-  | { kind: "result"; result: FormatResult }
+  | { kind: "result"; result: FormatResult; project: string }
   | { kind: "error"; message: string };
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -74,9 +75,9 @@ export function ImportScreen({ file, onDone, onCancel }: Props) {
   const run = (job: () => Promise<FormatResult>) => {
     progress("Başlıyor", 0);
     job()
-      .then((result) => {
-        saveDraft(result.plan);
-        setStep({ kind: "result", result });
+      .then(async (result) => {
+        const project = await startProject(result.plan);
+        setStep({ kind: "result", result, project });
       })
       .catch((e: unknown) => setStep({ kind: "error", message: message(e) }));
   };
@@ -199,7 +200,11 @@ export function ImportScreen({ file, onDone, onCancel }: Props) {
           </div>
         )}
         {step.kind === "result" && (
-          <Result result={step.result} onDone={onDone} onCancel={onCancel} />
+          <Result
+            result={step.result}
+            onDone={(t) => onDone(t, step.project)}
+            onCancel={onCancel}
+          />
         )}
       </main>
     </div>

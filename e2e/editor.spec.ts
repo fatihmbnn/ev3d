@@ -99,5 +99,7 @@ test("asks before opening 3D when walls are left open", async ({ page }) => {
   await expect(dialog).toContainText("2 duvar ucu açıkta");
   await dialog.getByRole("button", { name: "Düzenlemeye dön" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page).toHaveURL(/edit=new/);
+  // Still in the editor (a new plan is saved as a project, so the URL points at it).
+  await expect(page).toHaveURL(/\?edit=?&p=p[0-9a-z]+$/);
+  await expect(page.getByRole("button", { name: "3D'ye Geç" })).toBeVisible();
 });

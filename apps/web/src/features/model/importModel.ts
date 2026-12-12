@@ -38,7 +38,9 @@ export async function modelPlan(
   const s = a.unitScale;
   const key = `model_${Date.now().toString(36)}`;
   await putModel(key, glb);
-  await pruneModels([key]);
+  // Models of saved projects stay; leftovers of abandoned imports go.
+  const { projects } = await import("@/features/projects/store");
+  await pruneModels([key, ...(await projects.modelKeys())]);
   const size = { x: a.size.x, y: (a.max.y - a.floorY) * s, z: a.size.z };
   const warnings: string[] = [];
   if (a.unitLabel !== "m")

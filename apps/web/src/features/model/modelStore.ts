@@ -1,6 +1,6 @@
 /**
  * 3D model files of imported plans (GLB, IFC converted to GLB). They are too big for the
- * localStorage draft, so they live in IndexedDB, keyed by the plan's `source.model.key`.
+ * project record, so they live in their own IndexedDB store, keyed by `source.model.key`.
  */
 const DB = "ev3d";
 const STORE = "models";
@@ -39,7 +39,7 @@ export async function getModel(key: string): Promise<Blob | null> {
   return v instanceof Blob ? v : null;
 }
 
-/** Keeps only the given keys (the current draft's model), so old imports do not pile up. */
+/** Keeps only the given keys (models of saved projects), so old imports do not pile up. */
 export async function pruneModels(keep: readonly string[]) {
   const keys = await tx<IDBValidKey[]>("readonly", (s) => s.getAllKeys());
   for (const k of keys) if (!keep.includes(String(k))) await tx("readwrite", (s) => s.delete(k));

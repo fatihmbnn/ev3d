@@ -1,13 +1,25 @@
-import { normalizePlan, type Plan } from "@ev3d/plan-core";
-import { lazy, Suspense, useEffect, useState, type DragEvent } from "react";
+import { normalizePlan, type FurnitureInstance, type Plan } from "@ev3d/plan-core";
+import { lazy, Suspense, useEffect, useRef, useState, type DragEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { CatalogPanel } from "@/features/furniture/CatalogPanel";
 import { FurniturePanel } from "@/features/furniture/FurniturePanel";
 import { useFurnitureStore } from "@/features/furniture/furnitureStore";
 import { CATALOG_DRAG_TYPE, placeFromCatalog } from "@/features/furniture/placement";
 import { useFurnitureShortcuts } from "@/features/furniture/useFurnitureShortcuts";
-import { loadDraft, saveDraft } from "@/features/plan-editor/model/draft";
-import { isCameraPreset } from "@/features/viewer/cameraPresets";
+import { ExportMenu } from "@/features/export/ExportMenu";
+import { PhotoPanel } from "@/features/photo/PhotoPanel";
+import { captureThumbnail, currentView } from "@/features/projects/capture";
+import type { ViewState } from "@/features/projects/repo";
+import { SaveStatus } from "@/features/projects/SaveStatus";
+import {
+  createAutosaver,
+  currentProjectId,
+  openProject,
+  projects,
+  startProject,
+  type Autosaver,
+} from "@/features/projects/store";
+import { isCameraPreset, type CameraPose } from "@/features/viewer/cameraPresets";
 import { ModeSwitcher } from "@/features/viewer/ModeSwitcher";
 import { FpsReadout } from "@/features/viewer/FpsMeter";
 import { SceneControls } from "@/features/viewer/SceneControls";
@@ -28,15 +40,31 @@ const ImportScreen = lazy(() =>
 const EditorScreen = lazy(() =>
   import("@/features/plan-editor/EditorScreen").then((m) => ({ default: m.EditorScreen })),
 );
+const ProjectsScreen = lazy(() =>
+  import("@/features/projects/ProjectsScreen").then((m) => ({ default: m.ProjectsScreen })),
+);
 
 // ?time=13&quality=medium: deterministic lighting for visual QA and shared links.
 applySceneParams(window.location.search);
+const initialParams = new URLSearchParams(window.location.search);
 // The top-down preset is the kuşbakışı mode, not an orbit pose.
-if (new URLSearchParams(window.location.search).get("cam") === "kusbakisi") {
+if (initialParams.get("cam") === "kusbakisi") {
   useViewerStore.getState().setMode("top");
 }
 
-type PlanState = ReturnType<typeof usePlan>;
+if (import.meta.env.DEV) {
+  // E2E hooks: read the saved projects without going through the UI.
+  (window as unknown as Record<string, unknown>).__ev3dProjects = {
+    repo: projects,
+    current: () => openProject(),
+    currentId: currentProjectId,
+  };
+}
+
+type PlanState =
+  | { status: "loading" }
+  | { status: "ready"; plan: Plan; warnings: string[] }
+  | { status: "error"; message: string };
 
 export function App() {
   const [route, setRoute] = useState<Route>(() => parseRoute(window.location.search));
@@ -46,15 +74,20 @@ export function App() {
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
-  const go = (next: Route) => {
+  const navigate = (next: Route, replace = false) => {
     // QA mode only applies to the page opened with `?qa=1` (see routeSearch).
     useViewerStore.getState().setFlags({ qa: false });
-    window.history.pushState(
-      null,
-      "",
-      `${window.location.pathname}${routeSearch(next, window.location.search)}`,
-    );
+    useViewerStore.getState().setPhoto(false);
+    const url = `${window.location.pathname}${routeSearch(next, window.location.search)}`;
+    if (replace) window.history.replaceState(null, "", url);
+    else window.history.pushState(null, "", url);
     setRoute(next);
+  };
+  const go = (next: Route) => navigate(next);
+  /** Points the URL at the project shown, so a reload opens the same project. */
+  const pin = (next: Route) => {
+    const url = `${window.location.pathname}${routeSearch(next, window.location.search)}`;
+    window.history.replaceState(null, "", url);
   };
 
   if (importFile) {
@@ -62,12 +95,12 @@ export function App() {
       <Suspense fallback={<p className="p-4 text-sm text-muted-foreground">Yükleniyor…</p>}>
         <ImportScreen
           file={importFile}
-          onDone={(target) => {
+          onDone={(target, project) => {
             setImportFile(null);
             go(
               target === "viewer"
-                ? { screen: "viewer", source: "draft" }
-                : { screen: "editor", source: "draft" },
+                ? { screen: "viewer", source: "draft", project }
+                : { screen: "editor", source: "draft", project },
             );
           }}
           onCancel={() => setImportFile(null)}
@@ -77,14 +110,38 @@ export function App() {
   }
   if (route.screen === "home") {
     return (
-      <HomeScreen
-        hasDraft={loadDraft() !== null}
+      <Home
         onNew={() => go({ screen: "editor", source: "new" })}
-        onDraft={() => go({ screen: "editor", source: "draft" })}
+        onDraft={() => go({ screen: "viewer", source: "draft" })}
+        onProjects={() => go({ screen: "projects" })}
         onSample={() => go({ screen: "editor", source: "sample" })}
         onSample3D={() => go({ screen: "viewer", source: "sample", sample: "2+1-esyali" })}
-        onFile={setImportFile}
+        onFile={(file) => {
+          // A saved project opens as it is; any other file goes through the import pipeline.
+          if (!file.name.toLowerCase().endsWith(".ev3d.json")) return setImportFile(file);
+          void import("@/features/projects/importProjectFile")
+            .then((m) => m.importProjectFile(file))
+            .then(({ id }) => go({ screen: "viewer", source: "draft", project: id }))
+            .catch((e: unknown) => window.alert(e instanceof Error ? e.message : String(e)));
+        }}
       />
+    );
+  }
+  if (route.screen === "projects") {
+    return (
+      <Suspense fallback={<p className="p-4 text-sm text-muted-foreground">Yükleniyor…</p>}>
+        <ProjectsScreen
+          onOpen={(project, target) =>
+            go(
+              target === "editor"
+                ? { screen: "editor", source: "draft", project }
+                : { screen: "viewer", source: "draft", project },
+            )
+          }
+          onNew={() => go({ screen: "editor", source: "new" })}
+          onHome={() => go({ screen: "home" })}
+        />
+      </Suspense>
     );
   }
   if (route.screen === "editor") {
@@ -92,71 +149,224 @@ export function App() {
       <Suspense fallback={<p className="p-4 text-sm text-muted-foreground">Editör yükleniyor…</p>}>
         <EditorScreen
           source={route.source}
+          project={route.project}
           sampleUrl={SAMPLES["2+1"]!}
-          onOpen3D={() => go({ screen: "viewer", source: "draft" })}
+          onProject={(project) => navigate({ screen: "editor", source: "draft", project }, true)}
+          onOpen3D={(project) => go({ screen: "viewer", source: "draft", project })}
           onHome={() => go({ screen: "home" })}
         />
       </Suspense>
     );
   }
-  const onEdit = () =>
-    go({ screen: "editor", source: route.source === "draft" ? "draft" : "sample" });
-  return route.source === "draft" ? (
-    <DraftViewer onEdit={onEdit} onHome={() => go({ screen: "home" })} />
-  ) : (
-    <SampleViewer onEdit={onEdit} onHome={() => go({ screen: "home" })} />
+  if (route.source === "draft") {
+    return (
+      <ProjectViewer
+        key={route.project ?? "current"}
+        project={route.project}
+        onLoaded={(project) => pin({ screen: "viewer", source: "draft", project })}
+        onEdit={(project) => go({ screen: "editor", source: "draft", project })}
+        onHome={() => go({ screen: "home" })}
+      />
+    );
+  }
+  return (
+    <SampleViewer
+      onEdit={() => go({ screen: "editor", source: "sample" })}
+      onSavedAs={(project) => go({ screen: "viewer", source: "draft", project })}
+      onHome={() => go({ screen: "home" })}
+    />
   );
 }
 
-interface ViewerProps {
-  onEdit: () => void;
-  onHome: () => void;
-}
-
-function SampleViewer(props: ViewerProps) {
-  const state = usePlan(sampleFromUrl(window.location.search));
-  return <ViewerScreen state={state} {...props} persist={false} />;
-}
-
-function DraftViewer(props: ViewerProps) {
-  const [state] = useState<PlanState>(() => {
-    const draft: Plan | null = loadDraft();
-    if (!draft) return { status: "error", message: "Kayıtlı taslak bulunamadı." };
-    const { plan, warnings } = normalizePlan(draft);
-    return { status: "ready", plan, warnings };
+function Home(props: {
+  onNew: () => void;
+  onDraft: () => void;
+  onProjects: () => void;
+  onSample: () => void;
+  onSample3D: () => void;
+  onFile: (file: File) => void;
+}) {
+  const [last, setLast] = useState<{ name: string | null; any: boolean }>({
+    name: null,
+    any: false,
   });
-  return <ViewerScreen state={state} {...props} persist />;
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const current = await openProject();
+      const list = await projects.list();
+      if (!cancelled) setLast({ name: current?.meta.name ?? null, any: list.length > 0 });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return <HomeScreen lastProject={last.name} hasProjects={last.any} {...props} />;
 }
+
+function SampleViewer(props: {
+  onEdit: () => void;
+  onSavedAs: (project: string) => void;
+  onHome: () => void;
+}) {
+  const state = usePlan(sampleFromUrl(window.location.search));
+  return (
+    <ViewerScreen
+      state={state}
+      onEdit={props.onEdit}
+      onHome={props.onHome}
+      onSave={async (plan) => {
+        // A sample is read-only: "Kaydet" makes it a project of its own.
+        const id = await startProject(
+          { ...plan, name: `${plan.name} (kopya)` },
+          currentView(useViewerStore.getState().rig),
+        );
+        props.onSavedAs(id);
+      }}
+    />
+  );
+}
+
+function ProjectViewer({
+  project,
+  onLoaded,
+  onEdit,
+  onHome,
+}: {
+  project?: string;
+  onLoaded: (project: string) => void;
+  onEdit: (project: string) => void;
+  onHome: () => void;
+}) {
+  const [state, setState] = useState<PlanState>({ status: "loading" });
+  const [session, setSession] = useState<{ id: string; view: ViewState | null } | null>(null);
+  const onLoadedRef = useRef(onLoaded);
+  // Kept current after each render, so the loading effect below can run only once.
+  useEffect(() => {
+    onLoadedRef.current = onLoaded;
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    void openProject(project).then((found) => {
+      if (cancelled) return;
+      if (!found) {
+        setState({ status: "error", message: "Kayıtlı proje bulunamadı." });
+        return;
+      }
+      const { plan, warnings } = normalizePlan(found.plan);
+      restoreView(found.view);
+      setSession({ id: found.meta.id, view: found.view });
+      setState({ status: "ready", plan, warnings });
+      onLoadedRef.current(found.meta.id);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [project]);
+
+  const initialPose: CameraPose | undefined =
+    session?.view?.mode === "orbit"
+      ? { position: session.view.position, target: session.view.target }
+      : undefined;
+  return (
+    <ViewerScreen
+      state={state}
+      projectId={session?.id}
+      initialPose={initialPose}
+      onEdit={() => session && onEdit(session.id)}
+      onHome={onHome}
+    />
+  );
+}
+
+/** Mode and time of day of the saved view; URL parameters (QA) win. */
+function restoreView(view: ViewState | null) {
+  const s = useViewerStore.getState();
+  if (!initialParams.has("cam")) s.setMode(view?.mode ?? "orbit");
+  if (view && view.timeOfDay !== null && !initialParams.has("time")) s.setTimeOfDay(view.timeOfDay);
+}
+
+const withFurniture = (plan: Plan, furniture: FurnitureInstance[]): Plan => ({
+  ...plan,
+  floors: plan.floors.map((f, i) => (i === 0 ? { ...f, furniture } : f)),
+});
 
 function ViewerScreen({
   state,
+  projectId,
+  initialPose,
   onEdit,
   onHome,
-  persist,
-}: ViewerProps & { state: PlanState; persist: boolean }) {
+  onSave,
+}: {
+  state: PlanState;
+  /** Saved project: changes are written automatically. */
+  projectId?: string;
+  initialPose?: CameraPose;
+  onEdit: () => void;
+  onHome: () => void;
+  /** "Kaydet" for plans that are not a project yet (samples). */
+  onSave?: (plan: Plan) => Promise<void>;
+}) {
   const cam = new URLSearchParams(window.location.search).get("cam");
   const mode = useViewerStore((s) => s.mode);
   const qa = useViewerStore((s) => s.qa);
   const stats = useViewerStore((s) => s.stats);
+  const photo = useViewerStore((s) => s.photo);
+  const viewVersion = useViewerStore((s) => s.viewVersion);
+  const timeOfDay = useViewerStore((s) => s.timeOfDay);
   const catalogOpen = useFurnitureStore((s) => s.catalogOpen);
   const setCatalogOpen = useFurnitureStore((s) => s.setCatalogOpen);
   const plan = state.status === "ready" ? state.plan : null;
+  const saver = useRef<Autosaver | null>(null);
+  /** The plan with the furniture as edited, for saving and export. */
+  const latest = useRef<Plan | null>(plan);
 
-  // Furniture of floor 0 lives in its own undoable store; drafts are saved after every change.
+  // One autosaver per project; leaving the screen writes what is pending.
+  useEffect(() => {
+    if (!projectId) return;
+    const s = createAutosaver(projectId);
+    saver.current = s;
+    return () => {
+      saver.current = null;
+      void s.dispose();
+    };
+  }, [projectId]);
+
+  const thumbnail = () => captureThumbnail();
+
+  // Furniture of floor 0 lives in its own undoable store; every committed change is saved.
   useEffect(() => {
     if (!plan) return;
-    useFurnitureStore.getState().load(
-      plan.floors[0]!.furniture,
-      persist
-        ? (furniture) =>
-            saveDraft({
-              ...plan,
-              floors: plan.floors.map((f, i) => (i === 0 ? { ...f, furniture } : f)),
-            })
-        : undefined,
-    );
-  }, [plan, persist]);
-  const editing = mode !== "walk" && !qa;
+    latest.current = plan;
+    useFurnitureStore.getState().load(plan.floors[0]!.furniture, (furniture) => {
+      latest.current = withFurniture(plan, furniture);
+      saver.current?.schedule({ plan: latest.current, thumbnail });
+    });
+  }, [plan]);
+
+  // The camera came to rest, the mode or the time changed: save the view.
+  const viewSeen = useRef(false);
+  useEffect(() => {
+    if (!plan || !projectId) return;
+    if (!viewSeen.current) {
+      viewSeen.current = true;
+      return;
+    }
+    if (mode === "walk") return;
+    const view = currentView(useViewerStore.getState().rig);
+    if (view) saver.current?.schedule({ view, thumbnail });
+  }, [plan, projectId, viewVersion, mode, timeOfDay]);
+
+  // The list gets a 3D image once the textures have had time to load.
+  useEffect(() => {
+    if (!plan || !projectId || qa) return;
+    const t = setTimeout(() => saver.current?.schedule({ thumbnail }), 4000);
+    return () => clearTimeout(t);
+  }, [plan, projectId, qa]);
+
+  const editing = mode !== "walk" && !qa && !photo;
   useFurnitureShortcuts(editing && !!plan);
 
   const onDragOver = (e: DragEvent) => {
@@ -172,6 +382,19 @@ function ViewerScreen({
     placeFromCatalog(id, { clientX: e.clientX, clientY: e.clientY });
   };
 
+  const save = () => {
+    if (saver.current) {
+      const view = currentView(useViewerStore.getState().rig);
+      saver.current.schedule({
+        ...(latest.current ? { plan: latest.current } : {}),
+        ...(view ? { view } : {}),
+        thumbnail,
+      });
+      void saver.current.flush();
+    } else if (onSave && latest.current) void onSave(latest.current);
+  };
+  const ready = state.status === "ready";
+
   return (
     <div className="flex h-dvh flex-col bg-background text-foreground">
       <header className="flex items-center justify-between gap-4 border-b px-4 py-2">
@@ -181,12 +404,11 @@ function ViewerScreen({
               EV3D
             </button>
           </h1>
-          {state.status === "ready" && (
-            <span className="text-sm text-muted-foreground">{state.plan.name}</span>
-          )}
+          {ready && <span className="text-sm text-muted-foreground">{state.plan.name}</span>}
+          {projectId && <SaveStatus />}
         </div>
         <div className="flex items-center gap-2">
-          {state.status === "ready" && editing && (
+          {ready && editing && (
             <Button
               size="sm"
               variant={catalogOpen ? "default" : "outline"}
@@ -197,8 +419,27 @@ function ViewerScreen({
               Eşyalar
             </Button>
           )}
-          {state.status === "ready" && <ModeSwitcher />}
-          {!(state.status === "ready" && state.plan.source.model) && (
+          {ready && !photo && <ModeSwitcher />}
+          {ready && !qa && mode !== "walk" && !photo && (
+            <>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => useViewerStore.getState().setPhoto(true)}
+                data-testid="open-photo"
+              >
+                Fotoğraf
+              </Button>
+              <Button size="sm" variant="outline" onClick={save} data-testid="save-project">
+                Kaydet
+              </Button>
+              <ExportMenu
+                plan={() => latest.current}
+                view={() => currentView(useViewerStore.getState().rig)}
+              />
+            </>
+          )}
+          {!(ready && state.plan.source.model) && !photo && (
             <Button size="sm" variant="outline" onClick={onEdit}>
               2D'de düzenle
             </Button>
@@ -216,22 +457,27 @@ function ViewerScreen({
         )}
         {state.status === "ready" && (
           <>
-            <Viewer plan={state.plan} cameraPreset={isCameraPreset(cam) ? cam : undefined} />
+            <Viewer
+              plan={state.plan}
+              cameraPreset={isCameraPreset(cam) ? cam : undefined}
+              initialPose={initialPose}
+            />
             {mode === "walk" && <WalkHud />}
             {editing && catalogOpen && <CatalogPanel />}
             {editing && <FurniturePanel />}
-            {mode !== "walk" && state.warnings.length > 0 && (
+            {photo && <PhotoPanel name={state.plan.name} />}
+            {mode !== "walk" && !photo && state.warnings.length > 0 && (
               <ul className="absolute top-2 left-1/2 -translate-x-1/2 rounded-md bg-amber-50 p-2 text-xs text-amber-900 shadow">
                 {state.warnings.map((w) => (
                   <li key={w}>{w}</li>
                 ))}
               </ul>
             )}
-            {mode !== "walk" && !qa && (
+            {mode !== "walk" && !qa && !photo && (
               <SceneControls planTimeOfDay={state.plan.settings.timeOfDay} />
             )}
             {stats && <FpsReadout />}
-            {mode !== "walk" && !qa && (
+            {mode !== "walk" && !qa && !photo && (
               <p className="pointer-events-none absolute bottom-2 left-2 text-xs text-muted-foreground">
                 {mode === "top"
                   ? "Sürükle: kaydır · Tekerlek: yakınlaştır"

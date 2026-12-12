@@ -1,0 +1,259 @@
+import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { downloadBlob } from "@/features/export/download";
+import { projectFileBlob } from "@/features/export/exporters";
+import { pruneModels } from "@/features/model/modelStore";
+import { projectFileName, PROJECT_FILE_EXT } from "./fileFormat";
+import { importProjectFile } from "./importProjectFile";
+import type { ProjectMeta } from "./repo";
+import { currentProjectId, projects, setCurrentProject } from "./store";
+import { planThumbnail } from "./thumbnail";
+
+interface Props {
+  onOpen: (id: string, target: "viewer" | "editor") => void;
+  onNew: () => void;
+  onHome: () => void;
+}
+
+const dateFmt = new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeStyle: "short" });
+
+/** "Projelerim" (doc §10): saved projects with a thumbnail, newest first. */
+export function ProjectsScreen({ onOpen, onNew, onHome }: Props) {
+  const [list, setList] = useState<ProjectMeta[] | null>(null);
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  const refresh = () => projects.list().then(setList);
+  useEffect(() => {
+    void refresh();
+  }, []);
+
+  const act = async (job: () => Promise<unknown>, done?: string) => {
+    try {
+      await job();
+      if (done) setMessage({ text: done });
+    } catch (e) {
+      setMessage({ text: e instanceof Error ? e.message : String(e), error: true });
+    }
+    await refresh();
+  };
+
+  const openFile = (file: File) =>
+    act(async () => {
+      const { id, notes } = await importProjectFile(file);
+      if (notes.length) setMessage({ text: notes.join(" ") });
+      onOpen(id, "viewer");
+    });
+
+  const remove = (id: string) =>
+    act(async () => {
+      await projects.remove(id);
+      if (currentProjectId() === id) setCurrentProject(null);
+      await pruneModels(await projects.modelKeys());
+      setDeleting(null);
+    }, "Proje silindi.");
+
+  const download = (meta: ProjectMeta) =>
+    act(async () => {
+      const p = await projects.get(meta.id);
+      if (!p) throw new Error("Proje okunamadı.");
+      downloadBlob(await projectFileBlob(p.plan, p.view), projectFileName(p.meta.name));
+    });
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-background text-foreground">
+      <header className="flex items-center justify-between gap-4 border-b px-4 py-2">
+        <div className="flex items-baseline gap-3">
+          <button type="button" onClick={onHome} className="text-lg font-semibold">
+            EV3D
+          </button>
+          <h2 className="text-sm text-muted-foreground">Projelerim</h2>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button size="sm" variant="outline" onClick={() => input.current?.click()}>
+            Dosyadan aç ({PROJECT_FILE_EXT})
+          </Button>
+          <input
+            ref={input}
+            type="file"
+            accept={`${PROJECT_FILE_EXT},application/json`}
+            className="hidden"
+            data-testid="project-file-input"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (f) void openFile(f);
+            }}
+          />
+          <Button size="sm" onClick={onNew}>
+            Yeni plan
+          </Button>
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-5xl flex-1 p-4">
+        {message && (
+          <p
+            role={message.error ? "alert" : "status"}
+            className={`mb-3 text-sm ${message.error ? "text-destructive" : "text-muted-foreground"}`}
+          >
+            {message.text}
+          </p>
+        )}
+        {list === null && <p className="text-sm text-muted-foreground">Yükleniyor…</p>}
+        {list?.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            Henüz kayıtlı proje yok. Bir plan yükleyin ya da çizin; değişiklikler otomatik
+            kaydedilir.
+          </p>
+        )}
+        <ul
+          className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-4"
+          data-testid="project-list"
+        >
+          {list?.map((m) => (
+            <li
+              key={m.id}
+              className="overflow-hidden rounded-lg border"
+              data-testid="project-card"
+              data-id={m.id}
+            >
+              <button
+                type="button"
+                className="block w-full"
+                onClick={() => onOpen(m.id, "viewer")}
+                aria-label={`${m.name} projesini aç`}
+              >
+                <ProjectImage meta={m} />
+              </button>
+              <div className="space-y-2 p-3">
+                {renaming === m.id ? (
+                  <RenameField
+                    name={m.name}
+                    onDone={(name) =>
+                      void act(async () => {
+                        if (name !== null) await projects.rename(m.id, name);
+                        setRenaming(null);
+                      })
+                    }
+                  />
+                ) : (
+                  <p className="truncate font-medium" title={m.name}>
+                    {m.name}
+                  </p>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  {dateFmt.format(m.updatedAt)} · {m.stats.rooms} oda · {m.stats.furniture} eşya
+                </p>
+                {deleting === m.id ? (
+                  <div className="flex items-center gap-2 text-xs">
+                    <span>Kalıcı olarak silinsin mi?</span>
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      onClick={() => void remove(m.id)}
+                      data-testid="confirm-delete"
+                    >
+                      Sil
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => setDeleting(null)}>
+                      Vazgeç
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-1">
+                    <Button size="sm" onClick={() => onOpen(m.id, "viewer")}>
+                      3D
+                    </Button>
+                    {!m.modelKey && (
+                      <Button size="sm" variant="outline" onClick={() => onOpen(m.id, "editor")}>
+                        2D
+                      </Button>
+                    )}
+                    <Button size="sm" variant="ghost" onClick={() => setRenaming(m.id)}>
+                      Adlandır
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() =>
+                        void act(
+                          () => projects.duplicate(m.id, `${m.name} (kopya)`),
+                          "Kopya oluşturuldu.",
+                        )
+                      }
+                    >
+                      Kopyala
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => void download(m)}
+                      data-testid="project-download"
+                    >
+                      İndir
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setDeleting(m.id)}
+                      data-testid="project-delete"
+                    >
+                      Sil
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </main>
+    </div>
+  );
+}
+
+function ProjectImage({ meta }: { meta: ProjectMeta }) {
+  const [fallback, setFallback] = useState<string | null>(null);
+  useEffect(() => {
+    if (meta.thumbnail) return;
+    let cancelled = false;
+    void projects.get(meta.id).then((p) => {
+      if (p && !cancelled) setFallback(planThumbnail(p.plan));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [meta]);
+  const src = meta.thumbnail ?? fallback;
+  return (
+    <div className="aspect-[8/5] w-full bg-muted">
+      {src && <img src={src} alt="" className="h-full w-full object-cover" />}
+    </div>
+  );
+}
+
+function RenameField({ name, onDone }: { name: string; onDone: (name: string | null) => void }) {
+  const [value, setValue] = useState(name);
+  return (
+    <form
+      className="flex gap-1"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onDone(value);
+      }}
+    >
+      <input
+        autoFocus
+        aria-label="Proje adı"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onKeyDown={(e) => e.key === "Escape" && onDone(null)}
+        className="min-w-0 flex-1 rounded border px-2 py-1 text-sm"
+      />
+      <Button size="sm" type="submit">
+        Tamam
+      </Button>
+    </form>
+  );
+}
