@@ -1,5 +1,6 @@
 import {
   normalizePlan,
+  polygonArea,
   type Opening,
   type Plan,
   type PlanSource,
@@ -20,6 +21,18 @@ export interface PxLabel {
   type: Room["type"];
   x: number;
   y: number;
+  /** Net floor area written on the plan (m²). */
+  area?: number;
+  floorMaterial?: string;
+  wallMaterial?: string;
+}
+
+/** Opening size tag ("90/210") at its position (px); width and height in metres. */
+export interface PxOpeningTag {
+  width: number;
+  height: number;
+  x: number;
+  y: number;
 }
 
 export interface BuildPlanInput {
@@ -30,6 +43,8 @@ export interface BuildPlanInput {
   /** Outer wall thickness (px), for the exterior/interior split. */
   wallThickness: number;
   labels?: PxLabel[];
+  /** Size tags beside openings; they set the opening's width, height and kind. */
+  tags?: PxOpeningTag[];
   fileName: string;
   /** Underlay image (data URL) whose pixel frame the coordinates use. */
   backgroundImage?: string;
@@ -106,20 +121,7 @@ export function buildPlan(input: BuildPlanInput): { plan: Plan; warnings: string
     });
   });
 
-  const rooms: Room[] = (input.labels ?? []).map((l, i) => ({
-    id: `label_${i}`,
-    name: l.name,
-    type: l.type,
-    // A tiny triangle at the label: normalize keeps names of detected rooms that contain it.
-    polygon: [
-      { x: m(l.x), y: m(l.y) },
-      { x: m(l.x) + 0.01, y: m(l.y) },
-      { x: m(l.x), y: m(l.y) + 0.01 },
-    ],
-    floorMaterial: floorFor(l.type),
-    wallMaterial: "paint_white",
-  }));
-
+  const labels = input.labels ?? [];
   const plan: Plan = {
     version: 1,
     id: `import_${Date.now().toString(36)}`,
@@ -139,19 +141,154 @@ export function buildPlan(input: BuildPlanInput): { plan: Plan; warnings: string
     ],
     settings: { defaultWallHeight: 2.7, northAngle: 0, timeOfDay: 14 },
   };
-  const result = normalizePlan(plan, { mergeDistance: input.mergeDistance ?? 0.08 });
-  // Name the detected rooms from the OCR labels (point in polygon), keep "Oda N" otherwise.
+  // Ends closer than half a wall thickness are one junction (drawing noise at the image scale).
+  const result = normalizePlan(plan, {
+    mergeDistance: input.mergeDistance ?? Math.max(0.08, m(T) * 0.5),
+  });
+  // Name the detected rooms from the labels (point in polygon), keep "Oda N" otherwise. A room
+  // with several labels ("Ebeveyn Yatak Odası" + "Soyunma Alanı") takes the one with an area.
   const floor = result.plan.floors[0]!;
   const named = floor.rooms.map((r) => {
-    const label = rooms.find((l) => pointIn(l.polygon[0]!, r.polygon));
-    return label
-      ? { ...r, name: label.name, type: label.type, floorMaterial: label.floorMaterial }
-      : r;
+    const label = labelForRoom(r.polygon, labels, ppm);
+    if (!label) return r;
+    // Tiled walls belong to wet rooms; elsewhere a "Fayans" line was misread or misplaced.
+    const wet = label.type === "bathroom" || label.type === "wc" || label.type === "kitchen";
+    const wall = label.wallMaterial?.startsWith("tile") && !wet ? undefined : label.wallMaterial;
+    return {
+      ...r,
+      name: label.name,
+      type: label.type,
+      floorMaterial: label.floorMaterial ?? floorFor(label.type),
+      wallMaterial: wall ?? r.wallMaterial,
+    };
   });
+  const tagged = applyOpeningTags(floor, input.tags ?? [], ppm);
   return {
-    plan: { ...result.plan, floors: [{ ...floor, rooms: dedupeNames(named) }] },
+    plan: { ...result.plan, floors: [{ ...floor, openings: tagged, rooms: dedupeNames(named) }] },
     warnings: result.warnings,
   };
+}
+
+/** The label of a room polygon (metres): those inside it, the one with an area first. */
+/**
+ * A label fits a room when its written area is within a factor of two of the room's and a
+ * living room, bedroom or kitchen is not a cupboard-sized space (a misplaced or misread label).
+ */
+export function plausibleLabel(label: PxLabel, roomArea: number): boolean {
+  if (label.area !== undefined && (roomArea < label.area / 2 || roomArea > label.area * 2))
+    return false;
+  if (
+    (label.type === "living" || label.type === "bedroom" || label.type === "kitchen") &&
+    roomArea < 3
+  )
+    return false;
+  return true;
+}
+
+export function labelForRoom(
+  polygon: readonly { x: number; y: number }[],
+  labels: readonly PxLabel[],
+  ppm: number,
+): PxLabel | null {
+  const area = Math.abs(polygonArea(polygon));
+  const inside = labels.filter(
+    (l) => pointIn({ x: l.x / ppm, y: l.y / ppm }, polygon) && plausibleLabel(l, area),
+  );
+  return inside.find((l) => l.area !== undefined) ?? inside[0] ?? null;
+}
+
+/**
+ * Size tags → openings: each tag goes to the nearest opening centre within 1.2 m (one tag per
+ * opening, closest pairs first). The tag's width and height replace the measured ones; a tag
+ * lower than 2 m is a window (sill so that its top is at 2.4 m), a door-height tag on an
+ * opening without a leaf is a full-height window (French window).
+ */
+export function applyOpeningTags(
+  floor: Plan["floors"][number],
+  tags: readonly PxOpeningTag[],
+  ppm: number,
+): Opening[] {
+  if (!tags.length) return floor.openings;
+  const centre = (o: Opening) => {
+    const w = floor.walls.find((x) => x.id === o.wallId);
+    if (!w) return null;
+    const len = Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y) || 1;
+    return {
+      x: w.a.x + ((w.b.x - w.a.x) * o.offset) / len,
+      y: w.a.y + ((w.b.y - w.a.y) * o.offset) / len,
+    };
+  };
+  const pairs: { o: number; t: number; d: number }[] = [];
+  floor.openings.forEach((o, oi) => {
+    const c = centre(o);
+    if (!c) return;
+    tags.forEach((t, ti) => {
+      const d = Math.hypot(t.x / ppm - c.x, t.y / ppm - c.y);
+      if (d <= 1.2) pairs.push({ o: oi, t: ti, d });
+    });
+  });
+  pairs.sort((a, b) => a.d - b.d);
+  const usedO = new Set<number>();
+  const usedT = new Set<number>();
+  const out = floor.openings.map((o) => ({ ...o }));
+  for (const p of pairs) {
+    if (usedO.has(p.o) || usedT.has(p.t)) continue;
+    usedO.add(p.o);
+    usedT.add(p.t);
+    const o = out[p.o]!;
+    const t = tags[p.t]!;
+    o.width = t.width;
+    o.height = t.height;
+    o.confidence = Math.max(o.confidence ?? 0.5, 0.9);
+    if (t.height < 2) {
+      o.type = "window";
+      o.sill = Math.max(0, Math.round((2.4 - t.height) * 100) / 100);
+      o.swing = "none";
+    } else if (o.type === "door" || o.type === "passage") {
+      o.sill = 0;
+      if (o.type === "passage" && t.width <= 1.3) o.type = "door";
+    } else {
+      // Door-height glazing without a leaf.
+      o.sill = 0;
+    }
+  }
+  // A tag beside a wall with no opening near it: the opening was drawn too thin to be found
+  // (a door between a wall end and a jamb drawn as hairlines). It is placed where the tag is.
+  tags.forEach((t, ti) => {
+    if (usedT.has(ti)) return;
+    const p = { x: t.x / ppm, y: t.y / ppm };
+    let best: { wall: Wall; along: number; d: number } | null = null;
+    for (const w of floor.walls) {
+      const dx = w.b.x - w.a.x;
+      const dy = w.b.y - w.a.y;
+      const len = Math.hypot(dx, dy);
+      if (len < t.width) continue;
+      const along = ((p.x - w.a.x) * dx + (p.y - w.a.y) * dy) / len;
+      if (along < t.width / 2 || along > len - t.width / 2) continue;
+      const d = Math.abs((p.x - w.a.x) * dy - (p.y - w.a.y) * dx) / len;
+      if (d <= w.thickness / 2 + 0.45 && (!best || d < best.d)) best = { wall: w, along, d };
+    }
+    if (!best) return;
+    const { wall, along } = best;
+    const clash = out.some(
+      (o) => o.wallId === wall.id && Math.abs(o.offset - along) < (o.width + t.width) / 2,
+    );
+    if (clash) return;
+    const window = t.height < 2;
+    out.push({
+      id: `o_tag${ti}`,
+      wallId: wall.id,
+      type: window ? "window" : "door",
+      offset: along,
+      width: t.width,
+      height: t.height,
+      sill: window ? Math.max(0, Math.round((2.4 - t.height) * 100) / 100) : 0,
+      swing: window ? "none" : "left",
+      swingSide: "front",
+      confidence: 0.6,
+    });
+  });
+  return out;
 }
 
 export function pointIn(p: { x: number; y: number }, poly: readonly { x: number; y: number }[]) {

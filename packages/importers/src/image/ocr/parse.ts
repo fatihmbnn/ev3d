@@ -10,6 +10,8 @@ export interface OcrText {
   confidence: number;
   /** Text was read from the 90°-rotated pass (runs vertically in the image). */
   vertical?: boolean;
+  /** Already a whole text line (vision model): not grouped with neighbouring words. */
+  line?: boolean;
 }
 
 const lowerTr = (s: string) => s.toLocaleLowerCase("tr-TR");
@@ -26,18 +28,32 @@ export function foldText(s: string): string {
 
 /** Room words (folded, spaces removed) → canonical Turkish name and type. */
 const ROOM_WORDS: [RegExp, string, Room["type"]][] = [
-  [/^(salon|oturmaodasi|oturma|livingroom|living)$/, "Salon", "living"],
+  // Specific names first: plans use their own words and abbreviations ("O.ODASI", "EBVY.").
+  [/^(oodasi|oturmaodasi|oturma|livingroom|living)$/, "Oturma Odası", "living"],
+  [/^(salon|misafirodasi)$/, "Salon", "living"],
   [
-    /^(yatakodasi|yodasi|yatak|ebeveynyatakodasi|ebeveyn|ebeveynodasi|cocukodasi|cocuk|bedroom)$/,
-    "Yatak Odası",
+    /^(ebvyyatakod|ebvyyatakodasi|ebvyyodasi|ebeveynyatakodasi|ebeveynyatakod|ebeveynodasi|ebeveyn|eyatakodasi|masteryatakodasi)$/,
+    "Ebeveyn Yatak Odası",
     "bedroom",
   ],
+  [/^(yatakodasi|yatakod|yodasi|yatak|cocukodasi|cocuk|bedroom)$/, "Yatak Odası", "bedroom"],
   [/^(mutfak|kitchen|acikmutfak|amerikanmutfak)$/, "Mutfak", "kitchen"],
-  [/^(banyo|bathroom|bath|ebeveynbanyo|ebeveynbanyosu|dus)$/, "Banyo", "bathroom"],
-  [/^(wc|tuvalet|toilet|lavabo)$/, "WC", "wc"],
-  [/^(hol|antre|koridor|giris|entre|hall|corridor)$/, "Hol", "hall"],
-  [/^(balkon|teras|balcony|terrace)$/, "Balkon", "balcony"],
-  [/^(kiler|depo|vestiyer|storage)$/, "Depo", "storage"],
+  [
+    /^(ebvybanyo|ebvbanyo|ebevbanyo|ebvybanyosu|ebeveynbanyo|ebeveynbanyosu|ebanyo)$/,
+    "Ebeveyn Banyosu",
+    "bathroom",
+  ],
+  [/^(banyo|bathroom|bath|dus)$/, "Banyo", "bathroom"],
+  [/^(lv|lavabo)$/, "Lavabo", "wc"],
+  [/^(wc|tuvalet|toilet)$/, "WC", "wc"],
+  [/^(gholu|ghol|geceholu|gecehol)$/, "Gece Holü", "hall"],
+  [/^(antre|entre|giris)$/, "Antre", "hall"],
+  [/^(hol|holu|koridor|hall|corridor)$/, "Hol", "hall"],
+  [/^(balkon|balcony)$/, "Balkon", "balcony"],
+  [/^(teras|terrace)$/, "Teras", "balcony"],
+  [/^(kiler|depo|storage)$/, "Depo", "storage"],
+  [/^(vestiyer)$/, "Vestiyer", "storage"],
+  [/^(soyunmaalani|soyunma|giyinmeodasi|giyinmealani|giyinme)$/, "Soyunma Alanı", "other"],
   [/^(calismaodasi|calisma|ofis)$/, "Çalışma Odası", "other"],
 ];
 
@@ -90,9 +106,14 @@ export function groupWords(words: readonly OcrText[]): OcrText[] {
   const sorted = [...words].sort((a, b) => a.x0 - b.x0);
   const out: OcrText[] = [];
   for (const w of sorted) {
+    if (w.line) {
+      out.push({ ...w });
+      continue;
+    }
     const h = w.y1 - w.y0;
     const last = out.find(
       (p) =>
+        !p.line &&
         !!p.vertical === !!w.vertical &&
         Math.abs((p.y0 + p.y1) / 2 - (w.y0 + w.y1) / 2) < h * 0.5 &&
         w.x0 - p.x1 < h * 0.9 &&
@@ -107,24 +128,6 @@ export function groupWords(words: readonly OcrText[]): OcrText[] {
     } else out.push({ ...w });
   }
   return out.sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0);
-}
-
-export interface RoomLabel {
-  name: string;
-  type: Room["type"];
-  x: number;
-  y: number;
-}
-
-/** Room labels from OCR phrases (centre of the text box). */
-export function roomLabels(texts: readonly OcrText[]): RoomLabel[] {
-  const out: RoomLabel[] = [];
-  for (const t of groupWords(texts)) {
-    if (t.confidence < 40) continue;
-    const r = roomFromText(t.text);
-    if (r) out.push({ ...r, x: (t.x0 + t.x1) / 2, y: (t.y0 + t.y1) / 2 });
-  }
-  return out;
 }
 
 export interface DimensionLabel {

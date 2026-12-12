@@ -10,3 +10,6 @@ export * from "./wallMask";
 export * from "./ml";
 export * from "./pipeline";
 export * from "./ocr/parse";
+export * from "./ocr/labels";
+export * from "./outlineWalls";
+export * from "./vlm";

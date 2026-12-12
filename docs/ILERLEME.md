@@ -90,6 +90,13 @@
 - Süre (RTX 4060 Laptop, ANGLE/D3D11): shader derlemesi ilk seferde ~110–120 sn (tarayıcı önbelleğe alıyor; aynı profilde sonraki fotoğraflarda ~0 sn), sonra ~15 örnek/sn: 500 örnek maket 960×640'ta ~30 sn, salon ~70 sn.
 - Testler: 224 birim (+1 koşullu), 32 E2E (5 yeni: yenileme, editör yenileme, Projelerim, dışa aktarma + dosyadan açma, fotoğraf). Görsel QA: 5 baseline kamerasında 3D sahne birebir aynı (üst bar altında %0.00 fark); fark yalnızca yeni üst bar düğmeleri (%0.19). Ana bundle 477 KB gzip; Projelerim, fotoğraf modu (path tracer) ve GLTFExporter ayrı ve lazy.
 
+## Gerçek plan çalışması (2026-12-13, sürüyor)
+- Hedef: kullanıcının renkli CAD ekran görüntüsü (`tests/fixtures/real/daire-3-1-cad.png`, 554×711, 3+1 daire) tüm duvarları, odaları, adları, alanları, kaplamaları ve kapı/pencere ölçüleriyle doğru okunsun. Doğru cevap `daire-3-1-cad.expected.json`; ölçüm `node tools/fixtures/score_real.mjs` (`pnpm dev` ve Ollama açıkken), rapor `tests/fixtures/real/RAPOR.md`. Görsel, iş bitince kullanıcının isteğiyle repodan silinecek.
+- Eklenenler: renkli kontur duvar maskesi ve küçük görüntüyü büyütme; yerel görsel dil modeli kanalı (Ollama `qwen3-vl:4b-instruct`, API üzerinden); oda yazı blokları (ad + alan + kaplama), kapı/pencere ölçü etiketleri; alan yazılarından ölçek (net alan); adsız odalar için ikinci tur; açık köşe/uç kapatma, paralel ince çizgi temizliği; etiketten boşluk ekleme; etiket uygunluk kuralları.
+- Sonuç (uygulama yolu, model açık): 14 odanın 11'i ad + net alan ±%10 + kaplama ile doğru; ölçek alan yazılarından (10 oda uyuşuyor, gerçeğe göre ~%1). Kapı 14/10, pencere 4/6. Başlangıçta 0/14.
+- Kalanlar: Antre girişindeki kapı duvarı çizimde yalnızca kapı kasası ince çizgileriyle var, maskede yok; antre koridora taşıyor (15.4 m², doğrusu 10.54). Banyonun üstündeki dolu şaft 0.4 m'lik duvar sayılıyor (3.5 m², doğrusu 4.14). "Lv." yazısı bu modelle okunamıyor. Fazla kapılar (14/10) ve eksik pencereler (4/6) incelenmeli. İçe aktarma model açıkken ~3.5–7 dk sürüyor.
+- Sentetik set gerilemedi: temiz duvarlar 40/40, eğik fotoğraf planında odalar 4/6 → 6/6, el çizimi 3/7 → 7/7 duvar (kontur yolu yalnızca ince çizgili CAD çizimlerine açılıyor).
+
 ## Açık sorunlar
 - Blender MCP için Blender içinde `blender-mcp` eklentisinin (addon.py) kurulup "Connect" edilmesi gerekiyor (kullanıcı adımı).
 - Ana bundle 469 KB gzip; lazy: Rapier 851 KB (Gez), web-ifc 424 KB, pdf.js 134 KB, post-process 185 KB, editör 113 KB.
@@ -99,7 +106,8 @@
 - Kapı/pencere modelleri (§7.5) ve maket modunda kameraya bakan duvarların kesilmesi henüz yok.
 - COOP/COEP header'ları eklendi ama ORT bir worker içinde çalışınca WASM thread'leri takılıyor (onnxruntime-web 1.31, `proxy: true` ile de); analiz worker'ında tek thread (~15 sn/çıkarım, ana thread'de 4 thread ~4 sn). WebGPU bu modelde çalışmıyor (`ceil_mode` MaxPool desteklenmiyor). Production barındırmada da COOP/COEP gerekli.
 - Resim import: ML modeli sentetik sette isabeti artırmıyor (CV zaten tam); katkısı güven puanında. Gerçek ilan/foto planlarıyla ölçülmeli (kullanıcı planları eklenebilir). Fotoğraf fixture'ında hol saplama duvarı ve küçük odaların adları kaçıyor; küçük yazılı oda adları (Banyo, WC, Hol) OCR'da sık kaçıyor.
-- Resim import kapsam dışı kalanlar: opsiyonel Ollama kanalı, kâğıt köşesi bulunamazsa elle 4 köşe işaretleme, alan yazılarıyla oda alanı doğrulama, Model lisansı ticari olmayan kullanım (KARARLAR).
+- Resim import kapsam dışı kalanlar: kâğıt köşesi bulunamazsa elle 4 köşe işaretleme. Model lisansı ticari olmayan kullanım (KARARLAR).
+- Yerel görsel dil modeli (Ollama `qwen3-vl:4b-instruct`) yalnızca `pnpm dev` (API) çalışırken ve Ollama kuruluyken kullanılıyor; parça başına ~20 sn, küçük ekran görüntüsünde ~4–6 dk. Model yoksa Tesseract'a dönülüyor (küçük CAD yazılarını okuyamıyor).
 - Context7 eklenti sürümü (`plugin:context7`) kimlik doğrulama istiyor; proje kapsamındaki `context7` MCP'si ve `ctx7` CLI çalışıyor.
 - Editör: tek kat düzenleniyor (çok katlı planlarda ilk kat). Altlık görüntüsü data URL olarak planın içinde (artık IndexedDB'de, localStorage kotası sorunu kalktı); `.ev3d.json` dosyasını büyütüyor.
 - Editör: duvar silinince kapanmayan odanın adı kaybolur (oda yeniden kapanınca "Oda N" olur). Dokunmatik çizim ve mobil düzen sınırlı.

@@ -2,12 +2,21 @@ import type { Plan } from "@ev3d/plan-core";
 import { prepareImage, vectorizeWalls, type Progress } from "./classic";
 import type { PxSegment } from "./graph";
 import { maskSupport } from "./ml";
-import { dimensionLabels, roomLabels, scaleFromDimensions, type OcrText } from "./ocr/parse";
+import { dimensionLabels, scaleFromDimensions, type OcrText } from "./ocr/parse";
+import { openingTags, roomBlocks, scaleFromAreas } from "./ocr/labels";
 import type { PxOpening } from "./openings";
 import { distanceTransform, type Raster, type RGBAImage } from "./raster";
 import { axisOf, rotatePoint, segLength } from "./regularize";
-import { buildPlan, scaleFromDoors, type PxWall } from "./toPlan";
+import { buildPlan, labelForRoom, scaleFromDoors, type PxLabel, type PxWall } from "./toPlan";
+import { insetRoomPolygon, polygonArea, type Plan as PlanT } from "@ev3d/plan-core";
 import { classicWallMask, removeSmallComponents } from "./wallMask";
+import {
+  isOutlinePlot,
+  outlineWallMask,
+  upscaleFactor,
+  upscaleRGBA,
+  withoutColour,
+} from "./outlineWalls";
 
 export type ChannelStatus = "ok" | "off" | "unavailable" | "failed";
 
@@ -24,6 +33,10 @@ export interface Geometry {
   wallThickness: number;
   ml: ChannelStatus;
   mlMessage?: string;
+  /** How the walls were drawn: thick dark strokes or coloured outlines (CAD plot). */
+  style: "ink" | "outline";
+  /** Factor the input was enlarged by before the analysis (coordinates are in `image`). */
+  upscale: number;
 }
 
 /** Confidence levels (doc §7: < 0.6 is highlighted in the editor). */
@@ -39,11 +52,20 @@ export async function analyzeGeometry(
   opts: { segmentWalls?: WallSegmenter; onProgress?: Progress } = {},
 ): Promise<Geometry> {
   const onProgress = opts.onProgress;
-  const prep = prepareImage(input, onProgress);
+  // Small screenshots of colour CAD plots are enlarged first: their walls are two thin lines a
+  // few pixels apart and their text is tiny. Coordinates then refer to the enlarged image.
+  const up = isOutlinePlot(input) ? upscaleFactor(input.width, input.height) : 1;
+  const prep = prepareImage(up > 1 ? upscaleRGBA(input, up) : input, onProgress);
   onProgress?.("Duvarlar ayıklanıyor", 0.1);
-  const wm = classicWallMask(prep.ink);
+  // Walls drawn as coloured outlines (CAD plots) need their own mask; otherwise walls are the
+  // thick dark strokes.
+  const outline = prep.factor === 1 ? outlineWallMask(prep.image) : null;
+  const wm = outline ?? classicWallMask(prep.ink);
   onProgress?.("Duvarlar vektörleştiriliyor", 0.2);
-  const v = vectorizeWalls(wm.mask, prep.thin, wm.maxHalfWidth);
+  // On colour plots the door arcs and window glass are black/grey; coloured strokes are
+  // hatching (wet areas, balconies) and must not count as opening evidence.
+  const thin = outline ? withoutColour(prep.thin, prep.image) : prep.thin;
+  const v = vectorizeWalls(wm.mask, thin, wm.maxHalfWidth);
   const T = v.wallThickness;
 
   let ml: ChannelStatus = opts.segmentWalls ? "ok" : "off";
@@ -81,7 +103,7 @@ export async function analyzeGeometry(
     half.sort((a, b) => a - b);
     const maxHalf = half.length ? half[Math.floor(half.length * 0.95)]! : 0;
     if (maxHalf >= 1.5) {
-      const mv = vectorizeWalls(cleaned, prep.thin, maxHalf);
+      const mv = vectorizeWalls(cleaned, thin, maxHalf);
       for (const s of mv.segments) {
         if (segLength(s) < 2 * T) continue;
         const a = rotatePoint(s.a, -mv.deskew);
@@ -114,18 +136,27 @@ export async function analyzeGeometry(
     wallThickness: T * f,
     ml,
     mlMessage,
+    style: outline ? "outline" : "ink",
+    upscale: up,
   };
 }
 
-export type ScaleSource = "dimensions" | "doors" | "thickness";
+export type ScaleSource = "areas" | "dimensions" | "doors" | "thickness";
 
 export interface AnalysisReport {
   ml: ChannelStatus;
   ocr: ChannelStatus;
+  /** Local vision model text reading (optional, Ollama). */
+  vlm?: ChannelStatus;
   scale: { source: ScaleSource; pixelsPerMeter: number; matches?: number };
   walls: number;
   lowConfidenceWalls: number;
   namedRooms: number;
+  /** Room labels that carried an area, and opening size tags read. */
+  areaLabels: number;
+  /** Scales the written room areas agree on (net and centre-line hypotheses). */
+  areaScales?: AreaScaleCandidate[];
+  openingTags: number;
 }
 
 /** Geometry + OCR texts (image pixels) → PlanJSON, warnings and a channel report. */
@@ -134,6 +165,7 @@ export function finishPlan(
   opts: {
     texts?: OcrText[] | null;
     ocr?: ChannelStatus;
+    vlm?: ChannelStatus;
     fileName: string;
     backgroundImage?: string;
     name?: string;
@@ -155,24 +187,54 @@ export function finishPlan(
     xs.length && ys.length
       ? scaleFromDimensions(dimensionLabels(texts), xs, ys, { hint: doors })
       : null;
-  const scale: AnalysisReport["scale"] = dims
+  let scale: AnalysisReport["scale"] = dims
     ? { source: "dimensions", pixelsPerMeter: dims.pixelsPerMeter, matches: dims.matches }
     : doors
       ? { source: "doors", pixelsPerMeter: doors }
       : { source: "thickness", pixelsPerMeter: geo.wallThickness / 0.25 };
 
-  const labels = roomLabels(texts);
-  const { plan, warnings } = buildPlan({
-    walls: geo.walls,
-    openings: geo.openings,
-    pixelsPerMeter: scale.pixelsPerMeter,
-    wallThickness: geo.wallThickness,
-    labels,
-    fileName: opts.fileName,
-    backgroundImage: opts.backgroundImage,
-    deskew: geo.deskew,
-    name: opts.name,
-  });
+  const labels = roomBlocks(texts);
+  const tags = openingTags(texts);
+  const build = (ppm: number) =>
+    buildPlan({
+      walls: geo.walls,
+      openings: geo.openings,
+      pixelsPerMeter: ppm,
+      wallThickness: geo.wallThickness,
+      labels,
+      tags,
+      fileName: opts.fileName,
+      backgroundImage: opts.backgroundImage,
+      deskew: geo.deskew,
+      name: opts.name,
+    });
+  let { plan, warnings } = build(scale.pixelsPerMeter);
+
+  // Areas written in the rooms give the scale when no dimension chain does (a chain is more
+  // precise). Plans write either the net area (inside the walls, the architectural convention)
+  // or the area up to the wall centre lines: the hypothesis whose labels agree best wins.
+  let areaCandidates: AreaScaleCandidate[] = [];
+  if (scale.source !== "dimensions") {
+    const measured = measuredLabelAreas(plan, labels, scale.pixelsPerMeter);
+    const px2 = scale.pixelsPerMeter ** 2;
+    const net = scaleFromAreas(measured.map((r) => ({ area: r.area, areaPx: r.measured * px2 })));
+    const centre = scaleFromAreas(measured.map((r) => ({ area: r.area, areaPx: r.gross * px2 })));
+    areaCandidates = [
+      ...(net ? [{ basis: "net" as const, ...net }] : []),
+      ...(centre ? [{ basis: "centre" as const, ...centre }] : []),
+    ];
+    const areaScale = bestAreaScale(net, centre);
+    // Two rooms cannot tell net from centre-line areas apart: three must agree.
+    if (areaScale && areaScale.matches >= 3) {
+      const changed = Math.abs(areaScale.pixelsPerMeter / scale.pixelsPerMeter - 1) > 0.002;
+      scale = {
+        source: "areas",
+        pixelsPerMeter: areaScale.pixelsPerMeter,
+        matches: areaScale.matches,
+      };
+      if (changed) ({ plan, warnings } = build(scale.pixelsPerMeter));
+    }
+  }
 
   const notes: string[] = [];
   if (geo.ml === "unavailable" || geo.ml === "failed")
@@ -192,10 +254,14 @@ export function finishPlan(
     report: {
       ml: geo.ml,
       ocr,
+      ...(opts.vlm ? { vlm: opts.vlm } : {}),
       scale,
       walls: geo.walls.length,
       lowConfidenceWalls: low,
       namedRooms: labels.length,
+      areaLabels: labels.filter((l) => l.area !== undefined).length,
+      areaScales: areaCandidates,
+      openingTags: tags.length,
     },
   };
 }
@@ -222,4 +288,45 @@ export async function analyzeImage(
     }
   }
   return { geometry: geo, ...finishPlan(geo, { texts, ocr, fileName: opts.fileName }) };
+}
+
+/**
+ * For every room whose label carries an area: the measured net area (m², inside the wall faces,
+ * at the plan's current scale), the area up to the wall centre lines and the written area.
+ */
+export function measuredLabelAreas(plan: PlanT, labels: readonly PxLabel[], ppm: number) {
+  const floor = plan.floors[0]!;
+  const out: { name: string; area: number; measured: number; gross: number }[] = [];
+  for (const r of floor.rooms) {
+    const l = labelForRoom(r.polygon, labels, ppm);
+    if (!l || l.area === undefined) continue;
+    const inner = insetRoomPolygon(r.polygon, floor.walls);
+    out.push({
+      name: l.name,
+      area: l.area,
+      measured: Math.abs(polygonArea(inner)),
+      gross: Math.abs(polygonArea(r.polygon)),
+    });
+  }
+  return out;
+}
+
+/**
+ * Net areas (inside the walls) are the architectural convention: they win unless clearly
+ * fewer rooms agree with them than with centre-line areas.
+ */
+function bestAreaScale(
+  net: ReturnType<typeof scaleFromAreas>,
+  centre: ReturnType<typeof scaleFromAreas>,
+): ReturnType<typeof scaleFromAreas> {
+  if (!net) return centre;
+  if (!centre) return net;
+  return net.matches >= 3 && net.matches >= 0.75 * centre.matches ? net : centre;
+}
+
+export interface AreaScaleCandidate {
+  basis: "net" | "centre";
+  pixelsPerMeter: number;
+  matches: number;
+  spread: number;
 }

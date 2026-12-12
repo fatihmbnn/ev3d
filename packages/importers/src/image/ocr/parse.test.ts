@@ -1,10 +1,10 @@
+import { roomBlocks } from "./labels";
 import { describe, expect, it } from "vitest";
 import {
   dimensionLabels,
   groupWords,
   parseDimension,
   roomFromText,
-  roomLabels,
   scaleFromDimensions,
   type OcrText,
 } from "./parse";
@@ -36,7 +36,7 @@ describe("OCR parsing", () => {
     expect(roomFromText("SALON")).toEqual({ name: "Salon", type: "living" });
     expect(roomFromText("Y.ODASI 2")).toEqual({ name: "Yatak Odası 2", type: "bedroom" });
     expect(roomFromText("yatak odası")).toEqual({ name: "Yatak Odası", type: "bedroom" });
-    expect(roomFromText("ANTRE")).toEqual({ name: "Hol", type: "hall" });
+    expect(roomFromText("ANTRE")).toEqual({ name: "Antre", type: "hall" });
     expect(roomFromText("Wc")).toEqual({ name: "WC", type: "wc" });
     expect(roomFromText("Banyo")).toEqual({ name: "Banyo", type: "bathroom" });
     expect(roomFromText("16,0 m²")).toBeNull();
@@ -50,7 +50,7 @@ describe("OCR parsing", () => {
       word("Salon", 100, 300),
     ]);
     expect(g.map((p) => p.text)).toEqual(["Yatak Odası 1", "Salon"]);
-    expect(roomLabels(g)).toEqual([
+    expect(roomBlocks(g)).toEqual([
       { name: "Yatak Odası 1", type: "bedroom", x: 162, y: 61 },
       { name: "Salon", type: "living", x: 120, y: 310 },
     ]);

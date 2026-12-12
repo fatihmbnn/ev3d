@@ -88,10 +88,15 @@ function weldEndpoints(walls: Wall[], dist: number): Wall[] {
   return out;
 }
 
-/** Moves end points that stop just short of (or past) another wall's body onto it. */
+/**
+ * Moves end points that stop just short of (or past) another wall's body onto it. A wall end
+ * and a crossing wall whose bodies overlap (end within either half thickness) is a junction too.
+ */
 function snapEndpointsToBodies(walls: Wall[], dist: number): Wall[] {
   return walls.map((w, i) => {
     const next = { ...w };
+    const dw = { x: w.b.x - w.a.x, y: w.b.y - w.a.y };
+    const lw = Math.hypot(dw.x, dw.y) || 1;
     for (const end of ["a", "b"] as const) {
       const p = next[end];
       for (let j = 0; j < walls.length; j++) {
@@ -99,8 +104,11 @@ function snapEndpointsToBodies(walls: Wall[], dist: number): Wall[] {
         const o = walls[j]!;
         const len = distance(o.a, o.b);
         const { dist: d, t } = pointSegmentDistance(p, o.a, o.b);
+        const cos = Math.abs(dw.x * (o.b.x - o.a.x) + dw.y * (o.b.y - o.a.y)) / (lw * (len || 1));
+        // Bodies overlap: the end lies within either wall's half thickness of the other.
+        const reach = cos < 0.5 ? Math.max(dist, o.thickness / 2, w.thickness / 2) : dist;
         const interior = t * len > dist && (1 - t) * len > dist;
-        if (d > 1e-9 && d <= dist && interior) {
+        if (d > 1e-9 && d <= reach && interior) {
           next[end] = lerp(o.a, o.b, t);
           break;
         }

@@ -18,6 +18,10 @@ async function upload(page: Page, file: string) {
       return route.abort();
     },
   );
+  // The CV/OCR path is under test: a local vision model (Ollama) on this machine is ignored.
+  await page.route("**/api/vlm/status", (route) =>
+    route.fulfill({ json: { available: false, models: [] } }),
+  );
   await page.goto("/");
   await page.getByTestId("upload-input").setInputFiles(fixture(file));
   await expect(page.getByTestId("import-result")).toBeVisible({ timeout: 120_000 });

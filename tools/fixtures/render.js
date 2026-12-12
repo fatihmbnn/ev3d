@@ -233,7 +233,8 @@
       for (const room of plan.rooms) {
         const c0 = labelPoint(room.polygon);
         const q = P(c0);
-        const area = Math.abs(polyArea(room.polygon));
+        // Architectural plans write the net floor area (inside the wall faces).
+        const area = Math.abs(polyArea(netPolygon(room.polygon, plan.walls)));
         const name =
           spec.style === "scan" || spec.style === "hand"
             ? room.name.toLocaleUpperCase("tr-TR")
@@ -358,6 +359,44 @@
         circle(x1 - 0.2, y0, 0.2);
       }
     }
+  }
+
+  // Room polygon (wall centre lines) shrunk by half the thickness of the wall under each edge.
+  function netPolygon(poly, walls) {
+    const n = poly.length;
+    const sign = polyArea(poly) > 0 ? 1 : -1;
+    const lines = [];
+    for (let i = 0; i < n; i++) {
+      const a = poly[i];
+      const b = poly[(i + 1) % n];
+      const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      const w = walls.find((w) => {
+        const dx = w.b.x - w.a.x,
+          dy = w.b.y - w.a.y,
+          L2 = dx * dx + dy * dy || 1;
+        const t = ((m.x - w.a.x) * dx + (m.y - w.a.y) * dy) / L2;
+        return t >= 0 && t <= 1 && Math.hypot(w.a.x + t * dx - m.x, w.a.y + t * dy - m.y) < 1e-3;
+      });
+      const h = w ? w.thickness / 2 : 0;
+      const L = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      // Inward normal of a counter-clockwise (positive area) polygon in y-down coordinates.
+      const nx = (-(b.y - a.y) / L) * sign;
+      const ny = ((b.x - a.x) / L) * sign;
+      lines.push({ a: { x: a.x + nx * h, y: a.y + ny * h }, d: { x: b.x - a.x, y: b.y - a.y } });
+    }
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const l0 = lines[(i + n - 1) % n];
+      const l1 = lines[i];
+      const den = l0.d.x * l1.d.y - l0.d.y * l1.d.x;
+      if (Math.abs(den) < 1e-9) {
+        out.push(l1.a);
+        continue;
+      }
+      const t = ((l1.a.x - l0.a.x) * l1.d.y - (l1.a.y - l0.a.y) * l1.d.x) / den;
+      out.push({ x: l0.a.x + l0.d.x * t, y: l0.a.y + l0.d.y * t });
+    }
+    return out;
   }
 
   function polyArea(poly) {

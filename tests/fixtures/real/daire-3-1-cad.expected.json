@@ -1,0 +1,118 @@
+{
+  "file": "daire-3-1-cad.png",
+  "note": "CAD screenshot of a 3+1 flat (554×711 px). Areas, names and finishes as written on the plan; the scale follows from the areas (≈38.7 px/m at 1×).",
+  "pixelsPerMeter": 38.7,
+  "tolerance": {
+    "area": 0.1,
+    "scale": 0.05
+  },
+  "rooms": [
+    {
+      "label": "BALKON",
+      "name": "Balkon",
+      "type": "balcony",
+      "area": 20.04,
+      "floorMaterial": "tile_white"
+    },
+    {
+      "label": "SALON",
+      "name": "Salon",
+      "type": "living",
+      "area": 29.09,
+      "floorMaterial": "parquet_oak",
+      "wallMaterial": "paint_white"
+    },
+    {
+      "label": "O.ODASI",
+      "name": "Oturma Odası",
+      "type": "living",
+      "area": 18.0,
+      "floorMaterial": "parquet_oak",
+      "wallMaterial": "paint_white"
+    },
+    {
+      "label": "EBVY. YATAK OD.",
+      "name": "Ebeveyn Yatak Odası",
+      "type": "bedroom",
+      "area": 22.12,
+      "floorMaterial": "parquet_oak",
+      "wallMaterial": "paint_white"
+    },
+    {
+      "label": "ANTRE",
+      "name": "Antre",
+      "type": "hall",
+      "area": 10.54,
+      "floorMaterial": "tile_white",
+      "wallMaterial": "tile_white"
+    },
+    {
+      "label": "BANYO",
+      "name": "Banyo",
+      "type": "bathroom",
+      "area": 4.14,
+      "floorMaterial": "tile_white"
+    },
+    {
+      "label": "G.HOLÜ",
+      "name": "Gece Holü",
+      "type": "hall",
+      "area": 4.83,
+      "floorMaterial": "tile_white"
+    },
+    {
+      "label": "MUTFAK",
+      "name": "Mutfak",
+      "type": "kitchen",
+      "floorMaterial": "tile_white",
+      "wallMaterial": "tile_white",
+      "area": 16.3
+    },
+    {
+      "label": "YATAK OD.",
+      "name": "Yatak Odası",
+      "type": "bedroom",
+      "area": 9.67,
+      "floorMaterial": "parquet_oak",
+      "wallMaterial": "paint_white"
+    },
+    {
+      "label": "YATAK OD.",
+      "name": "Yatak Odası",
+      "type": "bedroom",
+      "area": 11.0,
+      "floorMaterial": "parquet_oak",
+      "wallMaterial": "paint_white"
+    },
+    {
+      "label": "BALKON",
+      "name": "Balkon",
+      "type": "balcony",
+      "area": 7.0,
+      "floorMaterial": "tile_white"
+    },
+    {
+      "label": "W.c.",
+      "name": "WC",
+      "type": "wc",
+      "floorMaterial": "tile_white"
+    },
+    {
+      "label": "Lv.",
+      "name": "Lavabo",
+      "type": "wc",
+      "floorMaterial": "tile_white"
+    },
+    {
+      "label": "Ebvy Banyo",
+      "name": "Ebeveyn Banyosu",
+      "type": "bathroom",
+      "floorMaterial": "tile_white"
+    }
+  ],
+  "openings": {
+    "doors": 10,
+    "windows": 6,
+    "tags": ["90/210", "160/150"]
+  }
+}

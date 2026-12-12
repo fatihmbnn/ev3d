@@ -1,6 +1,6 @@
 // Full image-import accuracy report (classic CV + ONNX wall model + Tesseract OCR), run in a
 // real browser against the dev server, exactly as a user upload. Needs `pnpm dev` running.
-// Usage: node tools/fixtures/score_browser.mjs [--no-model] [--out tests/fixtures/plans/RAPOR.md]
+// Usage: node tools/fixtures/score_browser.mjs [--no-model] [--vlm] [--out tests/fixtures/plans/RAPOR.md]
 import { chromium } from "@playwright/test";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -11,6 +11,8 @@ const dir = join(root, "tests", "fixtures", "plans");
 const base = process.env.EV3D_URL ?? "http://localhost:5173";
 const args = process.argv.slice(2);
 const useModel = !args.includes("--no-model");
+// The local VLM (Ollama) is opt-in here: synthetic plans are read by Tesseract alone.
+const useVlm = args.includes("--vlm");
 const outIdx = args.indexOf("--out");
 const out = outIdx >= 0 ? args[outIdx + 1] : join(dir, "RAPOR.md");
 const fs = (p) => `/@fs/${p.replace(/\\/g, "/")}`;
@@ -23,12 +25,12 @@ const rows = [];
 for (const f of files) {
   const expected = JSON.parse(await readFile(join(dir, f), "utf8"));
   const r = await page.evaluate(
-    async ({ expected, url, score, useModel }) => {
+    async ({ expected, url, score, useModel, useVlm }) => {
       const { importImageFile } = await import("/src/features/import/importImage.ts");
       const { scorePlan } = await import(score);
       const blob = await (await fetch(url)).blob();
       const file = new File([blob], expected.file, { type: blob.type });
-      const res = await importImageFile(file, () => {}, { useModel });
+      const res = await importImageFile(file, () => {}, { useModel, useVlm });
       return {
         s: scorePlan(expected.plan, res.plan.floors[0]),
         report: res.report,
@@ -41,6 +43,7 @@ for (const f of files) {
       url: fs(join(dir, expected.file)),
       score: fs(join(root, "packages", "importers", "src", "score.ts")),
       useModel,
+      useVlm,
     },
   );
   rows.push({

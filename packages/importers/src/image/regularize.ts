@@ -212,3 +212,130 @@ export function extendToMask(
     return { ...s, a, b };
   });
 }
+
+const distToSeg = (p: { x: number; y: number }, s: PxSegment) => {
+  const dx = s.b.x - s.a.x;
+  const dy = s.b.y - s.a.y;
+  const L2 = dx * dx + dy * dy || 1;
+  const t = Math.max(0, Math.min(1, ((p.x - s.a.x) * dx + (p.y - s.a.y) * dy) / L2));
+  return Math.hypot(p.x - (s.a.x + t * dx), p.y - (s.a.y + t * dy));
+};
+
+/**
+ * Closes corners that `snapEnds` leaves open: a free wall end (touching nothing) whose nearest
+ * perpendicular wall *end* is within `maxDist` becomes an L corner — both walls are extended to
+ * meet (a stepped façade, a column between two offset walls). A free end that a crossing wall
+ * faces within `maxAhead` runs on to it first (a balcony railing drawn as a single line).
+ */
+export function bridgeFreeEnds(
+  segs: PxSegment[],
+  touchTol: number,
+  maxDist: number,
+  /** How far a free end may run straight on to a crossing wall (railings, cut lines). */
+  maxAhead = maxDist,
+): PxSegment[] {
+  const out = segs.map((s) => ({ ...s, a: { ...s.a }, b: { ...s.b } }));
+  for (const s of out) {
+    const ax = axisOf(s, 1);
+    if (!ax) continue;
+    for (const end of ["a", "b"] as const) {
+      const p = s[end];
+      // Touching = a junction: a crossing wall, or a parallel one continuing on the same line.
+      const joins = (o: PxSegment) => {
+        if (o === s || distToSeg(p, o) > touchTol) return false;
+        if (axisOf(o, 1) !== ax) return true;
+        return (ax === "h" ? Math.abs(o.a.y - p.y) : Math.abs(o.a.x - p.x)) <= 1;
+      };
+      if (out.some(joins)) continue;
+      const other0 = s[end === "a" ? "b" : "a"];
+      // 1) Straight ahead: a perpendicular wall whose body crosses this wall's line within
+      //    `maxDist` beyond the end (the wall was cut short at a column or a hatch).
+      const dir = ax === "h" ? Math.sign(p.x - other0.x) : Math.sign(p.y - other0.y);
+      let ahead: { v: number; d: number } | null = null;
+      for (const o of out) {
+        if (o === s || axisOf(o, 1) === ax || !axisOf(o, 1)) continue;
+        const oc = ax === "h" ? o.a.x : o.a.y;
+        const lo = ax === "h" ? Math.min(o.a.y, o.b.y) : Math.min(o.a.x, o.b.x);
+        const hi = ax === "h" ? Math.max(o.a.y, o.b.y) : Math.max(o.a.x, o.b.x);
+        const pc = ax === "h" ? p.y : p.x;
+        if (pc < lo - touchTol || pc > hi + touchTol) continue;
+        const d = (oc - (ax === "h" ? p.x : p.y)) * dir;
+        if (d > 0 && d <= maxAhead && (!ahead || d < ahead.d)) ahead = { v: oc, d };
+      }
+      if (ahead) {
+        if (ax === "h") p.x = ahead.v;
+        else p.y = ahead.v;
+        continue;
+      }
+      // 2) A parallel wall drawn with a small offset (a thickness step in one wall line): move
+      //    this wall onto the other's line when they meet end to end.
+      let par: { o: PxSegment; d: number } | null = null;
+      for (const o of out) {
+        if (o === s || axisOf(o, 1) !== ax) continue;
+        const off = ax === "h" ? Math.abs(o.a.y - p.y) : Math.abs(o.a.x - p.x);
+        if (off < 0.5 || off > touchTol * 1.5) continue;
+        const d = Math.min(
+          distToSeg(p, { ...o, a: o.a, b: o.b }),
+          Math.hypot(o.a.x - p.x, o.a.y - p.y),
+          Math.hypot(o.b.x - p.x, o.b.y - p.y),
+        );
+        if (d <= touchTol * 2 && (!par || d < par.d)) par = { o, d };
+      }
+      if (par && segLength(s) <= segLength(par.o)) {
+        const c = ax === "h" ? par.o.a.y : par.o.a.x;
+        if (ax === "h") s.a.y = s.b.y = c;
+        else s.a.x = s.b.x = c;
+        continue;
+      }
+      let best: { o: PxSegment; oe: "a" | "b"; d: number } | null = null;
+      for (const o of out) {
+        if (o === s) continue;
+        const oax = axisOf(o, 1);
+        // Stubs (column skeletons) are no corner partner.
+        if (!oax || oax === ax || segLength(o) < touchTol * 1.5) continue;
+        for (const oe of ["a", "b"] as const) {
+          const d = Math.hypot(o[oe].x - p.x, o[oe].y - p.y);
+          if (d <= maxDist && (!best || d < best.d)) best = { o, oe, d };
+        }
+      }
+      if (!best) continue;
+      const q = best.o[best.oe];
+      // Corner at (vertical's x, horizontal's y).
+      const corner = ax === "h" ? { x: q.x, y: p.y } : { x: p.x, y: q.y };
+      // Only extend outwards or by a little: never fold a wall back over itself.
+      const other = s[end === "a" ? "b" : "a"];
+      const oOther = best.o[best.oe === "a" ? "b" : "a"];
+      const sLen = Math.hypot(corner.x - other.x, corner.y - other.y);
+      const oLen = Math.hypot(corner.x - oOther.x, corner.y - oOther.y);
+      if (sLen < segLength(s) - touchTol || oLen < segLength(best.o) - touchTol) continue;
+      s[end] = { ...corner };
+      best.o[best.oe] = { ...corner };
+    }
+  }
+  return out;
+}
+
+/**
+ * Hairline walls running alongside a real wall (a face line, a hatch border or a window sill
+ * drawn next to it) are dropped: between the two they would enclose a sliver room.
+ */
+export function dropShadowLines(segs: readonly PxSegment[], T: number): PxSegment[] {
+  return segs.filter((s) => {
+    if (s.thickness >= T * 0.5) return true;
+    const ax = axisOf(s, 1);
+    if (!ax) return true;
+    const lo = ax === "h" ? Math.min(s.a.x, s.b.x) : Math.min(s.a.y, s.b.y);
+    const hi = ax === "h" ? Math.max(s.a.x, s.b.x) : Math.max(s.a.y, s.b.y);
+    const c = ax === "h" ? (s.a.y + s.b.y) / 2 : (s.a.x + s.b.x) / 2;
+    let covered = 0;
+    for (const o of segs) {
+      if (o === s || o.thickness < T * 0.5 || axisOf(o, 1) !== ax) continue;
+      const oc = ax === "h" ? (o.a.y + o.b.y) / 2 : (o.a.x + o.b.x) / 2;
+      if (Math.abs(oc - c) > o.thickness / 2 + T * 0.9) continue;
+      const olo = ax === "h" ? Math.min(o.a.x, o.b.x) : Math.min(o.a.y, o.b.y);
+      const ohi = ax === "h" ? Math.max(o.a.x, o.b.x) : Math.max(o.a.y, o.b.y);
+      covered += Math.max(0, Math.min(hi, ohi) - Math.max(lo, olo));
+    }
+    return covered < (hi - lo) * 0.7;
+  });
+}

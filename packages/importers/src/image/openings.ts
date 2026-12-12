@@ -224,7 +224,7 @@ export function findOpenings(lines: Line[], inkRaw: Raster, opts: OpeningOptions
           const d = end === "e" ? o.c - p : p - o.c;
           if (
             d >= minGap &&
-            d <= maxGap * 0.6 &&
+            d <= maxGap * 0.85 &&
             (target === null || Math.abs(o.c - p) < Math.abs(target - p))
           ) {
             target = o.c;
@@ -241,10 +241,10 @@ export function findOpenings(lines: Line[], inkRaw: Raster, opts: OpeningOptions
           g1 - (end === "e" ? T / 2 : 0),
           r.t,
         );
-        // Stronger evidence needed here: nothing else says this wall continues.
-        if (cls.type === "passage" || cls.score < 0.75) continue;
         const s0 = end === "s" ? g0 + T / 2 : g0;
         const s1 = end === "e" ? g1 - T / 2 : g1;
+        // Stronger evidence needed here: nothing else says this wall continues.
+        if (cls.type === "passage" || cls.score < 0.75) continue;
         out.push({ axis: line.axis, c: line.c, s: s0, e: s1, ...cls });
         r[end] = target;
       }

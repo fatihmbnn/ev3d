@@ -8,7 +8,10 @@ const fx = loadFixtures().find((f) => f.name.startsWith("09"))!;
 /** Ground-truth wall mask in the work frame (what a perfect model would return). */
 function truthMask(gray: Raster): Raster {
   const m = createRaster(gray.width, gray.height);
-  const { pixelsPerMeter: ppm, origin } = fx.expected;
+  // Small images are enlarged before the analysis: the work frame is k × the fixture's.
+  const k = gray.width / fx.image.width;
+  const ppm = fx.expected.pixelsPerMeter * k;
+  const origin = { x: fx.expected.origin.x * k, y: fx.expected.origin.y * k };
   for (const w of fx.expected.walls) {
     const half = (w.thickness * ppm) / 2 + 1;
     const x0 = origin.x + Math.min(w.a.x, w.b.x) * ppm - half;
@@ -56,21 +59,28 @@ describe("image pipeline channels", () => {
   });
 
   it("takes the scale from OCR dimension labels when they match the walls", async () => {
-    const { pixelsPerMeter: ppm, origin } = fx.expected;
-    // A dimension chain under the plan: 3,60 + 3,40 between the wall lines x = 0, 3.6, 7.
-    const label = (text: string, cx: number) => ({
-      text,
-      x0: origin.x + cx * ppm - 18,
-      x1: origin.x + cx * ppm + 18,
-      y0: origin.y + 6.6 * ppm,
-      y1: origin.y + 6.6 * ppm + 16,
-      confidence: 90,
-    });
+    let k = 1;
+    // A dimension chain under the plan: 3,60 + 3,40 between the wall lines x = 0, 3.6, 7
+    // (OCR runs on the analysed, possibly enlarged image: k × the fixture's pixels).
+    const label = (text: string, cx: number) => {
+      const { pixelsPerMeter: ppm, origin } = fx.expected;
+      return {
+        text,
+        x0: k * (origin.x + cx * ppm) - 18,
+        x1: k * (origin.x + cx * ppm) + 18,
+        y0: k * (origin.y + 6.6 * ppm),
+        y1: k * (origin.y + 6.6 * ppm) + 16,
+        confidence: 90,
+      };
+    };
     const r = await analyzeImage(fx.image, {
       fileName: fx.file,
-      recognize: async () => [label("3,60", 1.8), label("3,40", 5.3), label("Salon", 99)],
+      recognize: async (img) => {
+        k = img.width / fx.image.width;
+        return [label("3,60", 1.8), label("3,40", 5.3), label("Salon", 99)];
+      },
     });
     expect(r.report.scale.source).toBe("dimensions");
-    expect(r.report.scale.pixelsPerMeter).toBeCloseTo(ppm, -1);
+    expect(r.report.scale.pixelsPerMeter / k).toBeCloseTo(fx.expected.pixelsPerMeter, -1);
   });
 });

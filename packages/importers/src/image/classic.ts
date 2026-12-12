@@ -18,6 +18,8 @@ import {
   rotateSegments,
   snapAxes,
   snapEnds,
+  bridgeFreeEnds,
+  dropShadowLines,
 } from "./regularize";
 import { zhangSuen } from "./skeleton";
 import { classicWallMask } from "./wallMask";
@@ -82,6 +84,10 @@ export function vectorizeWalls(wallMask: Raster, ink: Raster, maxHalfWidth: numb
   const inkFrame = deskew ? rotateRaster(ink, deskew) : ink;
   const openings = findOpenings(lines, inkFrame, { wallThickness: T, wallMask: maskFrame });
   segs = snapEnds(linesToSegments(lines), T * 0.6);
+  segs = dropShadowLines(segs, T);
+  segs = bridgeFreeEnds(segs, T * 0.6, T * 7, T * 12);
+  // Bridging lengthens broken hairlines next to walls: drop them again at full length.
+  segs = dropShadowLines(segs, T);
   // Drop short leftovers that touch no other wall (text strokes that survived); short stubs at
   // junctions (wall pieces beside a doorway) stay.
   const touches = (s: PxSegment) =>

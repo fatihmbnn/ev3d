@@ -24,7 +24,9 @@ interface Draft {
 /** The imported plan, as saved in the current project (IndexedDB). */
 const draft = (page: Page) =>
   page.evaluate(async () => {
-    const w = window as unknown as { __ev3dProjects: { current: () => Promise<{ plan: unknown }> } };
+    const w = window as unknown as {
+      __ev3dProjects: { current: () => Promise<{ plan: unknown }> };
+    };
     return (await w.__ev3dProjects.current()).plan as Draft;
   });
 
@@ -39,6 +41,10 @@ async function start(page: Page, fmt: string, name: string) {
       external.push(route.request().url());
       return route.abort();
     },
+  );
+  // The CV/OCR path is under test: a local vision model (Ollama) on this machine is ignored.
+  await page.route("**/api/vlm/status", (route) =>
+    route.fulfill({ json: { available: false, models: [] } }),
   );
   await page.goto("/");
   await page.getByTestId("upload-input").setInputFiles(fixture(fmt, name));
