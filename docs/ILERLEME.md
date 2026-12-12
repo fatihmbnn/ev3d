@@ -35,13 +35,12 @@
 - `house/textureLibrary.ts` + `materials.ts`: KTX2 dokulu PBR, zeminde clearcoat, sıva normal haritalı boya.
 - Arayüz: sağ altta Gün saati (kaydırıcı + Sabah/Öğle/Akşam/Gece) ve Kalite (Otomatik/Düşük/Orta/Yüksek).
 - URL: `?time=`, `?quality=`, `?qa=1`, `?stats=1`. Playwright headless'ta donanım GPU'su kullanıyor.
-- Görsel QA (3. tur): 4 kamera + gece ✅; orta profil 1600×900 DPR 1.5'te maket ve Gez 60 FPS (tavan). Görüntüler `tests/visual/current/` (git dışı); baseline kullanıcı onayı bekliyor.
+- Görsel QA (3. tur): 4 kamera + gece ✅; orta profil 1600×900 DPR 1.5'te maket ve Gez 60 FPS (tavan). Bu görüntüler kullanıcı onayıyla `tests/visual/baseline/` olarak kaydedildi.
 - Testler: 82 birim, 4 E2E.
 
 ## Açık sorunlar
 - Blender MCP için Blender içinde `blender-mcp` eklentisinin (addon.py) kurulup "Connect" edilmesi gerekiyor (kullanıcı adımı).
 - Ana bundle 425 KB gzip; lazy: Rapier 851 KB (Gez), post-process 185 KB.
-- `tests/visual/baseline/` yok; mevcut QA görüntüleri baseline yapılacaksa kullanıcı onayı gerekir.
 - Vite, basis transcoder'ı `assets/` altına da hash'li kopyalıyor (dist'te ~585 KB fazlalık); `/basis/` kopyası kullanılıyor.
 - Küçük: süpürgelik üst kenarında DPR 1'de hafif kesiklik; gece dış görünüm çok karanlık (ay ışığı denenebilir); `THREE.Clock` uyarısı r3f'ten, D3D X3595 shader uyarısı (N8AO).
 - Mod geçişi Gez'e ~2 sn sürüyor (ilk seferde Rapier yüklemesi dahil); istenirse kısaltılabilir.
