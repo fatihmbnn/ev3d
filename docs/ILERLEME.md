@@ -90,14 +90,16 @@
 - Süre (RTX 4060 Laptop, ANGLE/D3D11): shader derlemesi ilk seferde ~110–120 sn (tarayıcı önbelleğe alıyor; aynı profilde sonraki fotoğraflarda ~0 sn), sonra ~15 örnek/sn: 500 örnek maket 960×640'ta ~30 sn, salon ~70 sn.
 - Testler: 224 birim (+1 koşullu), 32 E2E (5 yeni: yenileme, editör yenileme, Projelerim, dışa aktarma + dosyadan açma, fotoğraf). Görsel QA: 5 baseline kamerasında 3D sahne birebir aynı (üst bar altında %0.00 fark); fark yalnızca yeni üst bar düğmeleri (%0.19). Ana bundle 477 KB gzip; Projelerim, fotoğraf modu (path tracer) ve GLTFExporter ayrı ve lazy.
 
-## Gerçek plan çalışması (2026-12-13, sürüyor)
+## Gerçek plan çalışması (2026-12-13 – 2026-12-23)
 - Hedef: kullanıcının renkli CAD ekran görüntüsü (`tests/fixtures/real/daire-3-1-cad.png`, 554×711, 3+1 daire) tüm duvarları, odaları, adları, alanları, kaplamaları ve kapı/pencere ölçüleriyle doğru okunsun. Doğru cevap `daire-3-1-cad.expected.json`; ölçüm `node tools/fixtures/score_real.mjs` (`pnpm dev` ve Ollama açıkken), rapor `tests/fixtures/real/RAPOR.md`. Görsel, iş bitince kullanıcının isteğiyle repodan silinecek.
 - Eklenenler: renkli kontur duvar maskesi ve küçük görüntüyü büyütme; yerel görsel dil modeli kanalı (Ollama `qwen3-vl:4b-instruct`, API üzerinden); oda yazı blokları (ad + alan + kaplama), kapı/pencere ölçü etiketleri; alan yazılarından ölçek (net alan); adsız odalar için ikinci tur; açık köşe/uç kapatma, paralel ince çizgi temizliği; etiketten boşluk ekleme; etiket uygunluk kuralları.
-- Sonuç (uygulama yolu, model açık): 14 odanın 11'i ad + net alan ±%10 + kaplama ile doğru; ölçek alan yazılarından (10 oda uyuşuyor, gerçeğe göre ~%1). Kapı 14/10, pencere 4/6. Başlangıçta 0/14.
-- Kalanlar: Antre girişindeki kapı duvarı çizimde yalnızca kapı kasası ince çizgileriyle var, maskede yok; antre koridora taşıyor (15.4 m², doğrusu 10.54). Banyonun üstündeki dolu şaft 0.4 m'lik duvar sayılıyor (3.5 m², doğrusu 4.14). "Lv." yazısı bu modelle okunamıyor. Fazla kapılar (14/10) ve eksik pencereler (4/6) incelenmeli. İçe aktarma model açıkken ~3.5–7 dk sürüyor.
+- Sonuç (2026-12-23, uygulama yolu, model açık): 14 odanın **13'ü** ad + net alan ±%10 + kaplama ile doğru, yazılı alanlı 11 odanın hepsi ±%5 içinde. **Kapı 15/15, pencere 4/4**. Başlangıçta 0/14 (2026-12-13'te 11/14).
+- Kalanlar: "Lv." yazısı bu çözünürlükte okunamıyor, oda "Oda N" kalıyor (alanı doğru: 2.25 m²). Daire dışındaki merdiven holünden iki fazla oda geliyor (Oda 5, Oda 12), 2D ekranda silinebilir. Kapı/pencere ölçü etiketlerinin çoğu yanlış okunduğu için genişlikler çizimden alınıyor, yükseklikler çoğunlukla varsayılan (2.1 m). İçe aktarma model açıkken ~4–10 dk sürüyor (bilgisayarın yüküne göre).
+- Modelin okuması çalıştırmadan çalıştırmaya biraz değişiyor; aynı kodla bir koşu, yük altında bir parça kaybolduğu için 11/14 verdi. Kaybolan parça artık yeniden deneniyor.
 - Sentetik set gerilemedi: temiz duvarlar 40/40, eğik fotoğraf planında odalar 4/6 → 6/6, el çizimi 3/7 → 7/7 duvar (kontur yolu yalnızca ince çizgili CAD çizimlerine açılıyor).
 
 ## Açık sorunlar
+- "50 eşya, 60 FPS" E2E testi yük altında eşiğin (58) altına düşüyor: 2026-12-23'te 18–58 arası, `normalize.ts`'in önceki hâliyle de aynı. Bilgisayar boştayken yeniden ölçülmeli.
 - Blender MCP için Blender içinde `blender-mcp` eklentisinin (addon.py) kurulup "Connect" edilmesi gerekiyor (kullanıcı adımı).
 - Ana bundle 469 KB gzip; lazy: Rapier 851 KB (Gez), web-ifc 424 KB, pdf.js 134 KB, post-process 185 KB, editör 113 KB.
 - Vite, basis transcoder'ı `assets/` altına da hash'li kopyalıyor (dist'te ~585 KB fazlalık); `/basis/` kopyası kullanılıyor.

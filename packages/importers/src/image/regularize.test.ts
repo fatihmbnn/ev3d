@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PxSegment } from "./graph";
-import { bridgeFreeEnds, dropShadowLines } from "./regularize";
+import { bridgeFreeEnds, buildLines, dropShadowLines } from "./regularize";
 import { roomNameText, unnamedRoomCrops } from "./vlm";
 
 const seg = (ax: number, ay: number, bx: number, by: number, thickness = 10): PxSegment => ({
@@ -10,6 +10,19 @@ const seg = (ax: number, ay: number, bx: number, by: number, thickness = 10): Px
 });
 
 describe("wall clean-up on CAD plots", () => {
+  it("closes a small gap between two slightly offset pieces of one railing", () => {
+    const out = bridgeFreeEnds([seg(0, 33, 475, 33, 4), seg(490, 35, 780, 35, 4)], 10, 70, 100);
+    expect(Math.max(...out.map((s) => Math.min(s.a.x, s.b.x)))).toBeLessThanOrEqual(475);
+    expect(new Set(out.map((s) => s.a.y)).size).toBe(1);
+  });
+
+  it("puts a column stub on the axis of the thinner wall it stands in", () => {
+    const lines = buildLines([seg(548, 605, 591, 605, 28), seg(100, 613, 500, 613, 13)], 14);
+    expect(lines).toHaveLength(1);
+    // Two long walls the same distance apart stay two walls.
+    expect(buildLines([seg(0, 605, 300, 605, 14), seg(0, 613, 300, 613, 13)], 14)).toHaveLength(2);
+  });
+
   it("runs a free wall end on to the wall ahead of it", () => {
     // A railing stopping 150 px short of the side wall.
     const out = bridgeFreeEnds(

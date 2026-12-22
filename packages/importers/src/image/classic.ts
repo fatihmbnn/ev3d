@@ -68,7 +68,12 @@ export function prepareImage(input: RGBAImage, onProgress?: Progress) {
 }
 
 /** Wall mask → deskewed, regularized centreline segments and bridged openings (work pixels). */
-export function vectorizeWalls(wallMask: Raster, ink: Raster, maxHalfWidth: number) {
+export function vectorizeWalls(
+  wallMask: Raster,
+  ink: Raster,
+  maxHalfWidth: number,
+  solidGlass = false,
+) {
   // `ink` here is the thin-line evidence mask used to classify openings.
   const dist = distanceTransform(wallMask);
   const skeleton = zhangSuen(wallMask);
@@ -82,9 +87,23 @@ export function vectorizeWalls(wallMask: Raster, ink: Raster, maxHalfWidth: numb
   // Openings are classified on the ink of the deskewed frame, so rotate a sampler: for small
   // angles the ink raster is rotated by resampling.
   const inkFrame = deskew ? rotateRaster(ink, deskew) : ink;
-  const openings = findOpenings(lines, inkFrame, { wallThickness: T, wallMask: maskFrame });
+  const openings = findOpenings(lines, inkFrame, {
+    wallThickness: T,
+    wallMask: maskFrame,
+    solidGlass,
+  });
   segs = snapEnds(linesToSegments(lines), T * 0.6);
   segs = dropShadowLines(segs, T);
+  // Coloured text fragments are thin strokes that touch nothing, or stick out of a wall by less
+  // than its thickness: they must not be bridged into walls.
+  segs = segs.filter((s) => {
+    const L = Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y);
+    if (s.thickness >= T * 0.6 || L >= 3 * T) return true;
+    const joined = (p: { x: number; y: number }) =>
+      segs.some((o) => o !== s && nearSegment(p, o, T * 0.6));
+    if (L < 1.5 * T) return joined(s.a) && joined(s.b);
+    return segs.some((o) => o !== s && crossesOrTouches(s, o, T * 0.6));
+  });
   segs = bridgeFreeEnds(segs, T * 0.6, T * 7, T * 12);
   // Bridging lengthens broken hairlines next to walls: drop them again at full length.
   segs = dropShadowLines(segs, T);
@@ -136,6 +155,12 @@ export function rotateRaster(r: Raster, angle: number): Raster {
   }
   return { width: w, height: h, data: out };
 }
+
+const crossesOrTouches = (s: PxSegment, o: PxSegment, tol: number) =>
+  nearSegment(s.a, o, tol) ||
+  nearSegment(s.b, o, tol) ||
+  nearSegment(o.a, s, tol) ||
+  nearSegment(o.b, s, tol);
 
 function nearSegment(p: { x: number; y: number }, s: PxSegment, tol: number): boolean {
   const dx = s.b.x - s.a.x;

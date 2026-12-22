@@ -65,7 +65,7 @@ export async function analyzeGeometry(
   // On colour plots the door arcs and window glass are black/grey; coloured strokes are
   // hatching (wet areas, balconies) and must not count as opening evidence.
   const thin = outline ? withoutColour(prep.thin, prep.image) : prep.thin;
-  const v = vectorizeWalls(wm.mask, thin, wm.maxHalfWidth);
+  const v = vectorizeWalls(wm.mask, thin, wm.maxHalfWidth, !!outline);
   const T = v.wallThickness;
 
   let ml: ChannelStatus = opts.segmentWalls ? "ok" : "off";
@@ -298,9 +298,9 @@ export function measuredLabelAreas(plan: PlanT, labels: readonly PxLabel[], ppm:
   const floor = plan.floors[0]!;
   const out: { name: string; area: number; measured: number; gross: number }[] = [];
   for (const r of floor.rooms) {
-    const l = labelForRoom(r.polygon, labels, ppm);
-    if (!l || l.area === undefined) continue;
     const inner = insetRoomPolygon(r.polygon, floor.walls);
+    const l = labelForRoom(r.polygon, labels, ppm, Math.abs(polygonArea(inner)));
+    if (!l || l.area === undefined) continue;
     out.push({
       name: l.name,
       area: l.area,

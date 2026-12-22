@@ -65,6 +65,21 @@ interface Line {
 }
 
 /**
+ * Largest offset at which two parallel runs are one wall line: half the thinner wall. A column
+ * (a stub about as long as it is thick) sits off the wall's axis: the wall may run anywhere
+ * through its body.
+ */
+function sameLineReach(
+  p: { s: number; e: number; t: number },
+  q: { s: number; e: number; t: number },
+): number {
+  const thick = p.t > q.t ? p : q;
+  const thin = p.t > q.t ? q : p;
+  const column = thick.e - thick.s < 2 * thick.t && thick.t > 1.5 * thin.t;
+  return (column ? thick.t : thin.t) / 2;
+}
+
+/**
  * Groups axis segments into wall lines (same perpendicular coordinate within half a wall
  * thickness), sets each line's coordinate to the length-weighted mean and merges overlapping
  * runs and runs separated by less than `joinGap` px (skeleton breaks at junctions).
@@ -112,7 +127,7 @@ export function buildLines(
     };
     for (const it of items) {
       const last = group[group.length - 1];
-      if (last && it.c - last.c > Math.max(minSeparation, Math.min(last.t, it.t) / 2)) flush();
+      if (last && it.c - last.c > Math.max(minSeparation, sameLineReach(last, it))) flush();
       group.push(it);
     }
     flush();
@@ -285,6 +300,15 @@ export function bridgeFreeEnds(
         const c = ax === "h" ? par.o.a.y : par.o.a.x;
         if (ax === "h") s.a.y = s.b.y = c;
         else s.a.x = s.b.x = c;
+        // Run on to the near end of the other wall when a small gap is left between them.
+        const near = [par.o.a, par.o.b].sort(
+          (m, n) => Math.hypot(m.x - p.x, m.y - p.y) - Math.hypot(n.x - p.x, n.y - p.y),
+        )[0]!;
+        const gap = (ax === "h" ? near.x - p.x : near.y - p.y) * dir;
+        if (gap > 0 && gap <= touchTol * 2) {
+          if (ax === "h") p.x = near.x;
+          else p.y = near.y;
+        }
         continue;
       }
       let best: { o: PxSegment; oe: "a" | "b"; d: number } | null = null;

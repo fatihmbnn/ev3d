@@ -85,6 +85,7 @@ export async function importImage(
   }
   // The local vision model reads the small CAD text (names, areas, finishes, size tags).
   let vlm: ChannelStatus = "off";
+  let failedTiles = 0;
   let vlmModel: string | null = null;
   if (opts.useVlm ?? true) {
     const status = await vlmStatus();
@@ -95,14 +96,20 @@ export async function importImage(
         // The model reads the original pixels, enlarged smoothly; boxes are then mapped to the
         // analysis frame (enlarged blockily for small screenshots).
         const up = geometry.upscale;
-        const read = (
-          await recognizeWithVlm(
-            up > 1 ? image : geometry.image,
-            status.model,
-            (f) => onProgress("Yazılar yapay zekâ ile okunuyor", 0.8 + f * 0.14),
-            { textScale: up > 1 ? 2 * up : undefined },
-          )
-        ).map((t) => ({ ...t, x0: t.x0 * up, x1: t.x1 * up, y0: t.y0 * up, y1: t.y1 * up }));
+        const answer = await recognizeWithVlm(
+          up > 1 ? image : geometry.image,
+          status.model,
+          (f) => onProgress("Yazılar yapay zekâ ile okunuyor", 0.8 + f * 0.14),
+          { textScale: up > 1 ? 2 * up : undefined },
+        );
+        failedTiles = answer.failedTiles;
+        const read = answer.texts.map((t) => ({
+          ...t,
+          x0: t.x0 * up,
+          x1: t.x1 * up,
+          y0: t.y0 * up,
+          y1: t.y1 * up,
+        }));
         // The model reads names, areas and tags far better than Tesseract, whose misreads
         // would name the wrong rooms: from Tesseract only dimension figures are kept.
         texts = [...read, ...(texts ?? []).filter((t) => parseDimension(t.text) !== null)];
@@ -147,5 +154,9 @@ export async function importImage(
   if (r.plan.source.pixelsPerMeter) r.plan.source.pixelsPerMeter *= k;
   if (ocr === "failed") r.warnings.unshift("Yazı tanıma (OCR) çalışmadı; oda isimlerini elle gir.");
   onProgress("Bitti", 1);
+  if (failedTiles > 0)
+    r.warnings.push(
+      `Plandaki yazıların bir bölümü okunamadı (${failedTiles} parça). Oda adlarını kontrol edin ya da tekrar içe aktarın.`,
+    );
   return { ...r, seconds: (performance.now() - t0) / 1000, texts: texts ?? [] };
 }

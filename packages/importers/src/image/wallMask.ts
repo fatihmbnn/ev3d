@@ -34,8 +34,15 @@ export function classicWallMask(ink: Raster): WallMaskResult {
   };
 }
 
-/** Drops 8-connected components whose bounding box is smaller than `minExtent` on both sides. */
-export function removeSmallComponents(mask: Raster, minExtent: number): Raster {
+/**
+ * Drops 8-connected components whose bounding box is smaller than `minExtent` on both sides,
+ * except those `keep` accepts.
+ */
+export function removeSmallComponents(
+  mask: Raster,
+  minExtent: number,
+  keep?: (c: { width: number; height: number; pixels: number }) => boolean,
+): Raster {
   const { width: w, height: h } = mask;
   const out = mask.data.slice();
   const seen = new Uint8Array(w * h);
@@ -73,7 +80,11 @@ export function removeSmallComponents(mask: Raster, minExtent: number): Raster {
         }
       }
     }
-    if (Math.max(maxX - minX, maxY - minY) + 1 < minExtent) for (const i of comp) out[i] = 0;
+    const width = maxX - minX + 1;
+    const height = maxY - minY + 1;
+    if (Math.max(width, height) >= minExtent) continue;
+    if (keep?.({ width, height, pixels: comp.length })) continue;
+    for (const i of comp) out[i] = 0;
   }
   return { width: w, height: h, data: out };
 }

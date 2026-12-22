@@ -218,7 +218,8 @@ export function normalizeWalls(
   const opt = { ...defaultNormalizeOptions, ...options };
   let out = walls.map((w) => snapToAxis(w, opt.axisSnapDegrees));
   out = weldEndpoints(out, opt.mergeDistance);
-  out = snapEndpointsToBodies(out, opt.mergeDistance);
+  // Repeated: a wall that is itself moved leaves the ends snapped onto it slightly off its body.
+  for (let k = 0; k < 3; k++) out = snapEndpointsToBodies(out, opt.mergeDistance);
   out = out.filter((w) => distance(w.a, w.b) >= opt.minWallLength);
   out = mergeCollinear(out);
   out = splitAtIntersections(out);

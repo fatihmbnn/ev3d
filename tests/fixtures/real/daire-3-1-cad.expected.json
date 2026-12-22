@@ -111,8 +111,8 @@
     }
   ],
   "openings": {
-    "doors": 10,
-    "windows": 6,
+    "doors": 15,
+    "windows": 4,
     "tags": ["90/210", "160/150"]
   }
 }

@@ -66,7 +66,8 @@ async function tileBase64(img: RGBAImage, scale: number): Promise<string> {
 }
 
 /**
- * Every text of the plan with its box (pixels of `img`). Tiles are sized so that the model sees
+ * Every text of the plan with its box (pixels of `img`) and the number of tiles that could not
+ * be read. A tile that fails (timeout on a busy computer) is tried once more at the end. Tiles are sized so that the model sees
  * small text at ≥ 2× (`textScale`); progress goes from 0 to 1 over the tiles.
  */
 export async function recognizeWithVlm(
@@ -74,21 +75,23 @@ export async function recognizeWithVlm(
   model: string,
   onProgress: (fraction: number) => void = () => {},
   opts: { tile?: number; textScale?: number } = {},
-): Promise<OcrText[]> {
+): Promise<{ texts: OcrText[]; failedTiles: number }> {
   const scale = opts.textScale ?? (Math.max(img.width, img.height) < 2400 ? 2 : 1);
   const size = Math.round((opts.tile ?? 1000) / scale);
   // Generous overlap: a label block cut by a tile edge is read whole in the neighbouring tile.
   const tiles = planTiles(img.width, img.height, size, 0.3);
   const lists: OcrText[][] = [];
+  const queue = tiles.map((tile) => ({ tile, retry: false }));
   let failures = 0;
-  for (let i = 0; i < tiles.length; i++) {
-    const t = tiles[i]!;
+  let done = 0;
+  for (let i = 0; i < queue.length; i++) {
+    const { tile: t, retry } = queue[i]!;
     try {
       const image = await tileBase64(cropRGBA(img, t), scale);
       const res = await fetch("/api/vlm/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        signal: AbortSignal.timeout(120_000),
+        signal: AbortSignal.timeout(150_000),
         body: JSON.stringify({
           model,
           messages: [{ role: "user", content: VLM_PROMPT, images: [image] }],
@@ -104,12 +107,15 @@ export async function recognizeWithVlm(
       lists.push(parseVlmTexts(data.message?.content ?? "", t));
     } catch {
       // One unreadable tile does not lose the others.
-      failures++;
+      if (retry) failures++;
+      else queue.push({ tile: t, retry: true });
+      // Nothing works at all (server gone): do not run through every tile twice.
+      if (i + 1 === tiles.length && !lists.length) throw new Error("VLM: no tile could be read");
+      if (!retry) continue;
     }
-    onProgress((i + 1) / tiles.length);
+    onProgress(++done / tiles.length);
   }
-  if (failures === tiles.length) throw new Error("VLM: no tile could be read");
-  return mergeTileTexts(lists);
+  return { texts: mergeTileTexts(lists), failedTiles: failures };
 }
 
 /**

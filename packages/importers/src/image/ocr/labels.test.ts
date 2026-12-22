@@ -27,6 +27,8 @@ describe("plan label parsing", () => {
     });
     expect(roomFromText("YATAK OD.")).toEqual({ name: "Yatak Odası", type: "bedroom" });
     expect(roomFromText("Ebvy Banyo")).toEqual({ name: "Ebeveyn Banyosu", type: "bathroom" });
+    // "v" read as "w" in tiny print.
+    expect(roomFromText("Ebw. Banyo")).toEqual({ name: "Ebeveyn Banyosu", type: "bathroom" });
     expect(roomFromText("G.HOLÜ")).toEqual({ name: "Gece Holü", type: "hall" });
     expect(roomFromText("Lv.")).toEqual({ name: "Lavabo", type: "wc" });
     expect(roomFromText("W.c.")).toEqual({ name: "WC", type: "wc" });

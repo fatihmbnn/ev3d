@@ -1,6 +1,6 @@
 import type { Plan } from "@ev3d/plan-core";
 import { describe, expect, it } from "vitest";
-import { applyOpeningTags, buildPlan, labelForRoom, plausibleLabel } from "./toPlan";
+import { applyOpeningTags, buildPlan, labelForRoom, nameShafts, plausibleLabel } from "./toPlan";
 
 type Floor = Plan["floors"][number];
 
@@ -66,6 +66,31 @@ describe("plan labels", () => {
     expect(b!.confidence).toBeGreaterThanOrEqual(0.9);
   });
 
+  it("trusts the drawing over a tag that contradicts it", () => {
+    const f = floor();
+    f.openings = [{ ...f.openings[0]!, type: "door", offset: 1.5, width: 1, confidence: 0.98 }];
+    // "100/220" misread as "160/150", and a window tag of the right width on a drawn leaf.
+    for (const width of [1.6, 1]) {
+      const out = applyOpeningTags(f, [{ width, height: 1.5, x: 75, y: -10 }], 50);
+      expect(out).toHaveLength(1);
+      expect(out[0]).toMatchObject({ type: "door", width: 1 });
+    }
+  });
+
+  it("prefers the fuller of two readings of one name", () => {
+    const poly = [
+      { x: 0, y: 0 },
+      { x: 2, y: 0 },
+      { x: 2, y: 1 },
+      { x: 0, y: 1 },
+    ];
+    const labels = [
+      { name: "Banyo", type: "bathroom" as const, x: 50, y: 30, area: 1.6 },
+      { name: "Ebeveyn Banyosu", type: "bathroom" as const, x: 50, y: 20 },
+    ];
+    expect(labelForRoom(poly, labels, 50)).toMatchObject({ name: "Ebeveyn Banyosu", area: 1.6 });
+  });
+
   it("adds the opening a tag stands beside when none was found there", () => {
     const ppm = 50;
     const f = floor();
@@ -93,6 +118,34 @@ describe("plan labels", () => {
       { name: "Salon", type: "living" as const, x: 500, y: 50, area: 30 },
     ];
     expect(labelForRoom(poly, labels, 50)?.name).toBe("Ebeveyn Yatak Odası");
+  });
+
+  it("names closed cupboard-sized spaces as shafts", () => {
+    const w = (id: string, ax: number, ay: number, bx: number, by: number) => ({
+      ...floor().walls[0]!,
+      id,
+      a: { x: ax, y: ay },
+      b: { x: bx, y: by },
+    });
+    const walls = [w("a", 0, 0, 0.8, 0), w("b", 0.8, 0, 0.8, 0.9)];
+    const room = {
+      id: "r0",
+      name: "Oda 3",
+      type: "other" as const,
+      polygon: [
+        { x: 0, y: 0 },
+        { x: 0.8, y: 0 },
+        { x: 0.8, y: 0.9 },
+        { x: 0, y: 0.9 },
+      ],
+      floorMaterial: "parquet_oak",
+      ceilingMaterial: "paint_white",
+      wallMaterial: "paint_white",
+    };
+    expect(nameShafts([room], walls, [])[0]!.name).toBe("Şaft");
+    const door = { ...floor().openings[0]!, wallId: "b", offset: 0.45, width: 0.7 };
+    expect(nameShafts([room], walls, [door])[0]!.name).toBe("Oda 3");
+    expect(nameShafts([{ ...room, name: "WC" }], walls, [])[0]!.name).toBe("WC");
   });
 
   it("rejects labels that do not fit the room", () => {

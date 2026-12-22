@@ -59,6 +59,14 @@ export function upscaleFactor(width: number, height: number): number {
  * vertical runs (hatches are diagonal, text is grey/black). Empty when the drawing has none.
  */
 export function outlineHues(img: RGBAImage, minRun = 12): number[] {
+  return outlineHueSets(img, minRun).hues;
+}
+
+/**
+ * `outlineHues` plus `weak` hues: neighbours of a wall hue that also draw hatches, so only their
+ * long straight runs count as outlines (a railing in the green of the floor hatch).
+ */
+export function outlineHueSets(img: RGBAImage, minRun = 12): { hues: number[]; weak: number[] } {
   const { width: w, height: h, data } = img;
   const bucket = new Int8Array(w * h);
   const total = new Array<number>(12).fill(0);
@@ -96,12 +104,26 @@ export function outlineHues(img: RGBAImage, minRun = 12): number[] {
   const axis = new Array<number>(12).fill(0);
   for (let i = 0; i < w * h; i++) if (onRun[i]) axis[bucket[i]!]!++;
   const best = Math.max(...axis);
-  if (best < (w + h) * 0.5) return [];
+  if (best < (w + h) * 0.5) return { hues: [], weak: [] };
   const hues: number[] = [];
   for (let b = 0; b < 12; b++) {
     if (axis[b]! >= best * 0.04 && axis[b]! >= total[b]! * 0.5) hues.push(b);
   }
-  return hues;
+  // Anti-aliasing shifts some lines of a layer into the neighbouring bucket (magenta column
+  // outlines read as violet): neighbours of a wall hue need far fewer pixels.
+  for (const b of [...hues])
+    for (const n of [(b + 1) % 12, (b + 11) % 12])
+      if (!hues.includes(n) && axis[n]! >= best * 0.01 && axis[n]! >= total[n]! * 0.6) hues.push(n);
+  hues.sort((p, q) => p - q);
+  const weak: number[] = [];
+  for (let b = 0; b < 12; b++)
+    if (
+      !hues.includes(b) &&
+      axis[b]! >= best * 0.1 &&
+      (hues.includes((b + 1) % 12) || hues.includes((b + 11) % 12))
+    )
+      weak.push(b);
+  return { hues, weak };
 }
 
 /**
@@ -172,7 +194,7 @@ export function outlineGap(outline: Raster, maxGap = 30): number | null {
  * too little wall band found).
  */
 export function outlineWallMask(img: RGBAImage): (WallMaskResult & { hues: number[] }) | null {
-  const hues = outlineHues(img);
+  const { hues, weak } = outlineHueSets(img);
   if (!hues.length) return null;
   const outline = outlineMask(img, hues);
   // CAD plots draw thin lines, usually one colour per layer; a single colour drawn with a thick
@@ -180,6 +202,10 @@ export function outlineWallMask(img: RGBAImage): (WallMaskResult & { hues: numbe
   if (hues.length < 2 && medianStroke(outline) > 3) return null;
   const gap = outlineGap(outline);
   if (!gap) return null;
+  if (weak.length) {
+    const lines = outlineMask(img, weak, 24);
+    for (let i = 0; i < outline.data.length; i++) if (lines.data[i]) outline.data[i] = 1;
+  }
   const { width: w, height: h } = outline;
   // Closing by half the gap fills each wall between its two lines (window glass included).
   const r = Math.ceil(gap / 2) + 1;
@@ -199,7 +225,7 @@ export function outlineWallMask(img: RGBAImage): (WallMaskResult & { hues: numbe
   const free = createRaster(w, h);
   for (let i = 0; i < w * h; i++) free.data[i] = closed.data[i] ? 0 : 1;
   const inner = distanceTransform(free);
-  const thinHalf = Math.max(gap * 2.5, longSide * 0.01);
+  const thinHalf = Math.max(gap * 2, longSide * 0.008);
   for (let s0 = 0; s0 < w * h; s0++) {
     if (closed.data[s0] || label[s0]! >= 0) continue;
     const pixels: number[] = [];
@@ -239,15 +265,27 @@ export function outlineWallMask(img: RGBAImage): (WallMaskResult & { hues: numbe
         stack.push(i + w);
       }
     }
-    const compact = x1 - x0 + 1 <= small && y1 - y0 + 1 <= small;
-    if (!edge && (compact || widest <= thinHalf)) for (const i of pixels) mask.data[i] = 1;
+    // Columns are narrow and densely hatched: an empty box between walls is a shaft or a
+    // cupboard, a space of its own (filling it would swallow the walls around it).
+    const narrow = Math.min(x1 - x0, y1 - y0) + 1 <= small;
+    const column = narrow && inkedShare(img, pixels) >= 0.3;
+    if (!edge && (column || widest <= thinHalf)) for (const i of pixels) mask.data[i] = 1;
   }
 
   // Tables and legends drawn in an outline colour fill up as solid blocks: walls never do.
   dropSolidBlocks(mask, small);
 
   // Coloured text (area labels) leaves small blobs; walls form one large network.
-  const cleaned = removeSmallComponents(mask, Math.round(longSide * 0.1));
+  // Short wall pieces between two openings and free-standing columns are small as well, but as
+  // wide as a wall and solid.
+  const cleaned = removeSmallComponents(
+    mask,
+    Math.round(longSide * 0.1),
+    (c) =>
+      Math.min(c.width, c.height) >= gap * 2 &&
+      Math.max(c.width, c.height) >= gap * 4 &&
+      c.pixels >= c.width * c.height * 0.6,
+  );
   mask.data.set(cleaned.data);
 
   // Lone outline strokes (an outline colour used for a single line) are no wall: keep only
@@ -272,6 +310,14 @@ export function outlineWallMask(img: RGBAImage): (WallMaskResult & { hues: numbe
   ridge.sort((a, b) => a - b);
   const maxHalf = Math.max(gap / 2 + 1.5, ridge[Math.floor(ridge.length * 0.9)] ?? 0);
   return { mask, maxHalfWidth: maxHalf, minHalfWidth: Math.max(1, (gap / 2 + 1.5) * 0.6), hues };
+}
+
+/** Share of `pixels` that are not paper white (hatching, fill). */
+function inkedShare(img: RGBAImage, pixels: readonly number[]): number {
+  let n = 0;
+  for (const i of pixels)
+    if (Math.min(img.data[i * 4]!, img.data[i * 4 + 1]!, img.data[i * 4 + 2]!) < 200) n++;
+  return n / Math.max(1, pixels.length);
 }
 
 /**

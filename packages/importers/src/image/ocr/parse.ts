@@ -39,7 +39,7 @@ const ROOM_WORDS: [RegExp, string, Room["type"]][] = [
   [/^(yatakodasi|yatakod|yodasi|yatak|cocukodasi|cocuk|bedroom)$/, "Yatak Odası", "bedroom"],
   [/^(mutfak|kitchen|acikmutfak|amerikanmutfak)$/, "Mutfak", "kitchen"],
   [
-    /^(ebvybanyo|ebvbanyo|ebevbanyo|ebvybanyosu|ebeveynbanyo|ebeveynbanyosu|ebanyo)$/,
+    /^(eb[vw]y?banyo|eb[vw]y?banyosu|ebevbanyo|ebeveynbanyo|ebeveynbanyosu|ebanyo)$/,
     "Ebeveyn Banyosu",
     "bathroom",
   ],

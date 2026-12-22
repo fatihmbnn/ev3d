@@ -1,4 +1,5 @@
 import {
+  insetRoomPolygon,
   normalizePlan,
   polygonArea,
   type Opening,
@@ -103,6 +104,8 @@ export function buildPlan(input: BuildPlanInput): { plan: Plan; warnings: string
     const width = m(o.e - o.s);
     const isWindow = o.type === "window";
     const isDoor = o.type === "door";
+    // A wide gap with a door arc is an open passage unless it is glazed (balcony door).
+    const wide = width > 1.3 && !o.glazed;
     // Hinge towards wall.a = "left" (editor/3D convention).
     const hingeTowardsA = o.hingeAtStart === forward;
     // frontSide is relative to the +along direction; flip when the wall runs backwards.
@@ -110,12 +113,12 @@ export function buildPlan(input: BuildPlanInput): { plan: Plan; warnings: string
     openings.push({
       id: `o${i}`,
       wallId: walls[host]!.id,
-      type: isWindow ? "window" : isDoor ? (width > 1.3 ? "passage" : "door") : "passage",
+      type: isWindow ? "window" : isDoor ? (wide ? "passage" : "door") : "passage",
       offset: m(offset),
       width: Math.min(4, Math.max(0.4, round(width, 0.05))),
       height: isWindow ? 1.3 : 2.1,
       sill: isWindow ? 0.9 : 0,
-      swing: isDoor && width <= 1.3 ? (hingeTowardsA ? "left" : "right") : "none",
+      swing: isDoor && !wide ? (hingeTowardsA ? "left" : "right") : "none",
       swingSide: front ? "front" : "back",
       confidence: Math.min(1, Math.max(0.3, o.score)),
     });
@@ -149,27 +152,64 @@ export function buildPlan(input: BuildPlanInput): { plan: Plan; warnings: string
   // with several labels ("Ebeveyn Yatak Odası" + "Soyunma Alanı") takes the one with an area.
   const floor = result.plan.floors[0]!;
   const named = floor.rooms.map((r) => {
-    const label = labelForRoom(r.polygon, labels, ppm);
+    const net = Math.abs(polygonArea(insetRoomPolygon(r.polygon, floor.walls)));
+    const label = labelForRoom(r.polygon, labels, ppm, net);
     if (!label) return r;
-    // Tiled walls belong to wet rooms; elsewhere a "Fayans" line was misread or misplaced.
-    const wet = label.type === "bathroom" || label.type === "wc" || label.type === "kitchen";
-    const wall = label.wallMaterial?.startsWith("tile") && !wet ? undefined : label.wallMaterial;
+    // Finish lines are small print: tiled walls in a living room or bedroom and a wooden floor
+    // in a bathroom are misreadings or another room's lines.
+    const dry = label.type === "living" || label.type === "bedroom" || label.type === "balcony";
+    const wall = label.wallMaterial?.startsWith("tile") && dry ? undefined : label.wallMaterial;
+    const bath = label.type === "bathroom" || label.type === "wc";
+    const floorMaterial =
+      label.floorMaterial?.startsWith("parquet") && bath ? undefined : label.floorMaterial;
     return {
       ...r,
       name: label.name,
       type: label.type,
-      floorMaterial: label.floorMaterial ?? floorFor(label.type),
+      floorMaterial: floorMaterial ?? floorFor(label.type),
       wallMaterial: wall ?? r.wallMaterial,
     };
   });
   const tagged = applyOpeningTags(floor, input.tags ?? [], ppm);
   return {
-    plan: { ...result.plan, floors: [{ ...floor, openings: tagged, rooms: dedupeNames(named) }] },
+    plan: {
+      ...result.plan,
+      floors: [
+        { ...floor, openings: tagged, rooms: dedupeNames(nameShafts(named, floor.walls, tagged)) },
+      ],
+    },
     warnings: result.warnings,
   };
 }
 
 /** The label of a room polygon (metres): those inside it, the one with an area first. */
+/** Unnamed spaces under 1 m² that no door or window opens to are service shafts ("Şaft"). */
+export function nameShafts(
+  rooms: readonly Room[],
+  walls: readonly Wall[],
+  openings: readonly Opening[],
+): Room[] {
+  const centres = openings.flatMap((o) => {
+    const w = walls.find((x) => x.id === o.wallId);
+    if (!w) return [];
+    const t = o.offset / (Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y) || 1);
+    return [{ x: w.a.x + (w.b.x - w.a.x) * t, y: w.a.y + (w.b.y - w.a.y) * t }];
+  });
+  return rooms.map((r) => {
+    if (!/^Oda \d+$/.test(r.name) || Math.abs(polygonArea(r.polygon)) >= 1) return r;
+    const open = centres.some((c) =>
+      r.polygon.some((a, i) => {
+        const b = r.polygon[(i + 1) % r.polygon.length]!;
+        const L = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+        const t = ((c.x - a.x) * (b.x - a.x) + (c.y - a.y) * (b.y - a.y)) / (L * L);
+        const d = Math.abs((c.x - a.x) * (b.y - a.y) - (c.y - a.y) * (b.x - a.x)) / L;
+        return t > 0 && t < 1 && d < 0.05;
+      }),
+    );
+    return open ? r : { ...r, name: "Şaft", type: "other" };
+  });
+}
+
 /**
  * A label fits a room when its written area is within a factor of two of the room's and a
  * living room, bedroom or kitchen is not a cupboard-sized space (a misplaced or misread label).
@@ -189,12 +229,23 @@ export function labelForRoom(
   polygon: readonly { x: number; y: number }[],
   labels: readonly PxLabel[],
   ppm: number,
+  /** Net floor area of the room (m²): what plans write under the name. */
+  area = Math.abs(polygonArea(polygon)),
 ): PxLabel | null {
-  const area = Math.abs(polygonArea(polygon));
   const inside = labels.filter(
     (l) => pointIn({ x: l.x / ppm, y: l.y / ppm }, polygon) && plausibleLabel(l, area),
   );
-  return inside.find((l) => l.area !== undefined) ?? inside[0] ?? null;
+  const best = inside.find((l) => l.area !== undefined) ?? inside[0] ?? null;
+  if (!best) return null;
+  // "Banyo" read off the second line of "Ebvy / Banyo": the fuller name of the same kind wins.
+  const stem = best.name.toLocaleLowerCase("tr").slice(0, 4);
+  const fuller = inside.find(
+    (l) =>
+      l.type === best.type &&
+      l.name.length > best.name.length &&
+      l.name.toLocaleLowerCase("tr").includes(` ${stem}`),
+  );
+  return fuller ? { ...best, name: fuller.name } : best;
 }
 
 /**
@@ -230,9 +281,19 @@ export function applyOpeningTags(
   pairs.sort((a, b) => a.d - b.d);
   const usedO = new Set<number>();
   const usedT = new Set<number>();
+  // The drawing decides when a tag contradicts it (a misread digit, "160/150" for "100/220"):
+  // widths must roughly agree and a door with a drawn leaf is no window.
+  const fits = (o: Opening, t: PxOpeningTag) => {
+    // A plain gap carries no evidence of its own, so its tag is given more room.
+    const tol = o.type === "passage" ? 1.6 : 1.35;
+    const ratio = t.width / o.width;
+    if (ratio > tol || ratio < 1 / tol) return false;
+    return !(t.height < 2 && o.type === "door" && (o.confidence ?? 0) >= 0.8);
+  };
   const out = floor.openings.map((o) => ({ ...o }));
   for (const p of pairs) {
     if (usedO.has(p.o) || usedT.has(p.t)) continue;
+    if (!fits(out[p.o]!, tags[p.t]!)) continue;
     usedO.add(p.o);
     usedT.add(p.t);
     const o = out[p.o]!;
@@ -246,7 +307,8 @@ export function applyOpeningTags(
       o.swing = "none";
     } else if (o.type === "door" || o.type === "passage") {
       o.sill = 0;
-      if (o.type === "passage" && t.width <= 1.3) o.type = "door";
+      // Plain passages carry no size tag: a tagged one is a door whose leaf was not recognised.
+      o.type = "door";
     } else {
       // Door-height glazing without a leaf.
       o.sill = 0;
@@ -255,7 +317,8 @@ export function applyOpeningTags(
   // A tag beside a wall with no opening near it: the opening was drawn too thin to be found
   // (a door between a wall end and a jamb drawn as hairlines). It is placed where the tag is.
   tags.forEach((t, ti) => {
-    if (usedT.has(ti)) return;
+    // A tag that contradicts the opening beside it was misread: it does not mean another one.
+    if (usedT.has(ti) || pairs.some((x) => x.t === ti)) return;
     const p = { x: t.x / ppm, y: t.y / ppm };
     let best: { wall: Wall; along: number; d: number } | null = null;
     for (const w of floor.walls) {

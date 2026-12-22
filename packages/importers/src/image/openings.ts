@@ -17,6 +17,8 @@ export interface PxOpening {
   hingeAtStart: boolean;
   /** Door opens towards +normal of the wall direction (perp = (−dy, dx)). */
   frontSide: boolean;
+  /** Wide glazed door with a leaf over part of it (balcony door). */
+  glazed?: boolean;
   /** Evidence score 0–1. */
   score: number;
 }
@@ -26,6 +28,8 @@ export interface OpeningOptions {
   wallThickness: number;
   /** Thick-wall mask in the same frame: evidence lines must not be wall. */
   wallMask?: Raster;
+  /** Walls are coloured outlines: a solid dark band in a gap is glazing, never wall. */
+  solidGlass?: boolean;
   minGap?: number;
   maxGap?: number;
 }
@@ -50,6 +54,7 @@ export function windowScore(
   s: number,
   e: number,
   t: number,
+  solidGlass = false,
 ): number {
   const span = e - s;
   const from = s + span * 0.15;
@@ -79,6 +84,7 @@ export function windowScore(
   }
   // Solid ink across the whole band is a wall, not glass.
   const solid = rows.filter((f) => f > 0.7).length > rows.length * 0.6;
+  if (solidGlass) return best;
   return clusters >= 2 && !solid ? best : 0;
 }
 
@@ -137,6 +143,75 @@ export function doorScore(
 }
 
 /**
+ * How much more ink lies on a door's arc than on circles inside and outside it (−1..1). A drawn
+ * arc stands alone; text and fixtures cover every radius alike.
+ */
+export function arcContrast(ink: Raster, o: PxOpening): number {
+  const R = o.e - o.s;
+  const hinge = o.hingeAtStart ? o.s : o.e;
+  const dir = o.hingeAtStart ? 1 : -1;
+  const side = (o.frontSide ? 1 : -1) * (o.axis === "h" ? 1 : -1);
+  const share = (radii: number[]) => {
+    let hit = 0;
+    const N = 36;
+    for (let k = 0; k < N; k++) {
+      const ang = ((12 + (66 * k) / (N - 1)) * Math.PI) / 180;
+      const on = radii.some((f) => {
+        const p = at(
+          o.axis,
+          o.c,
+          hinge + dir * R * f * Math.cos(ang),
+          side * R * f * Math.sin(ang),
+        );
+        return inkAt(ink, p.x, p.y);
+      });
+      if (on) hit++;
+    }
+    return hit / N;
+  };
+  return (
+    share([1, 0.94, 1.06, 0.88]) - Math.max(share([0.7, 0.64, 0.76]), share([1.24, 1.3, 1.18]))
+  );
+}
+
+/** Balcony door: a wide glazed gap whose leaf, hinged at one end, covers only part of it. */
+function balconyLeaf(ink: Raster, axis: "h" | "v", c: number, s: number, e: number) {
+  let best: { score: number; hingeAtStart: boolean; frontSide: boolean } | null = null;
+  for (const f of [0.5, 0.55, 0.6, 0.65, 0.7]) {
+    for (const atStart of [true, false]) {
+      const g0 = atStart ? s : e - (e - s) * f;
+      const g1 = atStart ? s + (e - s) * f : e;
+      const d = doorScore(ink, axis, c, g0, g1);
+      if (d.hingeAtStart !== atStart || d.score < 0.8 || (best && d.score <= best.score)) continue;
+      if (arcContrast(ink, { axis, c, s: g0, e: g1, type: "door", ...d }) < 0.4) continue;
+      best = d;
+    }
+  }
+  return best;
+}
+
+/** Square swept by a door leaf (px): the gap wide, as deep, on the side the door opens to. */
+function swingBox(o: PxOpening) {
+  const R = o.e - o.s;
+  // Same side convention as `doorScore`.
+  const side = (o.frontSide ? 1 : -1) * (o.axis === "h" ? 1 : -1);
+  const c0 = Math.min(o.c, o.c + side * R);
+  return o.axis === "h"
+    ? { x0: o.s, x1: o.e, y0: c0, y1: c0 + R }
+    : { x0: c0, x1: c0 + R, y0: o.s, y1: o.e };
+}
+
+/** Two doors claim the same arc: their swing squares mostly coincide. */
+export function sameSwing(a: PxOpening, b: PxOpening): boolean {
+  const p = swingBox(a);
+  const q = swingBox(b);
+  const w = Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0);
+  const h = Math.min(p.y1, q.y1) - Math.max(p.y0, q.y0);
+  if (w <= 0 || h <= 0) return false;
+  return w * h > 0.5 * Math.min((a.e - a.s) ** 2, (b.e - b.s) ** 2);
+}
+
+/**
  * Finds door/window/passage gaps between collinear wall runs and bridges them (the runs merge,
  * the gap becomes an opening). Also extends a run end up to a perpendicular wall when the gap in
  * between carries a door arc or window glass. Mutates `lines`.
@@ -172,10 +247,21 @@ export function findOpenings(lines: Line[], inkRaw: Raster, opts: OpeningOptions
         o.runs.some((r) => r.s <= line.c + T && r.e >= line.c - T),
     );
 
-  const classify = (axis: "h" | "v", c: number, s: number, e: number, t: number) => {
-    const win = windowScore(ink, axis, c, s, e, t);
+  const classify = (
+    axis: "h" | "v",
+    c: number,
+    s: number,
+    e: number,
+    t: number,
+    solidGlass = false,
+  ) => {
+    const win = windowScore(ink, axis, c, s, e, t, solidGlass);
     const door = doorScore(ink, axis, c, s, e);
     if (door.score >= 0.6 && door.score >= win) return { type: "door" as const, ...door };
+    if (win > 0 && e - s > 5 * T) {
+      const leaf = balconyLeaf(ink, axis, c, s, e);
+      if (leaf) return { type: "door" as const, glazed: true, ...leaf };
+    }
     if (win > 0)
       return { type: "window" as const, score: win, hingeAtStart: true, frontSide: true };
     return { type: "passage" as const, score: 0.3, hingeAtStart: true, frontSide: true };
@@ -192,7 +278,7 @@ export function findOpenings(lines: Line[], inkRaw: Raster, opts: OpeningOptions
       if (gap < minGap || gap > maxGap) continue;
       if (crosses(line.axis, line.c, g0, g1)) continue;
       const t = (r0.t + r1.t) / 2;
-      const cls = classify(line.axis, line.c, g0, g1, t);
+      const cls = classify(line.axis, line.c, g0, g1, t, opts.solidGlass);
       // Plain gaps wider than a double door are left open (open-plan spaces), and so is a gap
       // closed by perpendicular walls at both ends: that is a corridor crossing, not a doorway.
       // Outer walls are closed shells: a plain gap there is a balcony/terrace door, kept up to
@@ -245,7 +331,14 @@ export function findOpenings(lines: Line[], inkRaw: Raster, opts: OpeningOptions
         const s1 = end === "e" ? g1 - T / 2 : g1;
         // Stronger evidence needed here: nothing else says this wall continues.
         if (cls.type === "passage" || cls.score < 0.75) continue;
-        out.push({ axis: line.axis, c: line.c, s: s0, e: s1, ...cls });
+        const found: PxOpening = { axis: line.axis, c: line.c, s: s0, e: s1, ...cls };
+        // One arc is one door: the arc of a door in a wall gap also looks like a door across the
+        // room, along the other side of its swing.
+        if (cls.type === "door") {
+          if (s1 - s0 < 2.7 * T || arcContrast(ink, found) < 0.25) continue;
+          if (out.some((o) => o.type === "door" && sameSwing(o, found))) continue;
+        }
+        out.push(found);
         r[end] = target;
       }
     }

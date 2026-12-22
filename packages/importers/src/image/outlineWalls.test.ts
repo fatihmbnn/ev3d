@@ -57,6 +57,26 @@ function cadPlan() {
 }
 
 describe("colour outline walls (CAD plots)", () => {
+  it("fills hatched columns but leaves an empty shaft open", () => {
+    const c = canvas(520, 420);
+    const box = (x0: number, y0: number, x1: number, y1: number) => {
+      c.frame(x0, y0, x1, y1, RED);
+      c.frame(x0 + 1, y0 + 1, x1 + 1, y1 + 1, CYAN);
+    };
+    box(40, 40, 480, 380);
+    box(52, 52, 468, 368);
+    // Two 40 px boxes in the corners: an empty shaft and a hatched column.
+    c.frame(52, 52, 100, 100, RED);
+    c.frame(420, 52, 468, 100, RED);
+    for (let y = 54; y < 98; y++)
+      for (let x = 422; x < 466; x++)
+        if ((x + y) % 4 < 2) c.fill(x, y, x + 1, y + 1, [40, 120, 40]);
+    const wm = outlineWallMask(c.img)!;
+    const at = (x: number, y: number) => wm.mask.data[y * 520 + x];
+    expect(at(76, 76)).toBe(0);
+    expect(at(444, 76)).toBe(1);
+  });
+
   it("buckets saturated colours and ignores greys", () => {
     expect(hueBucket(220, 30, 30)).toBe(0);
     expect(hueBucket(30, 200, 220)).toBeGreaterThan(4);
