@@ -2,8 +2,10 @@
 // in a real browser exactly as a user upload (CV + optional ONNX model + Tesseract + local VLM)
 // and checks room names, net areas, finishes and opening tags against the plan's own labels.
 // Needs `pnpm dev` (web + api) and, for the VLM channel, Ollama with a vision model.
+// The images are private and not in git: copy one next to its expected.json to score it.
 // Usage: node tools/fixtures/score_real.mjs [--model] [--no-vlm] [--json out.json]
 import { chromium } from "@playwright/test";
+import { existsSync } from "node:fs";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,7 +17,17 @@ const args = process.argv.slice(2);
 const jsonIdx = args.indexOf("--json");
 const fs = (p) => `/@fs/${p.replace(/\\/g, "/")}`;
 
-const files = (await readdir(dir)).filter((f) => f.endsWith(".expected.json")).sort();
+const files = [];
+for (const f of (await readdir(dir)).filter((f) => f.endsWith(".expected.json")).sort()) {
+  const { file } = JSON.parse(await readFile(join(dir, f), "utf8"));
+  if (existsSync(join(dir, file))) files.push(f);
+  else console.error(`skipped: tests/fixtures/real/${file} is missing`);
+}
+if (!files.length) {
+  // Keep the last report instead of overwriting it with an empty one.
+  console.error("No image to score.");
+  process.exit(1);
+}
 const browser = await chromium.launch({
   args: ["--use-angle=default", "--enable-gpu", "--ignore-gpu-blocklist"],
 });
