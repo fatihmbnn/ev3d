@@ -1,12 +1,15 @@
 import { Button } from "@/components/ui/button";
 import { isTouchDevice, useViewerStore } from "@/store/viewerStore";
 import { TouchControls } from "./controls/TouchControls";
+import { toggleNearDoor } from "./controls/doorToggle";
+import { useDoorHint } from "./house/doors";
 
 /** Walk mode overlay: crosshair and exit hint (desktop) or touch controls (mobile). */
 export function WalkHud() {
   const ready = useViewerStore((s) => s.walkReady);
   const setMode = useViewerStore((s) => s.setMode);
   const touch = isTouchDevice();
+  const door = useDoorHint((s) => s.near);
 
   return (
     <div className="pointer-events-none absolute inset-0" data-walk-ready={ready}>
@@ -16,6 +19,18 @@ export function WalkHud() {
         </div>
       )}
       <div className="absolute top-1/2 left-1/2 size-1.5 -translate-1/2 rounded-full bg-white shadow ring-1 ring-black/40" />
+      {ready && door && (
+        <button
+          type="button"
+          tabIndex={-1}
+          onClick={toggleNearDoor}
+          className={`absolute top-[58%] left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-3 py-1.5 text-sm text-white shadow ${touch ? "pointer-events-auto" : ""}`}
+          data-testid="door-hint"
+        >
+          {!touch && <kbd className="mr-1.5 rounded bg-white/25 px-1.5 font-sans text-xs">E</kbd>}
+          {door.open ? "Kapıyı kapat" : "Kapıyı aç"}
+        </button>
+      )}
       {touch ? (
         <Button
           size="sm"
@@ -27,7 +42,7 @@ export function WalkHud() {
         </Button>
       ) : (
         <p className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded bg-black/50 px-2 py-1 text-xs text-white">
-          ESC: çık
+          WASD: yürü · Shift: koş · E: kapı · ESC: çık
         </p>
       )}
     </div>

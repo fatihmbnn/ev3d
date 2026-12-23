@@ -21,7 +21,8 @@ import { joinTags, MeshBuffer, setVertexTags, toGeometry } from "./buildGeometry
  * per material for the whole floor (three draw calls however many openings there are).
  */
 
-export type JoineryMaterial = "white" | "dark" | "glass";
+/** "groove" is the shadow line around the panels of white doors. */
+export type JoineryMaterial = "white" | "dark" | "groove" | "glass";
 type Buffers = Record<JoineryMaterial, MeshBuffer>;
 
 /** Local frame of an opening or leaf: s along `dir`, l along `normal`, y up. */
@@ -39,7 +40,12 @@ function box(b: MeshBuffer, f: Frame, s: Range, l: Range, y: Range) {
   b.pushPrism(poly, y[0], y[1], y[0] > 1e-6);
 }
 
-const LINING = 0.035;
+export const LINING = 0.035;
+/** A drawn sliding door is pushed open by this share of its leaf. */
+export const SLIDE_SHARE = 0.68;
+/** Width of the leaf that opens; wide balcony doors have fixed glass beside it. */
+export const balconyLeafWidth = (o: { type: string; width: number }, clear: number) =>
+  o.type === "balcony_door" && o.width > 1.25 ? Math.min(0.9, o.width * 0.5) : 2 * clear;
 const CASING_WIDTH = 0.06;
 const CASING_DEPTH = 0.018;
 /** Doors stand open as drawn on the plan, a little short of the wall. */
@@ -160,6 +166,14 @@ function door(
     ] as const) {
       box(mat, leaf, [m, w - m], [l[0] - 0.005, l[0]], [p0, p1]);
       box(mat, leaf, [m, w - m], [l[1], l[1] + 0.005], [p0, p1]);
+      if (entrance) continue;
+      // Without a shadow line a closed white door disappears in a white wall.
+      const g = 0.012;
+      for (const face of [
+        [l[0] - 0.0015, l[0]],
+        [l[1], l[1] + 0.0015],
+      ] as const)
+        frameOf(b.groove, leaf, [m - g, w - m + g], face, [p0 - g, p1 + g], g, true);
     }
   }
   handle(entrance ? b.white : b.dark, leaf, w - 0.055, l[0], l[1]);
@@ -215,7 +229,7 @@ function slidingDoor(b: Buffers, f: Frame, o: Opening, wall: Wall, startLeaf: St
   const y: Range = [0.018, o.height - 0.045];
   panel(b, "dark", f, [-inner, 0.025], [-0.045, -0.008], y);
   // Pushed two thirds open: the way to the balcony is free.
-  const slide = inner * 0.68;
+  const slide = inner * SLIDE_SHARE;
   startLeaf({ kind: "slide", travel: scale(f.dir, slide) });
   const s: Range = [-0.025 - slide, inner - slide];
   panel(b, "dark", f, s, [0.008, 0.045], y);
@@ -229,7 +243,7 @@ function balconyDoor(b: Buffers, f: Frame, o: Opening, wall: Wall, startLeaf: St
   frameOf(b.dark, f, [-half, half], [-depth / 2, depth / 2], [0, o.height], 0.045, false);
   const atStart = o.swing !== "right";
   const clear = half - 0.045;
-  const leafW = o.width > 1.25 ? Math.min(0.9, o.width * 0.5) : 2 * clear;
+  const leafW = balconyLeafWidth(o, clear);
   const y: Range = [0.01, o.height - 0.05];
   const side = o.swingSide === "back" ? -1 : 1;
   if (leafW < 2 * clear - 0.1) {
@@ -271,11 +285,17 @@ export interface Joinery {
 
 /** All doors, windows and railings of a floor, merged per material. */
 export function buildJoinery(floor: Pick<Floor, "walls" | "openings" | "rooms">): Joinery {
-  const b: Buffers = { white: new MeshBuffer(), dark: new MeshBuffer(), glass: new MeshBuffer() };
+  const b: Buffers = {
+    white: new MeshBuffer(),
+    dark: new MeshBuffer(),
+    groove: new MeshBuffer(),
+    glass: new MeshBuffer(),
+  };
   const walls = new Map(floor.walls.map((w) => [w.id, w]));
   const pieces: JoineryPiece[] = [];
   const start = (piece: JoineryPiece) => {
-    b.white.piece = b.dark.piece = b.glass.piece = pieces.push(piece) - 1;
+    const index = pieces.push(piece) - 1;
+    for (const buffer of Object.values(b)) buffer.piece = index;
   };
   for (const o of floor.openings) {
     const wall = walls.get(o.wallId);
@@ -309,6 +329,7 @@ export function buildJoinery(floor: Pick<Floor, "walls" | "openings" | "rooms">)
     geometries: {
       white: toGeometry([b.white]),
       dark: toGeometry([b.dark]),
+      groove: toGeometry([b.groove]),
       glass: toGeometry([b.glass]),
     },
     pieces,
@@ -317,7 +338,12 @@ export function buildJoinery(floor: Pick<Floor, "walls" | "openings" | "rooms">)
 }
 
 /** Colours of the opaque joinery, painted per vertex so that all of it is one draw call. */
-const SOLID_COLOURS = { white: "#f3f1ec", dark: "#26282b", baseboard: "#f4f1ec" } as const;
+const SOLID_COLOURS = {
+  white: "#f3f1ec",
+  dark: "#26282b",
+  groove: "#a8a398",
+  baseboard: "#f4f1ec",
+} as const;
 
 /** Frames, leaves, railings and baseboards as one vertex-coloured geometry; null when empty. */
 export function solidJoinery(

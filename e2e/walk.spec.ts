@@ -45,6 +45,43 @@ test.describe("walk mode (desktop)", () => {
     await expect.poll(() => player(page)).toBeNull();
   });
 
+  test("doors close behind the walker, open on approach and by hand", async ({ page }) => {
+    await enterWalk(page);
+    // Kitchen door of the sample: opening on the wall z = 5 at x = 7.3.
+    const id = await page.evaluate(async () => {
+      const plan = (await (await fetch("/samples/daire-2-1.json")).json()) as {
+        floors: {
+          walls: { id: string; a: { x: number; y: number }; b: { x: number; y: number } }[];
+          openings: { id: string; wallId: string; type: string; offset: number }[];
+        }[];
+      };
+      const f = plan.floors[0]!;
+      return f.openings.find((o) => {
+        const w = f.walls.find((x) => x.id === o.wallId)!;
+        const len = Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y);
+        const x = w.a.x + ((w.b.x - w.a.x) * o.offset) / len;
+        return w.a.y === 5 && w.b.y === 5 && o.type === "door" && Math.abs(x - 7.3) < 0.3;
+      })!.id;
+    });
+    const door = () => page.evaluate((id) => window.__ev3d!.door(id), id);
+    await expect.poll(door, { timeout: 10_000 }).toBe(0);
+
+    await teleport(page, 7.3, 6.4, 0);
+    await expect(page.getByTestId("door-hint")).toContainText("Kapıyı aç");
+    await page.keyboard.press("KeyE");
+    await expect(page.getByTestId("door-hint")).toContainText("Kapıyı kapat");
+    await expect.poll(door).toBe(1);
+    await page.keyboard.press("KeyE");
+    await expect.poll(door).toBe(0);
+
+    await page.keyboard.down("KeyW");
+    await expect.poll(async () => (await player(page))!.z, { timeout: 10_000 }).toBeLessThan(4.6);
+    await page.keyboard.up("KeyW");
+    expect(await door()).toBeGreaterThan(0.4);
+    await teleport(page, 9, 6.5, 0);
+    await expect.poll(door, { timeout: 10_000 }).toBe(0);
+  });
+
   test("switches to the top view", async ({ page }) => {
     await page.goto("/?sample=2+1");
     await page.getByRole("button", { name: "Kuşbakışı" }).click();

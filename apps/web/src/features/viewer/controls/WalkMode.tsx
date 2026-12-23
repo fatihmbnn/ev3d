@@ -11,9 +11,12 @@ import {
   type RapierRigidBody,
 } from "@react-three/rapier";
 import type { KinematicCharacterController } from "@dimforge/rapier3d-compat";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { loadPlanModel, type LoadedModel, type ModelInfo } from "@/features/model/sceneModel";
 import { isTouchDevice, useViewerStore, type WalkSpawn } from "@/store/viewerStore";
+import { doorValue, listDoors, type Walker } from "../house/doors";
+import { toggleNearDoor } from "./doorToggle";
+import { WalkDoors } from "./WalkDoors";
 import {
   CAPSULE_CENTER,
   CAPSULE_HALF_HEIGHT,
@@ -45,6 +48,8 @@ interface WalkModeProps {
 /** First-person walking: Rapier world with box colliders for the walls and a capsule player. */
 export default function WalkMode({ floor, spawn, active, model }: WalkModeProps) {
   const boxes = useMemo(() => wallColliderBoxes(floor.walls, floor.openings), [floor]);
+  const doors = useMemo(() => (model ? [] : listDoors(floor)), [floor, model]);
+  const walkerRef = useRef<Walker | null>(null);
   const [mesh, setMesh] = useState<LoadedModel["collider"] | null>(null);
   useEffect(() => {
     if (!model) return;
@@ -68,7 +73,8 @@ export default function WalkMode({ floor, spawn, active, model }: WalkModeProps)
         ))}
         {mesh && <TrimeshCollider args={[mesh.vertices, mesh.indices]} />}
       </RigidBody>
-      <Player spawn={spawn} elevation={floor.elevation} active={active} />
+      <WalkDoors doors={doors} elevation={floor.elevation} walkerRef={walkerRef} active={active} />
+      <Player spawn={spawn} elevation={floor.elevation} active={active} walkerRef={walkerRef} />
     </Physics>
   );
 }
@@ -80,6 +86,7 @@ declare global {
       player: () => { x: number; y: number; z: number; yaw: number } | null;
       teleport: (x: number, z: number, yaw: number) => void;
       input: typeof walkInput;
+      door: (id: string) => number;
       frames: () => number;
     };
   }
@@ -89,10 +96,13 @@ function Player({
   spawn,
   elevation,
   active,
+  walkerRef,
 }: {
   spawn: WalkSpawn;
   elevation: number;
   active: boolean;
+  /** Position and speed for the doors. */
+  walkerRef: RefObject<Walker | null>;
 }) {
   const body = useRef<RapierRigidBody>(null);
   const collider = useRef<RapierCollider>(null);
@@ -123,6 +133,7 @@ function Player({
         useViewerStore.getState().setMode("orbit");
         return;
       }
+      if (e.code === "KeyE" && !e.repeat) toggleNearDoor();
       walkInput.keys.add(e.code);
     };
     const up = (e: KeyboardEvent) => walkInput.keys.delete(e.code);
@@ -136,9 +147,9 @@ function Player({
       else if (locked) useViewerStore.getState().setMode("orbit"); // ESC released the lock
     };
     const click = () => {
-      if (!isTouchDevice() && document.pointerLockElement !== canvas) {
-        canvas?.requestPointerLock()?.catch?.(() => undefined);
-      }
+      if (isTouchDevice()) return;
+      if (document.pointerLockElement === canvas) toggleNearDoor();
+      else canvas?.requestPointerLock()?.catch?.(() => undefined);
     };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
@@ -173,6 +184,7 @@ function Player({
         vertical.current.vy = 0;
       },
       input: walkInput,
+      door: doorValue,
       frames: () => frames.current,
     };
     return () => {
@@ -191,8 +203,17 @@ function Player({
     look.current.yaw += l.yaw;
     look.current.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, look.current.pitch + l.pitch));
     const axes = inputAxes(walkInput.keys, walkInput.joyForward, walkInput.joyRight);
-    const m = stepCharacter(ctrl, col, moveDelta(axes, look.current.yaw, dt), vertical.current, dt);
+    // The wanted speed, not the achieved one: a closed door in the way must still open.
+    const want = moveDelta(axes, look.current.yaw, dt);
+    const m = stepCharacter(ctrl, col, want, vertical.current, dt);
     const p = b.translation();
+    walkerRef.current = {
+      x: p.x + m.x,
+      z: p.z + m.z,
+      vx: want.x / Math.max(dt, 1e-3),
+      vz: want.z / Math.max(dt, 1e-3),
+      yaw: look.current.yaw,
+    };
     b.setNextKinematicTranslation({ x: p.x + m.x, y: p.y + m.y, z: p.z + m.z });
     camera.position.set(p.x + m.x, p.y + m.y + EYE_OFFSET, p.z + m.z);
     camera.rotation.set(look.current.pitch, look.current.yaw, 0, "YXZ");

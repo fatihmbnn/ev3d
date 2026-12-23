@@ -4,7 +4,8 @@ const bar = (page: Page) => page.getByTestId("show-bar");
 /** Highest point of the walls right now. */
 const wallTop = (page: Page) =>
   page.evaluate(() => {
-    const rig = (window as unknown as { __ev3dRig?: { three: () => { scene: unknown } } }).__ev3dRig;
+    const rig = (window as unknown as { __ev3dRig?: { three: () => { scene: unknown } } })
+      .__ev3dRig;
     if (!rig) return -99;
     const scene = rig.three().scene as {
       getObjectByName: (n: string) => {

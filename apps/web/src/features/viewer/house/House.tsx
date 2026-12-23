@@ -1,5 +1,5 @@
 import { labelPoint, type Floor } from "@ev3d/plan-core";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import type { Mesh } from "three";
 import {
@@ -8,8 +8,12 @@ import {
   buildWallsGeometry,
   thresholdStrips,
 } from "./buildGeometry";
+import { useFurnitureStore } from "@/features/furniture/furnitureStore";
+import { useViewerStore } from "@/store/viewerStore";
 import { buildupNow } from "../buildup/buildup";
+import { vertexTags } from "./buildGeometry";
 import { Deformer, FloorReveal } from "./deform";
+import { doorTarget, doorValue, moveDoor, onDoorMoved, stepDoors } from "./doors";
 import { buildJoinery, solidJoinery } from "./joinery";
 import { ceilingMaterial, floorMaterial, joineryMaterial, wallMaterial } from "./materials";
 
@@ -30,10 +34,10 @@ export function House({ floor, wallHeight, showCeiling = false }: HouseProps) {
     const strips = thresholdStrips(floor);
     const indoor = floor.rooms.filter((r) => r.type !== "balcony");
     const joinery = buildJoinery(floor);
-    const { white, dark, glass } = joinery.geometries;
+    const { white, dark, groove, glass } = joinery.geometries;
     const baseboard = buildBaseboardsGeometry(floor);
-    const solid = solidJoinery({ white, dark, baseboard });
-    for (const g of [white, dark, baseboard]) g.dispose();
+    const solid = solidJoinery({ white, dark, groove, baseboard });
+    for (const g of [white, dark, groove, baseboard]) g.dispose();
     return {
       walls: buildWallsGeometry(floor),
       floors: [...byMaterial].map(([material, rooms]) => ({
@@ -83,10 +87,27 @@ export function House({ floor, wallHeight, showCeiling = false }: HouseProps) {
       })),
     };
   }, [floor, geometries]);
+  const invalidate = useThree((s) => s.invalidate);
+  const doorsDirty = useRef(true);
+  useEffect(() => {
+    // New geometry is built with every door open; bring it to where the doors are.
+    doorsDirty.current = true;
+    invalidate();
+    return onDoorMoved(() => {
+      doorsDirty.current = true;
+      invalidate();
+    });
+  }, [parts, invalidate]);
   const moved = useRef(false);
-  useFrame(() => {
+  useFrame((_, delta) => {
     const build = buildupNow();
-    if (!build && !moved.current) return;
+    const doors = stepDoors(Math.min(delta, 0.05)) || doorsDirty.current;
+    doorsDirty.current = false;
+    if (doors) invalidate();
+    if (!build && !moved.current) {
+      if (doors) for (const j of parts.joinery) j.apply({ open: doorValue });
+      return;
+    }
     // One more pass after the last frame puts everything exactly in its place.
     moved.current = !!build;
     const rise = build && ((x: number, z: number) => build.timeline.rise(build.t, x, z));
@@ -97,7 +118,8 @@ export function House({ floor, wallHeight, showCeiling = false }: HouseProps) {
         const c = geometries.pieces[i]!.center;
         return build.timeline.piece(build.t, c.x, c.z);
       });
-    for (const j of parts.joinery) j.apply(rise && pop ? { rise, pop } : {});
+    for (const j of parts.joinery)
+      j.apply({ open: doorValue, ...(rise && pop ? { rise, pop } : {}) });
     for (const f of parts.floors)
       f.reveal.apply((i) => (build ? build.timeline.room(build.t, f.rooms[i]!.id) : 1));
   });
@@ -118,16 +140,41 @@ export function House({ floor, wallHeight, showCeiling = false }: HouseProps) {
     [geometries],
   );
   const { solid, glass } = geometries;
+
+  // What stands behind a wall or a door cannot be picked through it.
+  const block = (e: ThreeEvent<PointerEvent>) => {
+    if (useViewerStore.getState().mode !== "walk") e.stopPropagation();
+  };
+  const deselect = (e: ThreeEvent<MouseEvent>) => {
+    if (useViewerStore.getState().mode === "walk" || e.delta > 4) return;
+    e.stopPropagation();
+    useFurnitureStore.getState().select(null);
+  };
+  /** A click on a door in the maket opens or closes it. */
+  const onClick = (e: ThreeEvent<MouseEvent>) => {
+    const { mode, photo, show } = useViewerStore.getState();
+    if (mode === "walk" || photo || show || e.delta > 4 || !e.face) return;
+    const label = vertexTags((e.object as Mesh).geometry)?.piece[e.face.a];
+    const piece = label === undefined ? undefined : geometries.pieces[label];
+    const door =
+      piece?.openingId !== undefined &&
+      geometries.pieces.some((p) => p.leaf && p.openingId === piece.openingId);
+    if (!door) return;
+    e.stopPropagation();
+    moveDoor(piece.openingId!, doorTarget(piece.openingId!) > 0 ? 0 : 1);
+  };
   return (
     <group position-y={floor.elevation} name={`floor-${floor.id}`}>
       <mesh
         geometry={geometries.walls.geometry}
         material={wallMaterials}
         name="duvarlar"
+        onPointerDown={block}
+        onClick={deselect}
         castShadow
         receiveShadow
       />
-      <group name="dograma">
+      <group name="dograma" onPointerDown={block} onClick={onClick}>
         {solid && (
           <mesh geometry={solid} material={joineryMaterial("solid")} castShadow receiveShadow />
         )}
