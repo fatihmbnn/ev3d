@@ -98,14 +98,26 @@
 - Modelin okuması çalıştırmadan çalıştırmaya biraz değişiyor; aynı kodla bir koşu, yük altında bir parça kaybolduğu için 11/14 verdi. Kaybolan parça artık yeniden deneniyor.
 - Sentetik set gerilemedi: temiz duvarlar 40/40, eğik fotoğraf planında odalar 4/6 → 6/6, el çizimi 3/7 → 7/7 duvar (kontur yolu yalnızca ince çizgili CAD çizimlerine açılıyor).
 
+## Çizimden eşyalı maket (2026-12-23)
+- Hedef: broşür tarzı bir kat planı yüklenince, örnek gösterilen gönderideki gibi eşyalı ve bitmiş görünen maket çıkması.
+- Okuma: balkon ve korkuluk, sürgülü cam kapı, çizilmiş eşya sembolleri (yatak, dolap, koltuk, masa, mutfak, banyo, bitki, halı), adsız odaların eşyadan adlandırılması, renkli CAD çizimlerinde komşu duvar kalıntılarının atılması.
+- 3D: gerçek kapı/pencere/korkuluk doğraması, koyu duvar kesiti, balıksırtı parke, çizim modelin altında kâğıt olarak, daha canlı ton. Katalog 43 → 61 eşya (18 yeni Blender modeli; hepsi `validate_asset.mjs`'den geçti).
+- "Boş odaları döşe" düğmesi (Eşyalar paneli) eşyası çizilmemiş odaları türüne göre döşüyor.
+- Broşür planı (`10-brosur-3-1`, sentetik): 13/13 duvar, 13/13 kapı/pencere, 8/8 oda, 39/39 eşya; tarayıcıda uçtan uca test ediliyor (`e2e/import.spec.ts`).
+- Kullanıcının gerçek planı (uygulama yolu, yerel model açık, ~3 dk): **14/14 oda** (ad + alan + kaplama), **15/15 kapı, 4/4 pencere**, 14 eşya sembolü. Rapor `tests/fixtures/real/RAPOR.md`.
+- Sentetik set: temiz planlarda 53/53 duvar, fazla duvar yok. 50 eşyalı sahne orta profilde 60 FPS, 144 çizim çağrısı.
+- Görsel QA: 4 kamera + gece incelendi, hata yok. Görünüm bilerek değişti (%8–30 piksel farkı); `tests/visual/baseline/` kullanıcı onayı bekliyor.
+
 ## Açık sorunlar
-- "50 eşya, 60 FPS" E2E testi yük altında eşiğin (58) altına düşüyor: 2026-12-23'te 18–58 arası, `normalize.ts`'in önceki hâliyle de aynı. Bilgisayar boştayken yeniden ölçülmeli.
+- Eşya tanıma yalnız sentetik broşür planında ve bir gerçek CAD planında ölçüldü. Başka çizim tarzlarında (ilan görselleri, elle çizim) bazı semboller kaçabilir; kaçan oda "Boş odaları döşe" ile doldurulur ama eşyalar çizimdeki yerinde olmaz.
+- Merdiven ve asansör 3D'de modellenmiyor; renkli CAD çiziminde dairenin dışında kalan merdiven holü plana alınmıyor.
+- "50 eşya, 60 FPS" E2E testi başka ağır iş çalışırken eşiğin (58) altına düşebiliyor; tek başına 60.0.
 - Blender MCP için Blender içinde `blender-mcp` eklentisinin (addon.py) kurulup "Connect" edilmesi gerekiyor (kullanıcı adımı).
 - Ana bundle 469 KB gzip; lazy: Rapier 851 KB (Gez), web-ifc 424 KB, pdf.js 134 KB, post-process 185 KB, editör 113 KB.
 - Vite, basis transcoder'ı `assets/` altına da hash'li kopyalıyor (dist'te ~585 KB fazlalık); `/basis/` kopyası kullanılıyor.
 - Küçük: süpürgelik üst kenarında DPR 1'de hafif kesiklik; gece dış görünüm çok karanlık (ay ışığı denenebilir); `THREE.Clock` uyarısı r3f'ten, D3D X3595 shader uyarısı (N8AO).
 - Mod geçişi Gez'e ~2 sn sürüyor (ilk seferde Rapier yüklemesi dahil); istenirse kısaltılabilir.
-- Kapı/pencere modelleri (§7.5) ve maket modunda kameraya bakan duvarların kesilmesi henüz yok.
+- Maket modunda kameraya bakan duvarların kesilmesi henüz yok (kapı/pencere doğramaları 2026-12-23'te eklendi).
 - COOP/COEP header'ları eklendi ama ORT bir worker içinde çalışınca WASM thread'leri takılıyor (onnxruntime-web 1.31, `proxy: true` ile de); analiz worker'ında tek thread (~15 sn/çıkarım, ana thread'de 4 thread ~4 sn). WebGPU bu modelde çalışmıyor (`ceil_mode` MaxPool desteklenmiyor). Production barındırmada da COOP/COEP gerekli.
 - Resim import: ML modeli sentetik sette isabeti artırmıyor (CV zaten tam); katkısı güven puanında. Gerçek ilan/foto planlarıyla ölçülmeli (kullanıcı planları eklenebilir). Fotoğraf fixture'ında hol saplama duvarı ve küçük odaların adları kaçıyor; küçük yazılı oda adları (Banyo, WC, Hol) OCR'da sık kaçıyor.
 - Resim import kapsam dışı kalanlar: kâğıt köşesi bulunamazsa elle 4 köşe işaretleme. Model lisansı ticari olmayan kullanım (KARARLAR).

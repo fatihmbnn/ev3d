@@ -95,7 +95,7 @@ for (const f of files) {
         `${m ? m.floorMaterial : "—"}${floorOk ? "" : " ✗"} | ${pass ? "✅" : "❌"} |`,
     );
   }
-  const doors = r.openings.filter((o) => o.type === "door").length;
+  const doors = r.openings.filter((o) => /door$/.test(o.type)).length;
   const windows = r.openings.filter((o) => o.type === "window").length;
   if (ok < expected.rooms.length) failed++;
   lines.push(

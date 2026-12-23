@@ -47,6 +47,8 @@ const makeBridge = (): FurnitureBridge => ({
   catalog: new Map([[chair.id, chair]]),
   ctx: { faces: [], solids: [], others: [], wallHeight: 2.7 },
   rooms: [],
+  openings: [],
+  wallHeight: 2.7,
   walls,
   toFloor: () => ({ x: 2, z: 2 }),
   viewCenter: () => ({ x: 2, z: 2 }),

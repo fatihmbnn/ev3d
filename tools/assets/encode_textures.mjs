@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Encodes cached Poly Haven textures to KTX2 (Basis) and copies HDRIs into apps/web/public/assets.
 // Writes apps/web/public/assets/textures/materials.json with the real-world tile size of each set.
-// Usage: node tools/assets/encode_textures.mjs
+// Usage: node tools/assets/encode_textures.mjs [texture name ...]  (default: all + HDRIs)
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,6 +12,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const cache = path.join(here, ".cache", "polyhaven");
 const out = path.resolve(here, "../../apps/web/public/assets");
 const config = JSON.parse(await readFile(path.join(here, "polyhaven.config.json"), "utf8"));
+
+const only = process.argv.slice(2);
 
 const imageDecoder = async (buffer) => {
   const img = jpeg.decode(buffer, {
@@ -54,8 +56,10 @@ const MAP_OPTIONS = {
 await mkdir(path.join(out, "textures"), { recursive: true });
 await mkdir(path.join(out, "hdri"), { recursive: true });
 
-const manifest = {};
+const manifestFile = path.join(out, "textures", "materials.json");
+const manifest = only.length ? JSON.parse(await readFile(manifestFile, "utf8")) : {};
 for (const t of config.textures) {
+  if (only.length && !only.includes(t.name)) continue;
   const info = JSON.parse(await readFile(path.join(cache, `${t.name}_info.json`), "utf8"));
   const maps = {};
   for (const [suffix, options] of Object.entries(MAP_OPTIONS)) {
@@ -75,18 +79,16 @@ for (const t of config.textures) {
   manifest[t.name] = {
     maps,
     size: { w: w / 1000, h: h / 1000 },
+    ...(info.rotation ? { rotation: info.rotation } : {}),
     source: `https://polyhaven.com/a/${t.id}`,
     title: info.name,
     authors: Object.keys(info.authors ?? {}),
     license: "CC0",
   };
 }
-await writeFile(
-  path.join(out, "textures", "materials.json"),
-  JSON.stringify(manifest, null, 2) + "\n",
-);
+await writeFile(manifestFile, JSON.stringify(manifest, null, 2) + "\n");
 
-for (const h of config.hdri) {
+for (const h of only.length ? [] : config.hdri) {
   for (const r of h.resolutions) {
     await copyFile(
       path.join(cache, `${h.name}_${r}.hdr`),

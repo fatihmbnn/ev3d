@@ -36,14 +36,16 @@ const ROOM_WORDS: [RegExp, string, Room["type"]][] = [
     "Ebeveyn Yatak Odası",
     "bedroom",
   ],
-  [/^(yatakodasi|yatakod|yodasi|yatak|cocukodasi|cocuk|bedroom)$/, "Yatak Odası", "bedroom"],
+  [/^(cocukodasi|cocukod|codasi|cocuk|gencodasi)$/, "Çocuk Odası", "bedroom"],
+  [/^(yatakodasi|yatakod|yodasi|yatak|bedroom)$/, "Yatak Odası", "bedroom"],
   [/^(mutfak|kitchen|acikmutfak|amerikanmutfak)$/, "Mutfak", "kitchen"],
   [
     /^(eb[vw]y?banyo|eb[vw]y?banyosu|ebevbanyo|ebeveynbanyo|ebeveynbanyosu|ebanyo)$/,
     "Ebeveyn Banyosu",
     "bathroom",
   ],
-  [/^(banyo|bathroom|bath|dus)$/, "Banyo", "bathroom"],
+  [/^(banyo|bathroom|bath)$/, "Banyo", "bathroom"],
+  [/^(dus|dusakabin|shower)$/, "Duş", "bathroom"],
   [/^(lv|lavabo)$/, "Lavabo", "wc"],
   [/^(wc|tuvalet|toilet)$/, "WC", "wc"],
   [/^(gholu|ghol|geceholu|gecehol)$/, "Gece Holü", "hall"],
@@ -57,6 +59,11 @@ const ROOM_WORDS: [RegExp, string, Room["type"]][] = [
   [/^(calismaodasi|calisma|ofis)$/, "Çalışma Odası", "other"],
 ];
 
+const LONG_NAMES: [string, string, Room["type"]][] = [
+  ["ebeveynyatakodasi", "Ebeveyn Yatak Odası", "bedroom"],
+  ["ebeveynbanyosu", "Ebeveyn Banyosu", "bathroom"],
+];
+
 /** "Y.ODASI 2" → { name: "Yatak Odası 2", type: "bedroom" }; null when not a room word. */
 export function roomFromText(text: string): { name: string; type: Room["type"] } | null {
   const folded = foldText(text);
@@ -66,6 +73,9 @@ export function roomFromText(text: string): { name: string; type: Room["type"] }
   for (const [re, name, type] of ROOM_WORDS) {
     if (re.test(key)) return { name: num ? `${name} ${num[1]}` : name, type };
   }
+  // A long name with its start or end lost ("EYN YATAK OD." under a furniture line).
+  const whole = key.length >= 8 && LONG_NAMES.find(([full]) => full.includes(key));
+  if (whole) return { name: whole[1], type: whole[2] };
   return null;
 }
 

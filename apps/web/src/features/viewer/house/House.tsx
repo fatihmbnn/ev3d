@@ -2,8 +2,14 @@ import type { Floor } from "@ev3d/plan-core";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import type { Mesh } from "three";
-import { buildBaseboardsGeometry, buildRoomSurface, buildWallsGeometry } from "./buildGeometry";
-import { baseboardMaterial, ceilingMaterial, floorMaterial, wallMaterial } from "./materials";
+import {
+  buildBaseboardsGeometry,
+  buildRoomSurface,
+  buildWallsGeometry,
+  thresholdStrips,
+} from "./buildGeometry";
+import { buildJoinery, solidJoinery } from "./joinery";
+import { ceilingMaterial, floorMaterial, joineryMaterial, wallMaterial } from "./materials";
 
 interface HouseProps {
   floor: Floor;
@@ -19,22 +25,36 @@ export function House({ floor, wallHeight, showCeiling = false }: HouseProps) {
     for (const room of floor.rooms) {
       byMaterial.set(room.floorMaterial, [...(byMaterial.get(room.floorMaterial) ?? []), room]);
     }
+    const strips = thresholdStrips(floor);
+    const indoor = floor.rooms.filter((r) => r.type !== "balcony");
+    const { white, dark, glass } = buildJoinery(floor).geometries;
+    const baseboard = buildBaseboardsGeometry(floor);
+    const solid = solidJoinery({ white, dark, baseboard });
+    for (const g of [white, dark, baseboard]) g.dispose();
     return {
       walls: buildWallsGeometry(floor),
       floors: [...byMaterial].map(([material, rooms]) => ({
         material,
-        geometry: buildRoomSurface(rooms, floor.walls, 0, "up"),
+        geometry: buildRoomSurface(
+          rooms,
+          floor.walls,
+          0,
+          "up",
+          strips.filter((s) => rooms.some((r) => r.id === s.roomId)).map((s) => s.polygon),
+        ),
       })),
-      ceiling: buildRoomSurface(floor.rooms, floor.walls, wallHeight, "down"),
-      baseboards: buildBaseboardsGeometry(floor),
+      ceiling: buildRoomSurface(indoor, floor.walls, wallHeight, "down", [], false),
+      solid,
+      glass,
     };
   }, [floor, wallHeight]);
 
   useEffect(
     () => () => {
-      geometries.walls.dispose();
+      geometries.walls.geometry.dispose();
+      geometries.solid?.dispose();
+      geometries.glass.dispose();
       geometries.ceiling.dispose();
-      geometries.baseboards.dispose();
       for (const f of geometries.floors) f.geometry.dispose();
     },
     [geometries],
@@ -51,10 +71,28 @@ export function House({ floor, wallHeight, showCeiling = false }: HouseProps) {
     m.castShadow = on;
   });
 
-  const wall = wallMaterial();
+  const wallMaterials = useMemo(
+    () => geometries.walls.materials.map((id) => wallMaterial(id)),
+    [geometries],
+  );
+  const { solid, glass } = geometries;
   return (
     <group position-y={floor.elevation} name={`floor-${floor.id}`}>
-      <mesh geometry={geometries.walls} material={[wall, wall]} castShadow receiveShadow />
+      <mesh
+        geometry={geometries.walls.geometry}
+        material={wallMaterials}
+        name="duvarlar"
+        castShadow
+        receiveShadow
+      />
+      <group name="dograma">
+        {solid && (
+          <mesh geometry={solid} material={joineryMaterial("solid")} castShadow receiveShadow />
+        )}
+        {glass.getAttribute("position").count > 0 && (
+          <mesh geometry={glass} material={joineryMaterial("glass")} />
+        )}
+      </group>
       {geometries.floors.map((f) => (
         <mesh
           key={f.material}
@@ -70,7 +108,6 @@ export function House({ floor, wallHeight, showCeiling = false }: HouseProps) {
         visible={showCeiling}
         castShadow={showCeiling}
       />
-      <mesh geometry={geometries.baseboards} material={baseboardMaterial()} receiveShadow />
     </group>
   );
 }

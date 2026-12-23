@@ -4,6 +4,7 @@
   ],
   "textures": [
     { "id": "wood_floor", "name": "parquet_oak" },
+    { "id": "wood_floor", "name": "parquet_herringbone", "composedBy": "compose_herringbone.mjs" },
     { "id": "dark_wooden_planks", "name": "parquet_walnut" },
     { "id": "long_white_tiles", "name": "tile_white" },
     { "id": "large_grey_tiles", "name": "tile_grey" },

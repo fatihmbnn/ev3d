@@ -7,6 +7,9 @@ import {
   buildBaseboardsGeometry,
   buildRoomSurface,
   buildWallsGeometry,
+  thresholdStrips,
+  WALL_CAP,
+  WALL_OUTSIDE,
 } from "./buildGeometry";
 
 const raw = JSON.parse(
@@ -17,15 +20,18 @@ const floor = normalizePlan(Plan.parse(raw)).plan.floors[0]!;
 const values = (g: BufferGeometry, name: string) => Array.from(g.getAttribute(name).array);
 
 describe("house geometry", () => {
-  it("builds walls from floor to 2.7 m with finite data and two material groups", () => {
-    const g = buildWallsGeometry(floor);
+  it("builds walls from floor to 2.7 m with finite data and one group per finish", () => {
+    const { geometry: g, materials } = buildWallsGeometry(floor);
     expect(values(g, "position").every(Number.isFinite)).toBe(true);
     expect(g.boundingBox!.min.y).toBeCloseTo(0, 5);
     expect(g.boundingBox!.max.y).toBeCloseTo(2.7, 5);
     // Exterior wall outer faces sit half a thickness outside the center lines.
     expect(g.boundingBox!.min.x).toBeCloseTo(-0.125, 5);
     expect(g.boundingBox!.max.z).toBeCloseTo(9.125, 5);
-    expect(g.groups.map((gr) => gr.materialIndex)).toEqual([0, 1]);
+    expect(g.groups.map((gr) => gr.materialIndex)).toEqual(materials.map((_, i) => i));
+    expect(new Set(materials)).toEqual(
+      new Set([WALL_OUTSIDE, WALL_CAP, ...floor.rooms.map((r) => r.wallMaterial)]),
+    );
   });
 
   it("points every floor normal up and every ceiling normal down", () => {
@@ -53,5 +59,12 @@ describe("house geometry", () => {
     const g = buildBaseboardsGeometry(floor);
     expect(g.boundingBox!.max.y).toBeCloseTo(BASEBOARD_HEIGHT, 5);
     expect(values(g, "position").length).toBeGreaterThan(0);
+  });
+
+  it("lays a floor strip in every doorway and none under windows", () => {
+    const doors = floor.openings.filter((o) => o.sill === 0);
+    const strips = thresholdStrips(floor);
+    expect(strips).toHaveLength(doors.length);
+    expect(strips.every((s) => floor.rooms.some((r) => r.id === s.roomId))).toBe(true);
   });
 });

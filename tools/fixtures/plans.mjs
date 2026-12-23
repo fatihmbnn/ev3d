@@ -12,7 +12,7 @@ const sample = JSON.parse(
   await readFile(join(root, "apps", "web", "public", "samples", "daire-2-1.json"), "utf8"),
 );
 
-const THICK = { exterior: 0.25, interior: 0.12 };
+const THICK = { exterior: 0.25, interior: 0.12, railing: 0.06 };
 
 function fromCompact(key, b) {
   const walls = b.walls.map(([ax, ay, bx, by, kind], i) => ({
@@ -20,7 +20,7 @@ function fromCompact(key, b) {
     a: { x: ax, y: ay },
     b: { x: bx, y: by },
     thickness: THICK[kind],
-    height: 2.7,
+    height: kind === "railing" ? 1.05 : 2.7,
     kind,
   }));
   const openings = b.openings.map(([wi, type, offset, width, swing], i) => ({
@@ -39,7 +39,16 @@ function fromCompact(key, b) {
     for (let k = 0; k < flat.length; k += 2) polygon.push({ x: flat[k], y: flat[k + 1] });
     return { id: `r${i}`, name, type, polygon };
   });
-  return { id: key, name: b.name, walls, openings, rooms };
+  // [kind, x, y, front direction (deg, 0 = +y, 90 = +x), width, depth], centre in metres.
+  const furniture = (b.furniture ?? []).map(([kind, x, y, rotation, w, d]) => ({
+    kind,
+    x,
+    y,
+    rotation,
+    w,
+    d,
+  }));
+  return { id: key, name: b.name, walls, openings, rooms, furniture };
 }
 
 function fromSample() {

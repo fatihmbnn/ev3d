@@ -147,4 +147,22 @@
 - **Duvar uçları gövdeye üç kez oturtuluyor** (`normalizeWalls`): kendisi de kayan bir duvara oturan uç bir miktar açıkta kalıyor, T birleşimi bölünmüyordu.
 - **Doğru cevap dosyası düzeltildi:** kapı/pencere sayısı 10/6 yerine 15/4. Çizim büyütülüp tek tek sayıldı; önceki sayı hatalıydı.
 - **Okunamayan görüntü parçası yeniden deneniyor:** bilgisayar meşgulken zaman aşımına uğrayan parçanın yazıları sessizce kayboluyordu. Artık sonda bir kez daha deneniyor, yine olmazsa uyarı gösteriliyor.
-- **"Lv." tahmin edilmiyor:** yazı ~8 piksel ve üstünden kapı yayı geçiyor. Taramayı silmek, büyütmek ve odayı armatür sembolünden tanıtmak denendi; model güvenilir cevap vermedi (WC'de tüm armatürlere "var" dedi). Oda "Oda N" kalıyor, 2D ekranda adlandırılıyor.
+- **"Lv." yazısı tahmin edilmiyor** (sonraki bölümde armatürden adlandırılıyor): yazı ~8 piksel ve üstünden kapı yayı geçiyor. Taramayı silmek, büyütmek ve odayı armatür sembolünden tanıtmak denendi; model güvenilir cevap vermedi (WC'de tüm armatürlere "var" dedi). Oda "Oda N" kalıyor, 2D ekranda adlandırılıyor.
+
+## 2026-12-23 — Çizimden eşyalı maket
+Hedef: kullanıcının gösterdiği örnekteki gibi, broşür tarzı bir kat planından eşyalı ve bitmiş görünen bir maket çıkması. O gönderide önerilen üçüncü taraf skill kurulmadı; her şey bu repodaki yerel hatla yapılıyor.
+
+- **Çizilen eşyalar kuralla tanınıyor** (`image/symbols.ts`), modelle değil: ince çizgi maskesindeki dikdörtgenler, kapalı hücreler, ovaller ve D biçimleri oda türüne göre puanlanıyor (yatak = yastıklı dikdörtgen, ocak = dört göz, klozet = D biçimi, lavabo = içinde gider olan D biçimi, tek köşegenli dolap = gardırop...). Sonuç aynı girdi için hep aynı. Broşür test planında 39/39.
+- **Katalog eşyası çizimdeki yerine konuyor** (`plan-core/furnish.ts`): duvara oturtuluyor, çakışanlar atılıyor. Genişlik için şemaya `stretch` eklendi (yalnız yerel X). Ölçek (`scale`) eşit büyüttüğü için tezgâh ve gardırop dizileri duvara tam oturmuyordu. Alan isteğe bağlı, eski planlar geçerli.
+- **Adsız odalar eşyasından adlandırılıyor:** yalnız lavabosu olan küçük oda "Lavabo", eşyasız ve en az üç kapılı oda "Hol". Kullanıcının planında okunamayan "Lv." odası böyle bulundu.
+- **Çizilmemiş eşya kendiliğinden eklenmiyor.** 3D'de Eşyalar → "Boş odaları döşe" düğmesi, boş odaları ve ana eşyası (yatak, koltuk...) eksik odaları türüne göre döşüyor; tek adımda geri alınıyor. İçe aktarma yalnız çizimde olanı, yanına da perde, tablo ve lamba gibi küçük tamamlayıcıları koyuyor.
+- **Balkonlar:** evin dışında ince çizgiyle kapanan alan balkon sayılıyor (`image/railings.ts`), çevresi 1.05 m korkuluk. Renkli CAD çiziminde yalnız balkona bakan dış duvarlar da korkuluğa çevriliyor; dolgulu çizimde ev duvarı kadar kalın balkon kenarı duvar kalıyor. Balkona açılan, kanadı çizilmemiş geniş boşluk sürgülü cam kapı.
+- **Komşu dairenin kesik duvarları atılıyor** (yalnız renkli CAD çizimleri): ucu açık ve hiçbir odaya değmeyen duvarlar ile üstlerindeki boşluklar. Dış duvara yapışık ikinci "duvar" da atılıyor (`dropTwinWalls`): merdiven basamaklarının çizgileri mutfağın yanında 40 cm'lik bir duvar sanılıyordu. 0.6 m'den dar, kanatsız boşluklar geçit sayılmıyor.
+- **Eşya maskesi CAD çiziminde yalnız gri/siyah çizgilerden:** renkli taramalar sembolleri örtüyordu.
+- **Kapı ve pencereler gerçek doğrama** (`house/joinery.ts`): kasa, kanat, cam, kol, denizlik. Duvar üst kesiti koyu gri.
+- **Çizim bütçesi:** 50 eşyalı sahne doğramalarla 162 çağrıya çıkmıştı. Kapı, pencere, korkuluk ve süpürgelik tek köşe renkli geometride birleşti; dolu bir gövdenin içinde ya da hemen altında kalan parçalar (kulp, tezgâh üstü, kısa ayak) ayrıca gölge çizmiyor (`shadowCasters.ts`); bloom 8 yerine 6 bulanıklık katmanı kullanıyor. Şimdi 144.
+- **Varsayılan parke balıksırtı** (Poly Haven meşe dokusundan derlendi, CC0); yazıda "Ahşap K." geçen odalarda düz parke kalıyor.
+- **Ton:** pozlama 1.25, AgX'ten sonra hafif doygunluk ve kontrast. AgX tek başına parke ve yeşil dolapları soluk gösteriyordu. Zemin ve altlık kâğıdı bu yüzden koyulaştırıldı.
+- **Çizim modelin altında kâğıt olarak duruyor** (`PlanPaper.tsx`), "Modelin altında çizim" ile kapatılıyor.
+- **Kalibrasyon eşyaları da taşıyor:** `scalePlan` konumları ölçekliyor, eşyanın boyu değişmiyor.
+- **Broşür fixture'ı özgün:** gönderideki plan telifli olduğu için repoya alınmadı; aynı çizim tarzında kendi planımız üretildi (`10-brosur-3-1`).

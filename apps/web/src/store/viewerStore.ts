@@ -42,6 +42,9 @@ interface ViewerState {
   rig: SceneRig | null;
   /** Bumped when the user stops moving the camera (the view is worth saving). */
   viewVersion: number;
+  /** Shows the imported drawing under the model. */
+  paper: boolean;
+  setPaper: (paper: boolean) => void;
   /** Photo mode: the path tracer owns the canvas. */
   photo: boolean;
   /** The post-processing composer is mounted and draws each frame. */
@@ -73,6 +76,8 @@ export const useViewerStore = create<ViewerState>()((set) => ({
   rig: null,
   viewVersion: 0,
   photo: false,
+  paper: true,
+  setPaper: (paper) => set({ paper }),
   effects: false,
   setEffects: (effects) => set({ effects }),
   setRig: (rig) => set({ rig }),

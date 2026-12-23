@@ -26,7 +26,9 @@ describe("classic channel on fixtures", () => {
           deskew: r.deskew,
         });
         const f = plan.floors[0]!;
-        const s = scorePlan(fx.expected, f);
+        // Railings are found later in the pipeline (see brochure.test.ts).
+        const walls = fx.expected.walls.filter((w) => w.kind !== "railing");
+        const s = scorePlan({ ...fx.expected, walls }, f);
         rows.push(
           `${fx.name.padEnd(20)} walls ${s.walls.correct}/${s.walls.expected} extra ${s.walls.extra} ` +
             `len ${(s.wallLengthRecall * 100).toFixed(0)}%/${(s.wallLengthPrecision * 100).toFixed(0)}% ` +

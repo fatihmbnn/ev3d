@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { loadCatalog, searchCatalog, type Catalog } from "./catalog";
 import { useFurnitureStore } from "./furnitureStore";
 import { LicensesDialog } from "./LicensesDialog";
-import { CATALOG_DRAG_TYPE, placeFromCatalog } from "./placement";
+import { CATALOG_DRAG_TYPE, furnishEmptyRooms, placeFromCatalog } from "./placement";
 
 /** Left panel: category tabs, search and thumbnails (doc §9). Click adds, drag drops. */
 export function CatalogPanel() {
@@ -12,6 +12,7 @@ export function CatalogPanel() {
   const [category, setCategory] = useState<string | undefined>();
   const [query, setQuery] = useState("");
   const [licenses, setLicenses] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
   const setOpen = useFurnitureStore((s) => s.setCatalogOpen);
 
   useEffect(() => {
@@ -56,6 +57,31 @@ export function CatalogPanel() {
               </CategoryTab>
             ))}
         </div>
+      </div>
+      <div className="flex flex-col gap-1 border-b p-2">
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            const n = furnishEmptyRooms();
+            setNote(
+              n === null
+                ? "3D görünüm yükleniyor, birazdan tekrar dene."
+                : n
+                  ? `${n} eşya eklendi. Geri almak için Ctrl+Z.`
+                  : "Döşenecek boş oda yok.",
+            );
+          }}
+          title="Eşyası olmayan ya da yatak, koltuk gibi ana eşyası eksik odaları türüne göre döşer"
+          data-testid="furnish-empty"
+        >
+          Boş odaları döşe
+        </Button>
+        {note && (
+          <p className="text-[11px] text-muted-foreground" role="status">
+            {note}
+          </p>
+        )}
       </div>
       {error && <p className="p-3 text-destructive">{error}</p>}
       <ul className="grid min-h-0 flex-1 grid-cols-2 content-start gap-2 overflow-y-auto p-2">

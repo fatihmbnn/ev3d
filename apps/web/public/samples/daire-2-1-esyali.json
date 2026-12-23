@@ -630,7 +630,7 @@
           "id": "demo-01-bed_double",
           "catalogId": "bed_double",
           "position": {
-            "x": 1.175,
+            "x": 1.183,
             "y": 0,
             "z": 1.6
           },
@@ -708,7 +708,7 @@
           "id": "demo-07-bed_single",
           "catalogId": "bed_single",
           "position": {
-            "x": 7.61,
+            "x": 7.618,
             "y": 0,
             "z": 1.4
           },
@@ -1059,12 +1059,13 @@
           "id": "demo-34-kitchen_base",
           "catalogId": "kitchen_base",
           "position": {
-            "x": 10.563,
+            "x": 10.567,
             "y": 0,
-            "z": 6.07
+            "z": 6.17
           },
           "rotationY": -1.571,
           "scale": 1,
+          "stretch": 1.333,
           "materialOverrides": {},
           "roomId": "kitchen"
         },
@@ -1072,22 +1073,23 @@
           "id": "demo-35-kitchen_sink",
           "catalogId": "kitchen_sink",
           "position": {
-            "x": 10.563,
+            "x": 10.567,
             "y": 0,
-            "z": 6.985
+            "z": 7.03
           },
           "rotationY": -1.571,
           "scale": 1,
+          "stretch": 1.15,
           "materialOverrides": {},
           "roomId": "kitchen"
         },
         {
-          "id": "demo-36-stove",
-          "catalogId": "stove",
+          "id": "demo-36-kitchen_hob",
+          "catalogId": "kitchen_hob",
           "position": {
-            "x": 10.551,
+            "x": 10.559,
             "y": 0,
-            "z": 7.85
+            "z": 7.8
           },
           "rotationY": -1.571,
           "scale": 1,
@@ -1098,9 +1100,9 @@
           "id": "demo-37-kitchen_base",
           "catalogId": "kitchen_base",
           "position": {
-            "x": 10.563,
+            "x": 10.567,
             "y": 0,
-            "z": 8.57
+            "z": 8.575
           },
           "rotationY": -1.571,
           "scale": 1,
@@ -1113,7 +1115,7 @@
           "position": {
             "x": 9.94,
             "y": 0,
-            "z": 8.563
+            "z": 8.567
           },
           "rotationY": -3.142,
           "scale": 1,
@@ -1126,7 +1128,7 @@
           "position": {
             "x": 9.325,
             "y": 0,
-            "z": 8.563
+            "z": 8.567
           },
           "rotationY": -3.142,
           "scale": 1,
@@ -1134,12 +1136,12 @@
           "roomId": "kitchen"
         },
         {
-          "id": "demo-40-kitchen_wall",
-          "catalogId": "kitchen_wall",
+          "id": "demo-40-extractor",
+          "catalogId": "extractor",
           "position": {
-            "x": 10.693,
-            "y": 1.45,
-            "z": 7.93
+            "x": 10.68,
+            "y": 1.5,
+            "z": 7.8
           },
           "rotationY": -1.571,
           "scale": 1,

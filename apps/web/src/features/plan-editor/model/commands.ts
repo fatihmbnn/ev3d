@@ -26,7 +26,13 @@ export interface EditResult {
 export type WallKind = Wall["kind"];
 export type OpeningType = Opening["type"];
 
-export const WALL_THICKNESS: Record<WallKind, number> = { exterior: 0.25, interior: 0.12 };
+export const WALL_THICKNESS: Record<WallKind, number> = {
+  exterior: 0.25,
+  interior: 0.12,
+  railing: 0.06,
+};
+/** Balcony parapet height (m). */
+export const RAILING_HEIGHT = 1.05;
 
 export const OPENING_DEFAULTS: Record<
   "door" | "window",
@@ -101,7 +107,7 @@ export function addWall(
     b,
     kind,
     thickness,
-    height: plan.settings.defaultWallHeight,
+    height: kind === "railing" ? RAILING_HEIGHT : plan.settings.defaultWallHeight,
   };
   return withFloor(plan, { walls: [...floor.walls, wall] });
 }
@@ -174,6 +180,11 @@ export function updateWall(
   const wall = floor.walls.find((w) => w.id === wallId);
   if (!wall) return { plan, warnings: [] };
   const { length, ...rest } = patch;
+  // Turning a wall into a railing (or back) changes its body too.
+  if (rest.kind && (rest.kind === "railing") !== (wall.kind === "railing")) {
+    rest.thickness ??= WALL_THICKNESS[rest.kind];
+    rest.height ??= rest.kind === "railing" ? RAILING_HEIGHT : plan.settings.defaultWallHeight;
+  }
   let result = withFloor(plan, {
     walls: floor.walls.map((w) => (w.id === wallId ? { ...w, ...rest } : w)),
   });
@@ -281,7 +292,10 @@ export function updateRoom(
   });
 }
 
-/** Scales the whole plan about the origin (scale calibration). Openings keep their sizes. */
+/**
+ * Scales the whole plan about the origin (scale calibration). Openings and furniture keep their
+ * sizes; furniture moves with its room.
+ */
 export function scalePlan(plan: Plan, factor: number): EditResult {
   if (!(factor > 0) || !Number.isFinite(factor)) return { plan, warnings: [] };
   const floor = floorOf(plan);
@@ -301,6 +315,10 @@ export function scalePlan(plan: Plan, factor: number): EditResult {
       walls: floor.walls.map((w) => ({ ...w, a: s(w.a), b: s(w.b) })),
       openings: floor.openings.map((o) => ({ ...o, offset: o.offset * factor })),
       rooms: floor.rooms.map((r) => ({ ...r, polygon: r.polygon.map(s) })),
+      furniture: floor.furniture.map((f) => ({
+        ...f,
+        position: { ...f.position, x: f.position.x * factor, z: f.position.z * factor },
+      })),
     },
   );
 }

@@ -186,11 +186,16 @@ function endCorners(node: WallNode, index: number): EndCorners {
 
 /** Mitered footprint of every wall. Walls must be split at junctions (see normalizeWalls). */
 export function computeWallFootprints(walls: readonly Wall[]): Map<string, WallFootprint> {
-  const graph = buildWallGraph(walls);
+  // A balcony railing that meets a wall is fixed to it: it must not cut into the wall's corner.
+  const graphs = {
+    solid: buildWallGraph(walls.filter((w) => w.kind !== "railing")),
+    railing: buildWallGraph(walls.filter((w) => w.kind === "railing")),
+  };
   const result = new Map<string, WallFootprint>();
   for (const wall of walls) {
     if (distance(wall.a, wall.b) < 1e-6) continue;
     const corners = (end: "a" | "b") => {
+      const graph = graphs[wall.kind === "railing" ? "railing" : "solid"];
       const node = graph.get(pointKey(wall[end]))!;
       const idx = node.ends.findIndex((e) => e.wall === wall && e.end === end);
       return endCorners(node, idx);

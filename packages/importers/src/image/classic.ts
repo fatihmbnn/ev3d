@@ -79,7 +79,7 @@ export function vectorizeWalls(
   const skeleton = zhangSuen(wallMask);
   const raw = skeletonSegments(skeleton, dist, { epsilon: 2, minLength: 3 });
   const deskewRaw = dominantAngle(raw);
-  const deskew = Math.abs(deskewRaw) < (0.15 * Math.PI) / 180 ? 0 : -deskewRaw;
+  const deskew = Math.abs(deskewRaw) < (0.25 * Math.PI) / 180 ? 0 : -deskewRaw;
   const T = Math.max(4, 2 * maxHalfWidth);
   const maskFrame = deskew ? rotateRaster(wallMask, deskew) : wallMask;
   let segs = extendToMask(snapAxes(rotateSegments(raw, deskew)), maskFrame);

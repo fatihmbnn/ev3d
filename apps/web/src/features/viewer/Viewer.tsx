@@ -11,6 +11,7 @@ import { useViewerStore } from "@/store/viewerStore";
 import { cameraPose, MODE_FOV, type CameraPose, type CameraPresetName } from "./cameraPresets";
 import { CameraRig } from "./controls/CameraRig";
 import { House } from "./house/House";
+import { PlanPaper } from "./house/PlanPaper";
 import { FpsMeter } from "./FpsMeter";
 import { groundMaterial, onTexturesLoaded } from "./house/materials";
 import { initTextureLibrary } from "./house/textureLibrary";
@@ -74,7 +75,7 @@ export function Viewer({ plan, cameraPreset, initialPose }: ViewerProps) {
       }}
       onCreated={({ gl }) => {
         gl.toneMapping = AgXToneMapping;
-        gl.toneMappingExposure = 1;
+        gl.toneMappingExposure = 1.25;
         initTextureLibrary(gl);
         setCanvas(gl.domElement);
       }}
@@ -106,9 +107,10 @@ export function Viewer({ plan, cameraPreset, initialPose }: ViewerProps) {
           editable={mode !== "walk" && !qa && !photo}
         />
       </group>
+      {!photo && mode !== "walk" && <PlanPaper source={plan.source} />}
       <mesh
         rotation-x={-Math.PI / 2}
-        position={[center.x, -0.01, center.z]}
+        position={[center.x, -0.04, center.z]}
         material={groundMaterial()}
         receiveShadow
       >

@@ -13,6 +13,7 @@ import {
   updateWall,
   wallLength,
   WALL_THICKNESS,
+  type WallKind,
 } from "./model/commands";
 import { formatArea, formatMeters } from "./model/view";
 
@@ -28,8 +29,16 @@ const ROOM_TYPES: { type: RoomType; label: string }[] = [
   { type: "other", label: "Diğer" },
 ];
 
+const WALL_KIND_LABELS: Record<WallKind, string> = {
+  exterior: `Dış (${Math.round(WALL_THICKNESS.exterior * 100)} cm)`,
+  interior: `İç (${Math.round(WALL_THICKNESS.interior * 100)} cm)`,
+  railing: "Korkuluk",
+};
+
 const FLOORS = [
+  { id: "parquet_herringbone", label: "Balıksırtı meşe parke" },
   { id: "parquet_oak", label: "Meşe parke" },
+  { id: "deck", label: "Ahşap deck" },
   { id: "parquet_walnut", label: "Ceviz parke" },
   { id: "tile_white", label: "Beyaz fayans" },
   { id: "tile_grey", label: "Gri taş" },
@@ -42,8 +51,7 @@ const FLOOR_FOR_TYPE: Partial<Record<RoomType, string>> = {
   kitchen: "tile_white",
   bathroom: "tile_white",
   wc: "tile_white",
-  hall: "marble",
-  balcony: "tile_grey",
+  balcony: "deck",
 };
 
 const TOOL_HINTS: Record<string, string> = {
@@ -87,8 +95,8 @@ export function PropertiesPanel() {
 
       {tool === "wall" && (
         <Section title="Duvar tipi">
-          <div role="group" aria-label="Duvar tipi" className="grid grid-cols-2 gap-1">
-            {(["exterior", "interior"] as const).map((k) => (
+          <div role="group" aria-label="Duvar tipi" className="grid grid-cols-3 gap-1">
+            {(["exterior", "interior", "railing"] as const).map((k) => (
               <Button
                 key={k}
                 size="sm"
@@ -96,7 +104,7 @@ export function PropertiesPanel() {
                 aria-pressed={wallKind === k}
                 onClick={() => setWallKind(k)}
               >
-                {k === "exterior" ? "Dış" : "İç"} ({Math.round(WALL_THICKNESS[k] * 100)} cm)
+                {WALL_KIND_LABELS[k]}
               </Button>
             ))}
           </div>
@@ -147,10 +155,9 @@ export function PropertiesPanel() {
             options={[
               { value: "exterior", label: "Dış duvar" },
               { value: "interior", label: "İç duvar" },
+              { value: "railing", label: "Balkon korkuluğu" },
             ]}
-            onChange={(v) =>
-              apply(updateWall(plan, wall.id, { kind: v as "exterior" | "interior" }))
-            }
+            onChange={(v) => apply(updateWall(plan, wall.id, { kind: v as WallKind }))}
           />
           <Button
             variant="outline"
@@ -280,7 +287,7 @@ export function PropertiesPanel() {
               apply(
                 updateRoom(plan, room.id, {
                   type,
-                  floorMaterial: FLOOR_FOR_TYPE[type] ?? "parquet_oak",
+                  floorMaterial: FLOOR_FOR_TYPE[type] ?? "parquet_herringbone",
                   ...(autoName && type !== "other" ? { name: label } : {}),
                 }),
               );

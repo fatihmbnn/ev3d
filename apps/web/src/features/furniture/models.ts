@@ -12,6 +12,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { ktx2LoaderReady } from "../viewer/house/textureLibrary";
 import type { CatalogMaterial } from "./catalog";
+import { shadowCasters } from "./shadowCasters";
 
 /** One draw of a model: geometry + material, with its transform inside the model. */
 export interface ModelPart {
@@ -58,6 +59,7 @@ export function loadModel(url: string, noShadow = false): Promise<Model> {
           castShadow: !noShadow,
         });
       });
+      if (!noShadow) shadowCasters(parts).forEach((on, i) => (parts[i]!.castShadow = on));
       return { parts };
     });
     p.catch(() => models.delete(url));

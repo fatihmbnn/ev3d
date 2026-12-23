@@ -6,6 +6,8 @@ export interface TextureSetInfo {
   maps: { diff: string; nor: string; rough: string };
   /** Real-world size covered by one texture tile, metres. */
   size: { w: number; h: number };
+  /** Pattern direction, degrees (herringbone blocks lie at 45° to the walls). */
+  rotation?: number;
   source: string;
   title: string;
   authors: string[];
@@ -64,6 +66,7 @@ export function loadTextureSet(id: string): Promise<TextureSet | null> {
       for (const t of [diff!, nor!, rough!]) {
         t.wrapS = t.wrapT = RepeatWrapping;
         t.repeat.set(1 / info.size.w, 1 / info.size.h);
+        t.rotation = ((info.rotation ?? 0) * Math.PI) / 180;
         t.anisotropy = Math.min(ANISOTROPY, maxAnisotropy);
         t.needsUpdate = true;
       }

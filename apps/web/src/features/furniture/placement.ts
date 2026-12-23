@@ -1,9 +1,11 @@
 import {
   findFreePose,
+  furnishFloor,
   pointInPolygon,
   roomAt,
   floorBounds,
   type Floor,
+  type Opening,
   type PlacementContext,
   type Wall,
 } from "@ev3d/plan-core";
@@ -17,6 +19,8 @@ export interface FurnitureBridge {
   ctx: PlacementContext;
   rooms: Floor["rooms"];
   walls: Wall[];
+  openings: Opening[];
+  wallHeight: number;
   /** Screen point → floor point (y = 0). */
   toFloor: (clientX: number, clientY: number) => { x: number; z: number } | null;
   /** Floor point under the middle of the view. */
@@ -84,6 +88,30 @@ export function placeFromCatalog(
   });
   b.invalidate();
   return id;
+}
+
+/**
+ * Lays out furniture in every room that has none (one undo step). Returns the number of items
+ * added, or null when the 3D layer is not ready.
+ */
+export function furnishEmptyRooms(): number | null {
+  const b = bridge;
+  if (!b) return null;
+  const store = useFurnitureStore.getState();
+  const items = furnishFloor(
+    {
+      walls: b.walls,
+      openings: b.openings,
+      rooms: b.rooms,
+      furniture: store.history.present,
+    },
+    [],
+    (id) => b.catalog.get(id),
+    { fillEmptyRooms: true, wallHeight: b.wallHeight },
+  );
+  if (items.length) store.addAll(items);
+  b.invalidate();
+  return items.length;
 }
 
 /** Pointer ray → horizontal plane y = h. */

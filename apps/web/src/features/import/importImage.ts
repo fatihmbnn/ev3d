@@ -8,7 +8,8 @@ import {
   type OcrText,
   type RGBAImage,
 } from "@ev3d/importers";
-import type { Plan } from "@ev3d/plan-core";
+import type { Plan, SpecLookup } from "@ev3d/plan-core";
+import { loadCatalog } from "@/features/furniture/catalog";
 import type { WorkerMessage, WorkerRequest } from "./analysis.worker";
 import { decodeImageFile, toDataUrl } from "./decode";
 import { recognizeText } from "./ocr";
@@ -26,6 +27,16 @@ export interface ImportResult {
 }
 
 export type OnProgress = (step: string, fraction: number) => void;
+
+/** Sizes of the catalog models; without the catalog the plan is imported unfurnished. */
+async function catalogSpecs(): Promise<SpecLookup | undefined> {
+  try {
+    const byId = new Map((await loadCatalog()).items.map((i) => [i.id, i]));
+    return (id) => byId.get(id);
+  } catch {
+    return undefined;
+  }
+}
 
 function runWorker(image: RGBAImage, useModel: boolean, onProgress: OnProgress): Promise<Geometry> {
   const worker = new Worker(new URL("./analysis.worker.ts", import.meta.url), { type: "module" });
@@ -125,7 +136,8 @@ export async function importImage(
   const k = Math.min(1, UNDERLAY_MAX / Math.max(geometry.image.width, geometry.image.height));
   const backgroundImage = await toDataUrl(geometry.image, 0.85, k);
   const name = fileName.replace(/\.[^.]+$/, "");
-  let r = finishPlan(geometry, { texts, ocr, vlm, fileName, backgroundImage, name });
+  const specs = await catalogSpecs();
+  let r = finishPlan(geometry, { texts, ocr, vlm, fileName, backgroundImage, name, specs });
   // Rooms still unnamed: the model reads each one on its own crop (small labels like "W.c.").
   if (vlm === "ok" && vlmModel) {
     const crops = unnamedRoomCrops(
@@ -146,7 +158,7 @@ export async function importImage(
       );
       if (named.length) {
         texts = [...(texts ?? []), ...named];
-        r = finishPlan(geometry, { texts, ocr, vlm, fileName, backgroundImage, name });
+        r = finishPlan(geometry, { texts, ocr, vlm, fileName, backgroundImage, name, specs });
       }
     }
   }

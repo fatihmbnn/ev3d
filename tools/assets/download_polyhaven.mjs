@@ -40,6 +40,8 @@ for (const h of config.hdri) {
   }
 }
 for (const t of config.textures) {
+  // Composed from another set (compose_herringbone.mjs), nothing to download.
+  if (t.composedBy) continue;
   const info = await (await get(`https://api.polyhaven.com/info/${t.id}`)).json();
   await writeFile(
     path.join(cache, `${t.name}_info.json`),

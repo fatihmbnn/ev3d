@@ -89,7 +89,10 @@ export function parseFinish(text: string): { floor?: string; wall?: string } | n
  * an area label, notes like "Soyunma Alanı" inside a room).
  */
 export function roomBlocks(texts: readonly OcrText[], minConfidence = 40): RoomLabel[] {
-  const phrases = groupWords(texts).filter((t) => t.confidence >= minConfidence && !t.vertical);
+  // Unsure words go first: one misread piece ("YATAK fa]") must not spoil the whole phrase.
+  const phrases = groupWords(texts.filter((t) => t.confidence >= minConfidence)).filter(
+    (t) => !t.vertical,
+  );
   const used = new Set<OcrText>();
   const out: RoomLabel[] = [];
   for (const t of phrases) {

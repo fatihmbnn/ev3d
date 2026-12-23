@@ -65,3 +65,50 @@ test("falls back to CV + OCR when the ML model cannot be loaded", async ({ page 
   await expect(result).toContainText("yüklenemedi");
   expect(external).toEqual([]);
 });
+
+test("turns a brochure plan into a furnished house", async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const external = await upload(page, "10-brosur-3-1.png");
+  const result = page.getByTestId("import-result");
+  await expect(result).toContainText("8 oda");
+  await expect(result).toContainText("39 eşya");
+
+  await page.getByTestId("import-open-editor").click();
+  await expect(page.getByText(/\d+ duvar · 13 kapı\/pencere · 8 oda/)).toBeVisible();
+  await page.getByRole("button", { name: "3D'ye Geç" }).click();
+  await expect(page.locator("canvas").first()).toBeVisible();
+  // What was drawn stands in the 3D house: beds, sofa, kitchen run, bath, balcony table.
+  const count = () =>
+    page.evaluate(() => {
+      const w = window as unknown as {
+        __ev3dFurniture?: {
+          getState: () => { history: { present: { catalogId: string }[] } };
+        };
+      };
+      const n: Record<string, number> = {};
+      for (const f of w.__ev3dFurniture?.getState().history.present ?? [])
+        n[f.catalogId] = (n[f.catalogId] ?? 0) + 1;
+      return n;
+    });
+  await expect
+    .poll(async () => Object.keys(await count()).length, { timeout: 30_000 })
+    .toBeGreaterThan(20);
+  expect(await count()).toMatchObject({
+    bed_double: 2,
+    bed_single: 1,
+    sofa_modern: 1,
+    dining_table_oak: 1,
+    chair_oak: 9,
+    kitchen_sink: 1,
+    kitchen_hob: 1,
+    fridge: 1,
+    bathtub: 1,
+    shower: 1,
+    toilet: 2,
+    bistro_table: 1,
+  });
+  expect(external).toEqual([]);
+  expect(errors).toEqual([]);
+});

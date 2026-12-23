@@ -5,3 +5,4 @@ export * from "./schema";
 export * from "./vec";
 export * from "./colliders";
 export * from "./furniture";
+export * from "./furnish";

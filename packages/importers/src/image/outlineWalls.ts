@@ -375,6 +375,23 @@ export function withoutColour(ink: Raster, img: RGBAImage): Raster {
   return out;
 }
 
+/**
+ * Grey and black strokes of a colour plot: furniture symbols are drawn in light grey under the
+ * coloured hatching, too faint for the adaptive threshold and cut up by the crossing lines.
+ */
+export function neutralLines(img: RGBAImage): Raster {
+  const out = createRaster(img.width, img.height);
+  const d = img.data;
+  for (let i = 0; i < img.width * img.height; i++) {
+    const r = d[i * 4]!;
+    const g = d[i * 4 + 1]!;
+    const b = d[i * 4 + 2]!;
+    const max = Math.max(r, g, b);
+    if (max < 215 && max - Math.min(r, g, b) < 36) out.data[i] = 1;
+  }
+  return out;
+}
+
 /** Median width (px) of horizontal runs of `mask` pixels: the stroke width of vertical lines. */
 export function medianStroke(mask: Raster): number {
   const runs: number[] = [];

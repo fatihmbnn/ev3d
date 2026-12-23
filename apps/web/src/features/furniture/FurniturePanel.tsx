@@ -33,7 +33,7 @@ export function FurniturePanel() {
             {spec.name}
           </h2>
           <p className="text-muted-foreground">
-            {fmt(spec.dimensions.w * k)} × {fmt(spec.dimensions.d * k)} ×{" "}
+            {fmt(spec.dimensions.w * k * (item.stretch ?? 1))} × {fmt(spec.dimensions.d * k)} ×{" "}
             {fmt(spec.dimensions.h * k)} m
           </p>
         </div>
@@ -150,6 +150,9 @@ const SLOT_LABELS: Record<string, string> = {
   kulp: "Kulp",
   batarya: "Batarya",
   hali: "Renk",
+  kumas: "Kumaş",
+  perde: "Perde kumaşı",
+  baslik: "Başlık kumaşı",
 };
 
 function Swatch({

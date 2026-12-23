@@ -49,6 +49,21 @@ const FLOORS: Record<string, FloorSpec> = {
     normalScale: 0.8,
   },
   marble: { textures: "marble", color: "#e8e6e1", roughness: 1, clearcoat: 0.3, normalScale: 0.5 },
+  parquet_herringbone: {
+    textures: "parquet_herringbone",
+    color: "#b98d60",
+    roughness: 1,
+    clearcoat: 0.12,
+    normalScale: 0.5,
+  },
+  /** Outdoor boards of a balcony: the weathered planks as they are. */
+  deck: {
+    textures: "parquet_walnut",
+    color: "#8a6f57",
+    roughness: 1,
+    clearcoat: 0,
+    normalScale: 1,
+  },
   carpet: { color: "#8c8f94", roughness: 0.95, clearcoat: 0, normalScale: 1 },
 };
 
@@ -106,12 +121,21 @@ export function floorMaterial(id: string): MeshPhysicalMaterial {
   });
 }
 
+/** Cut faces on top of the walls (dollhouse section) and the facade. */
+const WALL_SPECIAL: Record<string, string> = { cap: "#2f3134", outside: "#e9e6df" };
+
+/** Wall finish: a paint, a floor covering used on walls (tiles, marble) or a special face. */
 export function wallMaterial(paint = "paint_white"): MeshStandardMaterial {
+  if (!WALL_PAINTS[paint] && !WALL_SPECIAL[paint] && FLOORS[paint]) return floorMaterial(paint);
   return cached(`wall:${paint}`, () => {
     const m = new MeshStandardMaterial({
-      color: WALL_PAINTS[paint] ?? WALL_PAINTS.paint_white,
+      color: WALL_SPECIAL[paint] ?? WALL_PAINTS[paint] ?? WALL_PAINTS.paint_white,
       roughness: 0.92,
     });
+    if (paint === "cap") {
+      m.name = "wall:cap";
+      return m;
+    }
     m.name = `wall:${paint}`;
     void loadTextureSet("plaster").then((set) => {
       if (!set) return;
@@ -130,8 +154,27 @@ export function wallMaterial(paint = "paint_white"): MeshStandardMaterial {
 export const ceilingMaterial = () =>
   cached("ceiling", () => new MeshStandardMaterial({ color: "#fafafa", roughness: 0.95 }));
 
-export const baseboardMaterial = () =>
-  cached("baseboard", () => new MeshStandardMaterial({ color: "#f4f1ec", roughness: 0.7 }));
+/** Doors, window frames, railings, baseboards (coloured per vertex) and glass, see joinery.ts. */
+export const joineryMaterial = (kind: "solid" | "glass") =>
+  cached(`joinery:${kind}`, () => {
+    if (kind === "solid")
+      return new MeshStandardMaterial({
+        name: "joinery:solid",
+        vertexColors: true,
+        roughness: 0.5,
+      });
+    // Plain alpha blending: transmission would draw the whole scene again every frame.
+    return new MeshPhysicalMaterial({
+      name: "joinery:glass",
+      color: "#cfe0e2",
+      roughness: 0.04,
+      metalness: 0,
+      transparent: true,
+      opacity: 0.2,
+      depthWrite: false,
+      side: DoubleSide,
+    });
+  });
 
 /** Glowing diffuser of a ceiling lamp; emissive intensity follows the lamp level. */
 export const lampMaterial = () =>
@@ -151,7 +194,7 @@ export function setLampLevel(level: number) {
   lampMaterial().emissiveIntensity = level * 6;
 }
 
-const GROUND_DAY = "#c9cbc4";
+const GROUND_DAY = "#a5a49e";
 const GROUND_NIGHT = "#2c2d2a";
 /** Darkens the outdoor ground at night (see Lighting). */
 export function setGroundNight(night: boolean) {

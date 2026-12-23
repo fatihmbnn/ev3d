@@ -16,10 +16,16 @@ await mkdir(outDir, { recursive: true });
 const browser = await chromium.launch();
 const page = await browser.newPage();
 await page.setContent("<!doctype html><html><body></body></html>");
+await page.addScriptTag({ path: join(here, "symbols.js") });
 await page.addScriptTag({ path: join(here, "render.js") });
 
+const only = process.argv[2]; // optional file name filter
 let seed = 11;
 for (const v of bases.variants) {
+  if (only && !v.file.includes(only)) {
+    seed++;
+    continue;
+  }
   const plan = plans[v.base];
   const spec = { plan, style: v.style, dims: !!v.dims, labels: v.labels !== false, seed: seed++ };
   const res = await page.evaluate((s) => window.renderFixture(s), spec);
@@ -39,6 +45,7 @@ for (const v of bases.variants) {
       walls: plan.walls,
       openings: plan.openings,
       rooms: plan.rooms,
+      ...(plan.furniture?.length ? { furniture: plan.furniture } : {}),
     },
   };
   await writeFile(

@@ -129,6 +129,16 @@
       "name": "Krem",
       "color": "#e2d6bd",
       "roughness": 0.95
+    },
+    "lake_adacayi": {
+      "name": "Adaçayı yeşili",
+      "color": "#7f8c78",
+      "roughness": 0.55
+    },
+    "kumas_krem": {
+      "name": "Krem kumaş",
+      "color": "#e0d9cc",
+      "roughness": 0.95
     }
   },
   "items": [
@@ -1111,28 +1121,32 @@
       "model": "/assets/furniture/bed_double.glb",
       "thumbnail": "/assets/furniture/thumbs/bed_double.webp",
       "dimensions": {
-        "w": 1.66,
-        "d": 2.1,
-        "h": 0.95
+        "w": 1.7,
+        "d": 2.115,
+        "h": 1.02
       },
       "placement": "floor",
       "snapToWall": true,
       "materialSlots": {
-        "govde": [
-          "lake_beyaz",
-          "renk_mese",
-          "renk_ceviz",
-          "lake_antrasit"
-        ],
-        "nevresim": [
+        "baslik": [
+          "kumas_krem",
+          "keten_beyaz",
           "kumas_gri",
           "kumas_bej",
-          "kumas_lacivert",
-          "keten_beyaz"
+          "kumas_yesil",
+          "kumas_lacivert"
+        ],
+        "nevresim": [
+          "kumas_krem",
+          "keten_beyaz",
+          "kumas_gri",
+          "kumas_bej",
+          "kumas_yesil",
+          "kumas_lacivert"
         ]
       },
-      "triangles": 1400,
-      "bytes": 25024,
+      "triangles": 5116,
+      "bytes": 112656,
       "license": "CC0",
       "source": "ev3d (tools/blender/procedural_furniture.py)",
       "authors": [
@@ -1150,28 +1164,32 @@
       "model": "/assets/furniture/bed_single.glb",
       "thumbnail": "/assets/furniture/thumbs/bed_single.webp",
       "dimensions": {
-        "w": 0.96,
-        "d": 2.1,
-        "h": 0.95
+        "w": 1,
+        "d": 2.115,
+        "h": 1.02
       },
       "placement": "floor",
       "snapToWall": true,
       "materialSlots": {
-        "govde": [
-          "lake_beyaz",
-          "renk_mese",
-          "renk_ceviz",
-          "lake_antrasit"
-        ],
-        "nevresim": [
+        "baslik": [
+          "kumas_krem",
+          "keten_beyaz",
           "kumas_gri",
           "kumas_bej",
-          "kumas_lacivert",
-          "keten_beyaz"
+          "kumas_yesil",
+          "kumas_lacivert"
+        ],
+        "nevresim": [
+          "kumas_krem",
+          "keten_beyaz",
+          "kumas_gri",
+          "kumas_bej",
+          "kumas_yesil",
+          "kumas_lacivert"
         ]
       },
-      "triangles": 1212,
-      "bytes": 22112,
+      "triangles": 3204,
+      "bytes": 87856,
       "license": "CC0",
       "source": "ev3d (tools/blender/procedural_furniture.py)",
       "authors": [
@@ -1222,14 +1240,15 @@
       "model": "/assets/furniture/kitchen_base.glb",
       "thumbnail": "/assets/furniture/thumbs/kitchen_base.webp",
       "dimensions": {
-        "w": 0.61,
-        "d": 0.625,
+        "w": 0.6,
+        "d": 0.617,
         "h": 0.9
       },
       "placement": "floor",
       "snapToWall": true,
       "materialSlots": {
         "govde": [
+          "lake_adacayi",
           "lake_beyaz",
           "renk_mese",
           "renk_ceviz",
@@ -1237,7 +1256,7 @@
         ]
       },
       "triangles": 540,
-      "bytes": 11624,
+      "bytes": 48996,
       "license": "CC0",
       "source": "ev3d (tools/blender/procedural_furniture.py)",
       "authors": [
@@ -1246,7 +1265,7 @@
     },
     {
       "id": "kitchen_sink",
-      "name": "Eviye Dolabı",
+      "name": "Mutfak Eviye Dolabı (80 cm)",
       "category": "mutfak",
       "tags": [
         "mutfak"
@@ -1254,22 +1273,23 @@
       "model": "/assets/furniture/kitchen_sink.glb",
       "thumbnail": "/assets/furniture/thumbs/kitchen_sink.webp",
       "dimensions": {
-        "w": 1.21,
-        "d": 0.625,
-        "h": 1.182
+        "w": 0.8,
+        "d": 0.617,
+        "h": 1.248
       },
       "placement": "floor",
       "snapToWall": true,
       "materialSlots": {
         "govde": [
+          "lake_adacayi",
           "lake_beyaz",
           "renk_mese",
           "renk_ceviz",
           "lake_antrasit"
         ]
       },
-      "triangles": 1012,
-      "bytes": 17680,
+      "triangles": 1474,
+      "bytes": 56980,
       "license": "CC0",
       "source": "ev3d (tools/blender/procedural_furniture.py)",
       "authors": [
@@ -1509,6 +1529,568 @@
       },
       "triangles": 336,
       "bytes": 7800,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    },
+    {
+      "id": "sofa_modern",
+      "name": "Modern Üçlü Koltuk",
+      "category": "oturma",
+      "tags": [
+        "koltuk",
+        "kanepe",
+        "salon"
+      ],
+      "model": "/assets/furniture/sofa_modern.glb",
+      "thumbnail": "/assets/furniture/thumbs/sofa_modern.webp",
+      "dimensions": {
+        "w": 2.2,
+        "d": 0.92,
+        "h": 0.77
+      },
+      "placement": "floor",
+      "snapToWall": true,
+      "materialSlots": {
+        "kumas": [
+          "kumas_krem",
+          "keten_beyaz",
+          "kumas_gri",
+          "kumas_bej",
+          "kumas_yesil",
+          "kumas_lacivert"
+        ]
+      },
+      "triangles": 5192,
+      "bytes": 68168,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    },
+    {
+      "id": "chair_oak",
+      "name": "Döşemeli Sandalye",
+      "category": "masa",
+      "tags": [
+        "sandalye",
+        "yemek"
+      ],
+      "model": "/assets/furniture/chair_oak.glb",
+      "thumbnail": "/assets/furniture/thumbs/chair_oak.webp",
+      "dimensions": {
+        "w": 0.469,
+        "d": 0.462,
+        "h": 0.825
+      },
+      "placement": "floor",
+      "snapToWall": false,
+      "materialSlots": {
+        "kumas": [
+          "kumas_krem",
+          "keten_beyaz",
+          "kumas_gri",
+          "kumas_bej",
+          "kumas_yesil",
+          "kumas_lacivert"
+        ]
+      },
+      "triangles": 1672,
+      "bytes": 29144,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    },
+    {
+      "id": "dining_table_oak",
+      "name": "Meşe Yemek Masası",
+      "category": "masa",
+      "tags": [
+        "masa",
+        "yemek",
+        "meşe"
+      ],
+      "model": "/assets/furniture/dining_table_oak.glb",
+      "thumbnail": "/assets/furniture/thumbs/dining_table_oak.webp",
+      "dimensions": {
+        "w": 1.8,
+        "d": 0.9,
+        "h": 0.75
+      },
+      "placement": "floor",
+      "snapToWall": false,
+      "materialSlots": {
+        "ana": [
+          "ahsap_ceviz",
+          "ahsap_acik",
+          "lake_beyaz",
+          "lake_siyah"
+        ]
+      },
+      "triangles": 648,
+      "bytes": 44284,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    },
+    {
+      "id": "coffee_table_oak",
+      "name": "Yuvarlak Meşe Sehpa",
+      "category": "masa",
+      "tags": [
+        "sehpa",
+        "salon",
+        "meşe"
+      ],
+      "model": "/assets/furniture/coffee_table_oak.glb",
+      "thumbnail": "/assets/furniture/thumbs/coffee_table_oak.webp",
+      "dimensions": {
+        "w": 0.8,
+        "d": 0.8,
+        "h": 0.375
+      },
+      "placement": "floor",
+      "snapToWall": false,
+      "materialSlots": {
+        "ana": [
+          "ahsap_ceviz",
+          "ahsap_acik",
+          "lake_beyaz",
+          "lake_siyah"
+        ]
+      },
+      "triangles": 444,
+      "bytes": 39964,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    },
+    {
+      "id": "bistro_table",
+      "name": "Balkon Masası",
+      "category": "masa",
+      "tags": [
+        "masa",
+        "balkon",
+        "yuvarlak"
+      ],
+      "model": "/assets/furniture/bistro_table.glb",
+      "thumbnail": "/assets/furniture/thumbs/bistro_table.webp",
+      "dimensions": {
+        "w": 0.7,
+        "d": 0.7,
+        "h": 0.735
+      },
+      "placement": "floor",
+      "snapToWall": false,
+      "materialSlots": {
+        "ana": [
+          "ahsap_ceviz",
+          "ahsap_acik",
+          "lake_beyaz",
+          "lake_siyah"
+        ]
+      },
+      "triangles": 372,
+      "bytes": 39072,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    },
+    {
+      "id": "desk_oak",
+      "name": "Çalışma Masası",
+      "category": "masa",
+      "tags": [
+        "masa",
+        "çalışma",
+        "ofis"
+      ],
+      "model": "/assets/furniture/desk_oak.glb",
+      "thumbnail": "/assets/furniture/thumbs/desk_oak.webp",
+      "dimensions": {
+        "w": 1.2,
+        "d": 0.6,
+        "h": 0.805
+      },
+      "placement": "floor",
+      "snapToWall": true,
+      "materialSlots": {
+        "ana": [
+          "ahsap_ceviz",
+          "ahsap_acik",
+          "lake_beyaz",
+          "lake_siyah"
+        ]
+      },
+      "triangles": 1080,
+      "bytes": 51568,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    },
+    {
+      "id": "tv_unit",
+      "name": "TV Ünitesi",
+      "category": "depolama",
+      "tags": [
+        "tv",
+        "salon",
+        "konsol"
+      ],
+      "model": "/assets/furniture/tv_unit.glb",
+      "thumbnail": "/assets/furniture/thumbs/tv_unit.webp",
+      "dimensions": {
+        "w": 1.8,
+        "d": 0.396,
+        "h": 0.42
+      },
+      "placement": "floor",
+      "snapToWall": true,
+      "materialSlots": {},
+      "triangles": 864,
+      "bytes": 48368,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    },
+    {
+      "id": "nightstand_oak",
+      "name": "Meşe Komodin",
+      "category": "depolama",
+      "tags": [
+        "komodin",
+        "yatak odası"
+      ],
+      "model": "/assets/furniture/nightstand_oak.glb",
+      "thumbnail": "/assets/furniture/thumbs/nightstand_oak.webp",
+      "dimensions": {
+        "w": 0.45,
+        "d": 0.398,
+        "h": 0.5
+      },
+      "placement": "floor",
+      "snapToWall": true,
+      "materialSlots": {},
+      "triangles": 756,
+      "bytes": 47148,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    },
+    {
+      "id": "wardrobe_oak",
+      "name": "İki Kapaklı Gardırop",
+      "category": "depolama",
+      "tags": [
+        "dolap",
+        "gardırop",
+        "yatak odası"
+      ],
+      "model": "/assets/furniture/wardrobe_oak.glb",
+      "thumbnail": "/assets/furniture/thumbs/wardrobe_oak.webp",
+      "dimensions": {
+        "w": 1,
+        "d": 0.601,
+        "h": 2.3
+      },
+      "placement": "floor",
+      "snapToWall": true,
+      "materialSlots": {},
+      "triangles": 432,
+      "bytes": 42176,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    },
+    {
+      "id": "kitchen_hob",
+      "name": "Ocaklı Fırın Modülü",
+      "category": "mutfak",
+      "tags": [
+        "ocak",
+        "fırın",
+        "ankastre"
+      ],
+      "model": "/assets/furniture/kitchen_hob.glb",
+      "thumbnail": "/assets/furniture/thumbs/kitchen_hob.webp",
+      "dimensions": {
+        "w": 0.6,
+        "d": 0.632,
+        "h": 0.907
+      },
+      "placement": "floor",
+      "snapToWall": true,
+      "materialSlots": {
+        "govde": [
+          "lake_adacayi",
+          "lake_beyaz",
+          "renk_mese",
+          "renk_ceviz",
+          "lake_antrasit"
+        ]
+      },
+      "triangles": 2000,
+      "bytes": 59348,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    },
+    {
+      "id": "kitchen_tall",
+      "name": "Mutfak Boy Dolabı",
+      "category": "mutfak",
+      "tags": [
+        "dolap",
+        "kiler",
+        "meşe"
+      ],
+      "model": "/assets/furniture/kitchen_tall.glb",
+      "thumbnail": "/assets/furniture/thumbs/kitchen_tall.webp",
+      "dimensions": {
+        "w": 0.598,
+        "d": 0.617,
+        "h": 2.2
+      },
+      "placement": "floor",
+      "snapToWall": true,
+      "materialSlots": {},
+      "triangles": 648,
+      "bytes": 44932,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    },
+    {
+      "id": "extractor",
+      "name": "Davlumbazlı Üst Dolap",
+      "category": "mutfak",
+      "tags": [
+        "davlumbaz",
+        "aspiratör"
+      ],
+      "model": "/assets/furniture/extractor.glb",
+      "thumbnail": "/assets/furniture/thumbs/extractor.webp",
+      "dimensions": {
+        "w": 0.598,
+        "d": 0.39,
+        "h": 0.7
+      },
+      "placement": "wall",
+      "snapToWall": true,
+      "mountHeight": 1.5,
+      "materialSlots": {
+        "govde": [
+          "lake_adacayi",
+          "lake_beyaz",
+          "renk_mese",
+          "renk_ceviz",
+          "lake_antrasit"
+        ]
+      },
+      "triangles": 324,
+      "bytes": 7744,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    },
+    {
+      "id": "washer",
+      "name": "Çamaşır Makinesi",
+      "category": "banyo",
+      "tags": [
+        "çamaşır",
+        "makine"
+      ],
+      "model": "/assets/furniture/washer.glb",
+      "thumbnail": "/assets/furniture/thumbs/washer.webp",
+      "dimensions": {
+        "w": 0.6,
+        "d": 0.595,
+        "h": 0.84
+      },
+      "placement": "floor",
+      "snapToWall": true,
+      "materialSlots": {
+        "govde": [
+          "lake_adacayi",
+          "lake_beyaz",
+          "renk_mese",
+          "renk_ceviz",
+          "lake_antrasit"
+        ]
+      },
+      "triangles": 700,
+      "bytes": 12532,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    },
+    {
+      "id": "mirror_round",
+      "name": "Yuvarlak Ayna",
+      "category": "dekorasyon",
+      "tags": [
+        "ayna",
+        "banyo"
+      ],
+      "model": "/assets/furniture/mirror_round.glb",
+      "thumbnail": "/assets/furniture/thumbs/mirror_round.webp",
+      "dimensions": {
+        "w": 0.64,
+        "d": 0.028,
+        "h": 0.64
+      },
+      "placement": "wall",
+      "snapToWall": false,
+      "mountHeight": 1.25,
+      "materialSlots": {},
+      "triangles": 504,
+      "bytes": 7628,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    },
+    {
+      "id": "curtain",
+      "name": "Fon Perde",
+      "category": "dekorasyon",
+      "tags": [
+        "perde",
+        "pencere"
+      ],
+      "model": "/assets/furniture/curtain.glb",
+      "thumbnail": "/assets/furniture/thumbs/curtain.webp",
+      "dimensions": {
+        "w": 0.5,
+        "d": 0.084,
+        "h": 2.5
+      },
+      "placement": "floor",
+      "snapToWall": true,
+      "materialSlots": {
+        "perde": [
+          "kumas_krem",
+          "keten_beyaz",
+          "kumas_gri",
+          "kumas_bej",
+          "kumas_yesil",
+          "kumas_lacivert"
+        ]
+      },
+      "triangles": 288,
+      "bytes": 5928,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    },
+    {
+      "id": "plant_floor",
+      "name": "Salon Bitkisi",
+      "category": "dekorasyon",
+      "tags": [
+        "bitki",
+        "saksı",
+        "yeşil"
+      ],
+      "model": "/assets/furniture/plant_floor.glb",
+      "thumbnail": "/assets/furniture/thumbs/plant_floor.webp",
+      "dimensions": {
+        "w": 0.554,
+        "d": 0.54,
+        "h": 1.214
+      },
+      "placement": "floor",
+      "snapToWall": false,
+      "materialSlots": {},
+      "triangles": 2196,
+      "bytes": 37756,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    },
+    {
+      "id": "lamp_table",
+      "name": "Başucu Lambası",
+      "category": "aydinlatma",
+      "tags": [
+        "lamba",
+        "abajur",
+        "komodin"
+      ],
+      "model": "/assets/furniture/lamp_table.glb",
+      "thumbnail": "/assets/furniture/thumbs/lamp_table.webp",
+      "dimensions": {
+        "w": 0.26,
+        "d": 0.26,
+        "h": 0.42
+      },
+      "placement": "on_surface",
+      "snapToWall": false,
+      "materialSlots": {},
+      "triangles": 260,
+      "bytes": 5740,
+      "license": "CC0",
+      "source": "ev3d (tools/blender/procedural_furniture.py)",
+      "authors": [
+        "ev3d"
+      ]
+    },
+    {
+      "id": "picture_modern",
+      "name": "Modern Tablo",
+      "category": "dekorasyon",
+      "tags": [
+        "tablo",
+        "duvar",
+        "salon"
+      ],
+      "model": "/assets/furniture/picture_modern.glb",
+      "thumbnail": "/assets/furniture/thumbs/picture_modern.webp",
+      "dimensions": {
+        "w": 0.9,
+        "d": 0.033,
+        "h": 0.65
+      },
+      "placement": "wall",
+      "snapToWall": false,
+      "mountHeight": 1.35,
+      "materialSlots": {},
+      "triangles": 684,
+      "bytes": 42596,
       "license": "CC0",
       "source": "ev3d (tools/blender/procedural_furniture.py)",
       "authors": [

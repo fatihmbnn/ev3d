@@ -63,6 +63,11 @@ function bounds(walls: readonly Wall[]) {
   return { minX, minY, maxX, maxY, w: maxX - minX, h: maxY - minY };
 }
 
+function houseWalls(walls: readonly Wall[]) {
+  const solid = walls.filter((w) => w.kind !== "railing");
+  return solid.length ? solid : walls;
+}
+
 type Seg = { a: Vec2; b: Vec2 };
 const len = (s: Seg) => Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y);
 
@@ -127,8 +132,9 @@ const median = (xs: number[]) => {
 
 export function alignPrediction(expected: readonly Wall[], predicted: PredictedPlan) {
   if (!predicted.walls.length || !expected.length) return { plan: predicted, scale: 1 };
-  const be = bounds(expected);
-  const bp = bounds(predicted.walls);
+  // The house itself, not its balconies: a missed railing must not shift every wall.
+  const be = bounds(houseWalls(expected));
+  const bp = bounds(houseWalls(predicted.walls));
   const diagE = Math.hypot(be.w, be.h);
   const diagP = Math.hypot(bp.w, bp.h) || 1;
   const s = diagE / diagP;

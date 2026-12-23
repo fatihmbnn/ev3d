@@ -9,7 +9,16 @@ const formatHour = (h: number) => {
 };
 
 /** Time-of-day and render quality controls (doc §8.2, §8.5). */
-export function SceneControls({ planTimeOfDay }: { planTimeOfDay: number }) {
+export function SceneControls({
+  planTimeOfDay,
+  hasPaper = false,
+}: {
+  planTimeOfDay: number;
+  /** The plan came from a drawing that can lie under the model. */
+  hasPaper?: boolean;
+}) {
+  const paper = useViewerStore((s) => s.paper);
+  const setPaper = useViewerStore((s) => s.setPaper);
   const time = useViewerStore((s) => s.timeOfDay) ?? planTimeOfDay;
   const setTime = useViewerStore((s) => s.setTimeOfDay);
   const quality = useViewerStore((s) => s.quality);
@@ -72,6 +81,17 @@ export function SceneControls({ planTimeOfDay }: { planTimeOfDay: number }) {
           ))}
         </select>
       </div>
+      {hasPaper && (
+        <label className="flex items-center justify-between gap-2 font-medium">
+          Modelin altında çizim
+          <input
+            type="checkbox"
+            checked={paper}
+            onChange={(e) => setPaper(e.target.checked)}
+            className="accent-foreground"
+          />
+        </label>
+      )}
     </div>
   );
 }

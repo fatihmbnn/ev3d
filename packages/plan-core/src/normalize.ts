@@ -118,6 +118,11 @@ function snapEndpointsToBodies(walls: Wall[], dist: number): Wall[] {
   });
 }
 
+const KIND_ORDER: Wall["kind"][] = ["railing", "interior", "exterior"];
+/** A railing drawn over a wall is part of the wall, an interior wall over an outer one too. */
+const strongerKind = (a: Wall["kind"], b: Wall["kind"]) =>
+  KIND_ORDER[Math.max(KIND_ORDER.indexOf(a), KIND_ORDER.indexOf(b))]!;
+
 /** Merges collinear walls that overlap into a single wall. */
 function mergeCollinear(walls: Wall[]): Wall[] {
   const out = [...walls];
@@ -147,7 +152,7 @@ function mergeCollinear(walls: Wall[]): Wall[] {
           b: add(wi.a, scale(di, hi)),
           thickness: Math.max(wi.thickness, wj.thickness),
           height: Math.max(wi.height, wj.height),
-          kind: wi.kind === "exterior" || wj.kind === "exterior" ? "exterior" : "interior",
+          kind: strongerKind(wi.kind, wj.kind),
           confidence:
             wi.confidence === undefined && wj.confidence === undefined
               ? undefined
@@ -301,7 +306,7 @@ export function detectRooms(
       name: `Oda ${n}`,
       type: "other",
       polygon: face.polygon,
-      floorMaterial: "parquet_oak",
+      floorMaterial: "parquet_herringbone",
       wallMaterial: "paint_white",
     } satisfies Room;
   });

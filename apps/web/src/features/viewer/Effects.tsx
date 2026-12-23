@@ -1,6 +1,8 @@
 import {
   Bloom,
+  BrightnessContrast,
   EffectComposer,
+  HueSaturation,
   N8AO,
   SMAA,
   ToneMapping,
@@ -11,7 +13,10 @@ import { useEffect } from "react";
 import { useViewerStore } from "@/store/viewerStore";
 import { QUALITY_PROFILES } from "./quality/qualityProfiles";
 
-/** Post-process chain in the order of doc §8.3: N8AO → Bloom → (AgX tone mapping) → SMAA → Vignette. */
+/**
+ * Post-process chain in the order of doc §8.3: N8AO → Bloom → (AgX tone mapping) → SMAA → Vignette.
+ * A light grade after AgX, which on its own leaves white rooms grey and flat.
+ */
 export default function Effects() {
   const quality = useViewerStore((s) => s.quality);
   const profile = QUALITY_PROFILES[quality];
@@ -32,11 +37,20 @@ export default function Effects() {
       />
       {/* Linear HDR input: only lamps and sunlit glare exceed the threshold. Off on low. */}
       {profile.bloom ? (
-        <Bloom luminanceThreshold={1.4} luminanceSmoothing={0.2} intensity={0.6} mipmapBlur />
+        // Six blur levels: the two smallest of the default eight are a few pixels, two passes each.
+        <Bloom
+          luminanceThreshold={1.4}
+          luminanceSmoothing={0.2}
+          intensity={0.6}
+          mipmapBlur
+          levels={6}
+        />
       ) : (
         <></>
       )}
       <ToneMapping mode={ToneMappingMode.AGX} />
+      <HueSaturation saturation={0.12} />
+      <BrightnessContrast brightness={0.03} contrast={0.14} />
       <SMAA />
       <Vignette offset={0.3} darkness={0.35} />
     </EffectComposer>

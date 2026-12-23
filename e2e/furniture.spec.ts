@@ -95,6 +95,28 @@ async function waitCameraStill(page: Page) {
     .toBe(true);
 }
 
+/** Waits until the model of a furniture item is in the scene. */
+async function waitModel(page: Page, id: string) {
+  await expect
+    .poll(() =>
+      page.evaluate((id) => {
+        interface Node {
+          isMesh?: boolean;
+          userData: { furnitureId?: string };
+          children: Node[];
+        }
+        const w = window as unknown as Record<string, { three: () => { scene: Node } } | undefined>;
+        const holds = (o: Node, inside: boolean): boolean => {
+          const here = inside || o.userData.furnitureId === id;
+          return (here && !!o.isMesh) || o.children.some((c) => holds(c, here));
+        };
+        const scene = w.__ev3dRig?.three().scene;
+        return !!scene && holds(scene, false);
+      }, id),
+    )
+    .toBe(true);
+}
+
 async function dragWorld(page: Page, from: [number, number], to: [number, number], y = 0.4) {
   const a = await screenOf(page, from[0], y, from[1]);
   const b = await screenOf(page, to[0], y, to[1]);
@@ -123,6 +145,8 @@ test("catalog, drag, wall snap, collision revert and undo for every operation", 
   await expect.poll(async () => (await items(page)).length).toBe(1);
   await expect(page.getByTestId("furniture-name")).toHaveText("Üçlü Kanepe");
   const added = (await items(page))[0]!;
+  // Its model loads after it has been added: only then there is something to grab.
+  await waitModel(page, added.id);
 
   // 2. Drag inside the salon, near the west wall: snaps back-to-wall, parallel.
   await dragWorld(page, [added.position.x, added.position.z], [0.9, 7.0]);

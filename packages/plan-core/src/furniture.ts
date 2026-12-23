@@ -19,6 +19,12 @@ export interface FurnitureSpec {
   mountHeight?: number;
 }
 
+/** Spec of an instance whose width is stretched (`FurnitureInstance.stretch`). */
+export const stretchedSpec = <S extends FurnitureSpec>(spec: S, stretch = 1): S =>
+  stretch === 1
+    ? spec
+    : { ...spec, dimensions: { ...spec.dimensions, w: spec.dimensions.w * stretch } };
+
 export interface Footprint {
   center: Vec2;
   /** Unit width axis (local +X) and front axis (local +Z) on the plan. */

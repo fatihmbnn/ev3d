@@ -22,6 +22,16 @@
     scan: { bg: "#ffffff", wall: "#000000", text: "#000000", font: "Times New Roman", ppm: 75 },
     color: { bg: "#ffffff", wall: "#20315e", text: "#20315e", font: "Verdana", ppm: 80 },
     furnished: { bg: "#ffffff", wall: "#111111", text: "#222222", font: "Arial", ppm: 90 },
+    // Sales brochure: grey walls with a dark outline, thin brown furniture, small labels.
+    brochure: {
+      bg: "#efedea",
+      wall: "#8f8f8f",
+      outline: "#1f1f1f",
+      furniture: "#8b8075",
+      text: "#6d645c",
+      font: "Segoe UI",
+      ppm: 90,
+    },
   };
 
   const FLOOR_COLORS = {
@@ -80,7 +90,9 @@
     const r = rng(spec.seed || 7);
     const plan = spec.plan;
     const ppm = st.ppm;
+    const brochure = spec.style === "brochure";
     const margin = spec.dims ? 2.0 : 1.0; // metres of margin
+    const top = spec.style === "listing" ? 60 : brochure ? 190 : 0; // title block (px)
     let maxX = 0;
     let maxY = 0;
     for (const w of plan.walls) {
@@ -88,7 +100,7 @@
       maxY = Math.max(maxY, w.a.y, w.b.y);
     }
     const width = Math.round((maxX + 2 * margin) * ppm);
-    const height = Math.round((maxY + 2 * margin) * ppm + (spec.style === "listing" ? 60 : 0));
+    const height = Math.round((maxY + 2 * margin) * ppm + top);
     const c = document.createElement("canvas");
     c.width = width;
     c.height = height;
@@ -96,7 +108,7 @@
     ctx.fillStyle = st.bg;
     ctx.fillRect(0, 0, width, height);
     const ox = margin * ppm;
-    const oy = margin * ppm + (spec.style === "listing" ? 60 : 0);
+    const oy = margin * ppm + top;
     const P = (p) => ({ x: ox + p.x * ppm, y: oy + p.y * ppm });
 
     // Floor fills.
@@ -132,13 +144,29 @@
     // Furniture (thin lines, never walls).
     if (spec.style === "furnished") drawFurniture(ctx, plan, P, ppm);
 
+    if (brochure) drawBrochureFurniture(ctx, plan, P, ppm, st);
+
     // Walls.
-    ctx.strokeStyle = st.wall;
     ctx.lineCap = "square";
+    if (brochure) {
+      // Dark outline around the union of the walls: every wall wider first, grey on top.
+      for (const w of plan.walls) {
+        const a = P(w.a);
+        const b = P(w.b);
+        ctx.strokeStyle = st.outline;
+        ctx.lineWidth = w.thickness * ppm + 3;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+    }
+    ctx.strokeStyle = st.wall;
     for (const w of plan.walls) {
       const a = P(w.a);
       const b = P(w.b);
       const t = w.thickness * ppm;
+      ctx.strokeStyle = w.kind === "railing" ? st.bg : st.wall;
       if (spec.style === "hand") {
         ctx.lineCap = "round";
         ctx.lineWidth = t * (0.75 + r() * 0.35);
@@ -178,7 +206,7 @@
       ctx.save();
       ctx.fillStyle = st.bg;
       ctx.beginPath();
-      const h = t / 2 + 1.5;
+      const h = t / 2 + (brochure ? 2.5 : 1.5);
       ctx.moveTo(p0.x + nx * h, p0.y + ny * h);
       ctx.lineTo(p1.x + nx * h, p1.y + ny * h);
       ctx.lineTo(p1.x - nx * h, p1.y - ny * h);
@@ -186,9 +214,30 @@
       ctx.closePath();
       ctx.fill();
       ctx.restore();
-      ctx.strokeStyle = st.wall;
+      ctx.strokeStyle = st.outline || st.wall;
       ctx.lineCap = "butt";
-      if (o.type === "window") {
+      if (o.type === "sliding_door") {
+        // Two overlapping glazed leaves inside the wall, jambs at both ends.
+        ctx.lineWidth = 1.5;
+        const at = (s, k) => ({
+          x: a.x + ux * s + nx * t * k,
+          y: a.y + uy * s + ny * t * k,
+        });
+        const mid = (s0 + s1) / 2;
+        const lap = 0.08 * ppm;
+        for (const [q0, q1, k0, k1] of [
+          [s0, mid + lap, -0.18, 0],
+          [mid - lap, s1, 0, 0.18],
+          [s0, s0, -0.5, 0.5],
+          [s1, s1, -0.5, 0.5],
+        ]) {
+          const c = [at(q0, k0), at(q1, k0), at(q1, k1), at(q0, k1)];
+          ctx.beginPath();
+          c.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+          ctx.closePath();
+          ctx.stroke();
+        }
+      } else if (o.type === "window") {
         ctx.lineWidth = Math.max(1, ppm * 0.015);
         for (const k of [-0.5, 0, 0.5]) {
           ctx.beginPath();
@@ -239,6 +288,10 @@
           spec.style === "scan" || spec.style === "hand"
             ? room.name.toLocaleUpperCase("tr-TR")
             : room.name;
+        if (brochure) {
+          drawBrochureLabel(ctx, room, name, area, P, ppm, st);
+          continue;
+        }
         ctx.font = `${spec.style === "hand" ? "" : "bold "}${Math.round(ppm * 0.26)}px "${st.font}"`;
         ctx.fillText(name, q.x, q.y - ppm * 0.15);
         if (spec.style !== "hand") {
@@ -311,7 +364,71 @@
       ctx.fillText("ÖRNEK EMLAK", width / 2, height / 2);
       ctx.globalAlpha = 1;
     }
+    if (brochure) {
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = "#3b3632";
+      ctx.font = `bold 34px "Segoe UI"`;
+      ctx.fillText("3+1 DAİRE", 60, 36);
+      ctx.font = `26px "Segoe UI"`;
+      ctx.fillText("DAİRE NO. 12", 60, 78);
+      ctx.font = `15px "Segoe UI"`;
+      ctx.fillText("NET ALAN ------------------ 85,20 m²", 60, 122);
+      ctx.fillText("BALKON -------------------- 7,20 m²", 60, 144);
+    }
     return { canvas: c, ppm, origin: { x: ox, y: oy } };
+  }
+
+  /** Furniture symbols (rugs first, everything else on top) and the balcony deck planks. */
+  function drawBrochureFurniture(ctx, plan, P, ppm, st) {
+    ctx.lineJoin = "round";
+    for (const room of plan.rooms) {
+      if (room.type !== "balcony") continue;
+      const xs = room.polygon.map((p) => p.x);
+      const ys = room.polygon.map((p) => p.y);
+      ctx.strokeStyle = "#cfc6bb";
+      ctx.lineWidth = 1;
+      for (let y = Math.min(...ys) + 0.14; y < Math.max(...ys); y += 0.14) {
+        const a = P({ x: Math.min(...xs), y });
+        const b = P({ x: Math.max(...xs), y });
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+    }
+    ctx.strokeStyle = st.furniture;
+    ctx.fillStyle = st.bg;
+    ctx.lineWidth = 1.4;
+    // Chairs are drawn before their table (tucked in), rugs before everything.
+    const order = (f) => (f.kind === "rug" ? 0 : f.kind === "chair" ? 1 : 2);
+    for (const f of [...(plan.furniture ?? [])].sort((a, b) => order(a) - order(b)))
+      window.drawSymbol(ctx, f, P, ppm);
+  }
+
+  /** Two small lines (name, area) at a free spot of the room, clear of the furniture. */
+  function drawBrochureLabel(ctx, room, name, area, P, ppm, st) {
+    const spots = {
+      Salon: { x: 2.4, y: 3.85 },
+      Banyo: { x: 5.95, y: 2.35 },
+      Duş: { x: 8.2, y: 1.9 },
+      "Çocuk Odası": { x: 10.4, y: 1.75 },
+      Hol: { x: 8.7, y: 3.72 },
+      "Ebeveyn Yatak Odası": { x: 7.55, y: 6.1 },
+      "Yatak Odası": { x: 10.9, y: 4.85 },
+      Balkon: { x: 3.0, y: 8.35 },
+    };
+    const q = P(spots[room.name]);
+    const size = room.name === "Duş" || room.name === "Banyo" ? 0.15 : 0.17;
+    if (room.name === "Balkon") {
+      ctx.fillStyle = st.bg;
+      ctx.fillRect(q.x - 0.5 * ppm, q.y - 0.24 * ppm, ppm, 0.48 * ppm);
+    }
+    ctx.fillStyle = st.text;
+    ctx.font = `600 ${Math.round(ppm * size)}px "${st.font}"`;
+    ctx.fillText(name.toLocaleUpperCase("tr-TR"), q.x, q.y - ppm * 0.1);
+    ctx.font = `${Math.round(ppm * size)}px "${st.font}"`;
+    ctx.fillText(`${area.toFixed(1).replace(".", ",")} m²`, q.x, q.y + ppm * 0.12);
   }
 
   function drawFurniture(ctx, plan, P, ppm) {

@@ -137,7 +137,19 @@ describe("editor commands", () => {
   it("calibrates by scaling the plan", () => {
     let p = box(emptyPlan(), 2, 2);
     p = { ...p, source: { ...p.source, pixelsPerMeter: 100 } };
+    floorOf(p).furniture = [
+      {
+        id: "bed",
+        catalogId: "bed_double",
+        position: { x: 1, y: 0, z: 0.8 },
+        rotationY: 0,
+        scale: 1,
+        materialOverrides: {},
+      },
+    ];
     p = scalePlan(p, 2.5).plan;
+    // Furniture recognised in the drawing stays where it was drawn, at its own size.
+    expect(floorOf(p).furniture[0]).toMatchObject({ position: { x: 2.5, y: 0, z: 2 }, scale: 1 });
     expect(Math.max(...floorOf(p).walls.map(wallLength))).toBeCloseTo(5);
     expect(p.source.pixelsPerMeter).toBeCloseTo(40);
   });

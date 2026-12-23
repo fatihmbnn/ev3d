@@ -246,6 +246,14 @@ function normalize(doc, item) {
 /** Names the material covering the most triangles "ana" (catalog slot) when the item asks for it. */
 function nameMainMaterial(doc, item) {
   if (!item.options?.ana || item.options.ana === "none") return [];
+  // Procedural pieces name their slots themselves.
+  if (
+    doc
+      .getRoot()
+      .listMaterials()
+      .some((m) => m.getName() === "ana")
+  )
+    return ["ana"];
   const tris = new Map();
   for (const p of doc
     .getRoot()

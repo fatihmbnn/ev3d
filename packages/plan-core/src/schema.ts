@@ -8,7 +8,8 @@ export const Wall = z.object({
   b: Vec2, // end (m)
   thickness: z.number().default(0.2), // interior 0.1–0.15, exterior 0.2–0.3
   height: z.number().default(2.7),
-  kind: z.enum(["exterior", "interior"]).default("interior"),
+  /** "railing" is a low balcony/terrace parapet: it closes a room but is drawn as a railing. */
+  kind: z.enum(["exterior", "interior", "railing"]).default("interior"),
   confidence: z.number().min(0).max(1).optional(), // importer confidence
 });
 
@@ -54,6 +55,8 @@ export const FurnitureInstance = z.object({
   position: z.object({ x: z.number(), y: z.number(), z: z.number() }),
   rotationY: z.number(), // radians
   scale: z.number().default(1),
+  /** Extra factor on the width (local X): a wardrobe or counter fitted to the drawn length. */
+  stretch: z.number().positive().optional(),
   materialOverrides: z.record(z.string(), z.string()).default({}),
   roomId: z.string().optional(),
   /** Locked items cannot be moved, rotated or deleted until unlocked. */

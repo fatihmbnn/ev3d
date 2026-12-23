@@ -39,7 +39,7 @@ export function useFurnitureShortcuts(enabled: boolean) {
         e.preventDefault();
         void loadCatalog().then((c) => {
           const spec = c.items.find((i) => i.id === item.catalogId);
-          s.duplicate(item.id, (spec?.dimensions.w ?? 0.5) * item.scale);
+          s.duplicate(item.id, (spec?.dimensions.w ?? 0.5) * item.scale * (item.stretch ?? 1));
           getFurnitureBridge()?.invalidate();
         });
         return;

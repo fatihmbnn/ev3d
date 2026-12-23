@@ -101,5 +101,23 @@
       "Amal Kumar"
     ],
     "license": "CC0"
+  },
+  "parquet_herringbone": {
+    "maps": {
+      "diff": "/assets/textures/parquet_herringbone_diff.ktx2",
+      "nor": "/assets/textures/parquet_herringbone_nor.ktx2",
+      "rough": "/assets/textures/parquet_herringbone_rough.ktx2"
+    },
+    "size": {
+      "w": 1.5,
+      "h": 1.5
+    },
+    "rotation": 45,
+    "source": "https://polyhaven.com/a/wood_floor",
+    "title": "Wood Floor (herringbone)",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "license": "CC0"
   }
 }

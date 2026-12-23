@@ -1,5 +1,6 @@
 import {
   insetRoomPolygon,
+  labelPoint,
   normalizePlan,
   polygonArea,
   type Opening,
@@ -14,6 +15,8 @@ import type { PxOpening } from "./openings";
 /** A wall in image pixels with its importer confidence. */
 export interface PxWall extends PxSegment {
   confidence: number;
+  /** Balcony parapet: a low railing instead of a wall. */
+  railing?: boolean;
 }
 
 export interface PxLabel {
@@ -39,6 +42,8 @@ export interface PxOpeningTag {
 export interface BuildPlanInput {
   walls: PxWall[];
   openings: PxOpening[];
+  /** Outlines (px) of the balconies whose railings are among the walls. */
+  balconies?: readonly (readonly { x: number; y: number }[])[];
   /** Pixels per metre of the image frame. */
   pixelsPerMeter: number;
   /** Outer wall thickness (px), for the exterior/interior split. */
@@ -58,6 +63,12 @@ export interface BuildPlanInput {
   mergeDistance?: number;
 }
 
+/** Body of a balcony parapet (m). */
+/** Narrowest open passage, metres. */
+const MIN_PASSAGE = 0.6;
+
+export const RAILING = { thickness: 0.06, height: 1.05 } as const;
+
 const round = (v: number, step: number) => Math.round(v / step) * step;
 
 /** Pixel walls/openings/labels → normalized PlanJSON in metres (+ Turkish warnings). */
@@ -68,6 +79,17 @@ export function buildPlan(input: BuildPlanInput): { plan: Plan; warnings: string
   const walls: Wall[] = input.walls.map((w, i) => {
     const exterior = w.thickness >= T * 0.7;
     const t = m(w.thickness);
+    if (w.railing) {
+      return {
+        id: `w${i}`,
+        a: { x: m(w.a.x), y: m(w.a.y) },
+        b: { x: m(w.b.x), y: m(w.b.y) },
+        kind: "railing",
+        thickness: RAILING.thickness,
+        height: RAILING.height,
+        confidence: w.confidence,
+      };
+    }
     return {
       id: `w${i}`,
       a: { x: m(w.a.x), y: m(w.a.y) },
@@ -104,6 +126,8 @@ export function buildPlan(input: BuildPlanInput): { plan: Plan; warnings: string
     const width = m(o.e - o.s);
     const isWindow = o.type === "window";
     const isDoor = o.type === "door";
+    // Nobody walks through a slot: a narrow gap without a leaf is a column or a drawing gap.
+    if (!isWindow && !isDoor && width < MIN_PASSAGE) return;
     // A wide gap with a door arc is an open passage unless it is glazed (balcony door).
     const wide = width > 1.3 && !o.glazed;
     // Hinge towards wall.a = "left" (editor/3D convention).
@@ -167,19 +191,62 @@ export function buildPlan(input: BuildPlanInput): { plan: Plan; warnings: string
       name: label.name,
       type: label.type,
       floorMaterial: floorMaterial ?? floorFor(label.type),
-      wallMaterial: wall ?? r.wallMaterial,
+      wallMaterial: wall ?? (bath ? "tile_white" : r.wallMaterial),
     };
   });
-  const tagged = applyOpeningTags(floor, input.tags ?? [], ppm);
+  const areas = (input.balconies ?? []).map((b) => b.map((p) => ({ x: m(p.x), y: m(p.y) })));
+  const outdoor = named.map((r) => {
+    const c = labelPoint(r.polygon);
+    if (r.type === "balcony" || !areas.some((a) => pointIn(c, a))) return r;
+    return { ...r, name: "Balkon", type: "balcony" as const, floorMaterial: floorFor("balcony") };
+  });
+  const tagged = balconyDoors(applyOpeningTags(floor, input.tags ?? [], ppm), floor.walls, outdoor);
   return {
     plan: {
       ...result.plan,
       floors: [
-        { ...floor, openings: tagged, rooms: dedupeNames(nameShafts(named, floor.walls, tagged)) },
+        {
+          ...floor,
+          openings: tagged,
+          rooms: dedupeNames(nameShafts(outdoor, floor.walls, tagged)),
+        },
       ],
     },
     warnings: result.warnings,
   };
+}
+
+/**
+ * Ways out to a balcony. A wide opening without a leaf is a sliding door (plans draw its panes
+ * like a window or leave the gap open); a leaf onto a balcony is a glazed balcony door.
+ */
+export function balconyDoors(
+  openings: readonly Opening[],
+  walls: readonly Wall[],
+  rooms: readonly Room[],
+): Opening[] {
+  const balconies = rooms.filter((r) => r.type === "balcony");
+  if (!balconies.length) return [...openings];
+  const side = openings.map((o) => {
+    const w = walls.find((x) => x.id === o.wallId);
+    if (!w || w.kind === "railing") return null;
+    const L = Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y) || 1;
+    const d = { x: (w.b.x - w.a.x) / L, y: (w.b.y - w.a.y) / L };
+    const c = { x: w.a.x + d.x * o.offset, y: w.a.y + d.y * o.offset };
+    const off = w.thickness / 2 + 0.2;
+    const sides = [1, -1].map((k) => ({ x: c.x - d.y * off * k, y: c.y + d.x * off * k }));
+    return balconies.find((b) => sides.some((p) => pointIn(p, b.polygon)))?.id ?? null;
+  });
+  const hasLeaf = (id: string) => openings.some((o, i) => side[i] === id && o.type === "door");
+  return openings.map((o, i) => {
+    const id = side[i];
+    if (!id) return o;
+    if (o.type === "door") return { ...o, type: "balcony_door" };
+    const wide = o.width >= 1.4;
+    if (wide && (o.type === "passage" || (o.type === "window" && !hasLeaf(id))))
+      return { ...o, type: "sliding_door", sill: 0, height: 2.2, swing: "none" };
+    return o;
+  });
 }
 
 /** The label of a room polygon (metres): those inside it, the one with an area first. */
@@ -379,10 +446,16 @@ export function dedupeNames(rooms: Room[]): Room[] {
 
 export function floorFor(type: Room["type"]): string {
   if (type === "kitchen" || type === "bathroom" || type === "wc") return "tile_white";
-  if (type === "hall") return "marble";
-  if (type === "balcony") return "tile_grey";
-  return "parquet_oak";
+  if (type === "balcony") return "deck";
+  // One continuous parquet through the dry rooms and the hall.
+  return "parquet_herringbone";
 }
+
+/** Finishes a room of a type gets unless the plan names them. */
+export const roomDefaults = (type: Room["type"]) => ({
+  floorMaterial: floorFor(type),
+  wallMaterial: type === "bathroom" || type === "wc" ? "tile_white" : "paint_white",
+});
 
 /** Pixels per metre from door gaps (doors are ~0.9 m wide); null without doors. */
 export function scaleFromDoors(openings: readonly PxOpening[]): number | null {

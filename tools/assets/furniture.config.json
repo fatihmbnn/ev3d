@@ -389,7 +389,7 @@
       "dimensions": {
         "w": 1.66,
         "d": 2.1,
-        "h": 0.95
+        "h": 1.02
       }
     },
     {
@@ -403,7 +403,7 @@
       "dimensions": {
         "w": 0.96,
         "d": 2.1,
-        "h": 0.95
+        "h": 1.02
       }
     },
     {
@@ -429,23 +429,23 @@
       "placement": "floor",
       "snapToWall": true,
       "dimensions": {
-        "w": 0.61,
-        "d": 0.625,
+        "w": 0.6,
+        "d": 0.63,
         "h": 0.9
       }
     },
     {
       "id": "kitchen_sink",
       "procedural": "kitchen_sink",
-      "name": "Eviye Dolabı",
+      "name": "Mutfak Eviye Dolabı (80 cm)",
       "category": "mutfak",
       "tags": ["mutfak"],
       "placement": "floor",
       "snapToWall": true,
       "dimensions": {
-        "w": 1.21,
-        "d": 0.625,
-        "h": 1.182
+        "w": 0.8,
+        "d": 0.63,
+        "h": 1.25
       }
     },
     {
@@ -560,6 +560,188 @@
         "d": 0.22,
         "h": 0.78
       }
+    },
+    {
+      "id": "sofa_modern",
+      "procedural": "sofa_modern",
+      "name": "Modern Üçlü Koltuk",
+      "category": "oturma",
+      "tags": ["koltuk", "kanepe", "salon"],
+      "placement": "floor",
+      "snapToWall": true,
+      "dimensions": {
+        "w": 2.2,
+        "d": 0.92,
+        "h": 0.85
+      }
+    },
+    {
+      "id": "chair_oak",
+      "procedural": "chair_oak",
+      "name": "Döşemeli Sandalye",
+      "category": "masa",
+      "tags": ["sandalye", "yemek"],
+      "placement": "floor",
+      "snapToWall": false
+    },
+    {
+      "id": "dining_table_oak",
+      "procedural": "dining_table_oak",
+      "name": "Meşe Yemek Masası",
+      "category": "masa",
+      "tags": ["masa", "yemek", "meşe"],
+      "placement": "floor",
+      "snapToWall": false,
+      "options": {
+        "ana": "wood"
+      }
+    },
+    {
+      "id": "coffee_table_oak",
+      "procedural": "coffee_table_oak",
+      "name": "Yuvarlak Meşe Sehpa",
+      "category": "masa",
+      "tags": ["sehpa", "salon", "meşe"],
+      "placement": "floor",
+      "snapToWall": false,
+      "options": {
+        "ana": "wood"
+      }
+    },
+    {
+      "id": "bistro_table",
+      "procedural": "bistro_table",
+      "name": "Balkon Masası",
+      "category": "masa",
+      "tags": ["masa", "balkon", "yuvarlak"],
+      "placement": "floor",
+      "snapToWall": false,
+      "options": {
+        "ana": "wood"
+      }
+    },
+    {
+      "id": "desk_oak",
+      "procedural": "desk_oak",
+      "name": "Çalışma Masası",
+      "category": "masa",
+      "tags": ["masa", "çalışma", "ofis"],
+      "placement": "floor",
+      "snapToWall": true,
+      "options": {
+        "ana": "wood"
+      }
+    },
+    {
+      "id": "tv_unit",
+      "procedural": "tv_unit",
+      "name": "TV Ünitesi",
+      "category": "depolama",
+      "tags": ["tv", "salon", "konsol"],
+      "placement": "floor",
+      "snapToWall": true
+    },
+    {
+      "id": "nightstand_oak",
+      "procedural": "nightstand_oak",
+      "name": "Meşe Komodin",
+      "category": "depolama",
+      "tags": ["komodin", "yatak odası"],
+      "placement": "floor",
+      "snapToWall": true
+    },
+    {
+      "id": "wardrobe_oak",
+      "procedural": "wardrobe_oak",
+      "name": "İki Kapaklı Gardırop",
+      "category": "depolama",
+      "tags": ["dolap", "gardırop", "yatak odası"],
+      "placement": "floor",
+      "snapToWall": true
+    },
+    {
+      "id": "kitchen_hob",
+      "procedural": "kitchen_hob",
+      "name": "Ocaklı Fırın Modülü",
+      "category": "mutfak",
+      "tags": ["ocak", "fırın", "ankastre"],
+      "placement": "floor",
+      "snapToWall": true
+    },
+    {
+      "id": "kitchen_tall",
+      "procedural": "kitchen_tall",
+      "name": "Mutfak Boy Dolabı",
+      "category": "mutfak",
+      "tags": ["dolap", "kiler", "meşe"],
+      "placement": "floor",
+      "snapToWall": true
+    },
+    {
+      "id": "extractor",
+      "procedural": "extractor",
+      "name": "Davlumbazlı Üst Dolap",
+      "category": "mutfak",
+      "tags": ["davlumbaz", "aspiratör"],
+      "placement": "wall",
+      "snapToWall": true,
+      "mountHeight": 1.5
+    },
+    {
+      "id": "washer",
+      "procedural": "washer",
+      "name": "Çamaşır Makinesi",
+      "category": "banyo",
+      "tags": ["çamaşır", "makine"],
+      "placement": "floor",
+      "snapToWall": true
+    },
+    {
+      "id": "mirror_round",
+      "procedural": "mirror_round",
+      "name": "Yuvarlak Ayna",
+      "category": "dekorasyon",
+      "tags": ["ayna", "banyo"],
+      "placement": "wall",
+      "snapToWall": false,
+      "mountHeight": 1.25
+    },
+    {
+      "id": "curtain",
+      "procedural": "curtain",
+      "name": "Fon Perde",
+      "category": "dekorasyon",
+      "tags": ["perde", "pencere"],
+      "placement": "floor",
+      "snapToWall": true
+    },
+    {
+      "id": "plant_floor",
+      "procedural": "plant_floor",
+      "name": "Salon Bitkisi",
+      "category": "dekorasyon",
+      "tags": ["bitki", "saksı", "yeşil"],
+      "placement": "floor",
+      "snapToWall": false
+    },
+    {
+      "id": "lamp_table",
+      "procedural": "lamp_table",
+      "name": "Başucu Lambası",
+      "category": "aydinlatma",
+      "tags": ["lamba", "abajur", "komodin"],
+      "placement": "on_surface",
+      "snapToWall": false
+    },
+    {
+      "id": "picture_modern",
+      "procedural": "picture_modern",
+      "name": "Modern Tablo",
+      "category": "dekorasyon",
+      "tags": ["tablo", "duvar", "salon"],
+      "placement": "wall",
+      "snapToWall": false,
+      "mountHeight": 1.35
     }
   ],
   "presets": {
@@ -567,8 +749,15 @@
     "wood": ["ahsap_ceviz", "ahsap_acik", "lake_beyaz", "lake_siyah"],
     "metal": ["metal_siyah", "metal_krom", "metal_pirinc"],
     "ceramic": ["seramik_beyaz", "seramik_terracotta", "seramik_siyah"],
-    "body": ["lake_beyaz", "renk_mese", "renk_ceviz", "lake_antrasit"],
-    "linen": ["kumas_gri", "kumas_bej", "kumas_lacivert", "keten_beyaz"],
+    "body": ["lake_adacayi", "lake_beyaz", "renk_mese", "renk_ceviz", "lake_antrasit"],
+    "linen": [
+      "kumas_krem",
+      "keten_beyaz",
+      "kumas_gri",
+      "kumas_bej",
+      "kumas_yesil",
+      "kumas_lacivert"
+    ],
     "rug": ["hali_kiremit", "hali_gri", "hali_lacivert", "hali_krem"],
     "none": []
   },
@@ -585,7 +774,37 @@
     "eviye": "none",
     "baza": "none",
     "cam": "none",
-    "ekran": "none"
+    "ekran": "none",
+    "ana": "wood",
+    "kumas": "linen",
+    "perde": "linen",
+    "baslik": "linen",
+    "ortu": "none",
+    "yastik": "none",
+    "ahsap": "none",
+    "govde_ahsap": "none",
+    "kapi": "none",
+    "ayak": "none",
+    "firin": "none",
+    "ocak": "none",
+    "halka": "none",
+    "cekmece": "none",
+    "metal_gri": "none",
+    "kitap1": "none",
+    "kitap2": "none",
+    "cam_koyu": "none",
+    "panel": "none",
+    "saksi": "none",
+    "toprak": "none",
+    "yaprak": "none",
+    "govde_yesil": "none",
+    "abajur": "none",
+    "ayna": "none",
+    "cerceve": "none",
+    "paspartu": "none",
+    "baski0": "none",
+    "baski1": "none",
+    "baski2": "none"
   },
   "materials": {
     "kumas_gri": {
@@ -704,6 +923,16 @@
     "hali_krem": {
       "name": "Krem",
       "color": "#e2d6bd",
+      "roughness": 0.95
+    },
+    "lake_adacayi": {
+      "name": "Adaçayı yeşili",
+      "color": "#7f8c78",
+      "roughness": 0.55
+    },
+    "kumas_krem": {
+      "name": "Krem kumaş",
+      "color": "#e0d9cc",
       "roughness": 0.95
     }
   }

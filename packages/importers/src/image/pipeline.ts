@@ -1,17 +1,39 @@
-import type { Plan } from "@ev3d/plan-core";
-import { prepareImage, vectorizeWalls, type Progress } from "./classic";
+import type { Plan, Wall } from "@ev3d/plan-core";
+import { prepareImage, rotateRaster, vectorizeWalls, type Progress } from "./classic";
 import type { PxSegment } from "./graph";
 import { maskSupport } from "./ml";
 import { dimensionLabels, scaleFromDimensions, type OcrText } from "./ocr/parse";
 import { openingTags, roomBlocks, scaleFromAreas } from "./ocr/labels";
 import type { PxOpening } from "./openings";
+import { findBalconies, type PxBalcony } from "./railings";
 import { distanceTransform, type Raster, type RGBAImage } from "./raster";
 import { axisOf, rotatePoint, segLength } from "./regularize";
-import { buildPlan, labelForRoom, scaleFromDoors, type PxLabel, type PxWall } from "./toPlan";
-import { insetRoomPolygon, polygonArea, type Plan as PlanT } from "@ev3d/plan-core";
+import {
+  buildPlan,
+  labelForRoom,
+  pointIn,
+  scaleFromDoors,
+  type PxLabel,
+  type PxWall,
+  dedupeNames,
+  nameShafts,
+  RAILING,
+  roomDefaults,
+} from "./toPlan";
+import {
+  furnishFloor,
+  insetRoomPolygon,
+  normalizePlan,
+  polygonArea,
+  type Plan as PlanT,
+  type Room,
+  type SpecLookup,
+} from "@ev3d/plan-core";
+import { recogniseSymbols } from "./symbols";
 import { classicWallMask, removeSmallComponents } from "./wallMask";
 import {
   isOutlinePlot,
+  neutralLines,
   outlineWallMask,
   upscaleFactor,
   upscaleRGBA,
@@ -30,6 +52,11 @@ export interface Geometry {
   deskew: number;
   walls: PxWall[];
   openings: PxOpening[];
+  /** Thin-line mask in the deskewed frame and its scale to `image` (mask px per image px). */
+  lines: Raster;
+  lineScale: number;
+  /** Areas closed off by railing lines outside the house (candidates, see finishPlan). */
+  balconies: PxBalcony[];
   wallThickness: number;
   ml: ChannelStatus;
   mlMessage?: string;
@@ -119,6 +146,10 @@ export async function analyzeGeometry(
     }
   }
 
+  const symbols = outline ? neutralLines(prep.image) : thin;
+  const lineFrame = v.deskew ? rotateRaster(symbols, v.deskew) : symbols;
+  const balconies = findBalconies(lineFrame, walls, T);
+
   const f = 1 / prep.factor;
   const scalePt = (p: { x: number; y: number }) => ({ x: p.x * f, y: p.y * f });
   walls = walls.map((w) => ({
@@ -133,6 +164,17 @@ export async function analyzeGeometry(
     deskew: v.deskew,
     walls,
     openings: v.openings.map((o) => ({ ...o, c: o.c * f, s: o.s * f, e: o.e * f })),
+    lines: lineFrame,
+    lineScale: prep.factor,
+    balconies: balconies.map((b) => ({
+      ...b,
+      polygon: b.polygon.map(scalePt),
+      segments: b.segments.map((s) => ({
+        a: scalePt(s.a),
+        b: scalePt(s.b),
+        thickness: s.thickness * f,
+      })),
+    })),
     wallThickness: T * f,
     ml,
     mlMessage,
@@ -157,6 +199,8 @@ export interface AnalysisReport {
   /** Scales the written room areas agree on (net and centre-line hypotheses). */
   areaScales?: AreaScaleCandidate[];
   openingTags: number;
+  /** Furniture symbols recognised in the drawing. */
+  symbols: number;
 }
 
 /** Geometry + OCR texts (image pixels) → PlanJSON, warnings and a channel report. */
@@ -169,6 +213,8 @@ export function finishPlan(
     fileName: string;
     backgroundImage?: string;
     name?: string;
+    /** Furniture catalog: with it the symbols drawn in the rooms are placed as models. */
+    specs?: SpecLookup;
   },
 ): { plan: Plan; warnings: string[]; report: AnalysisReport } {
   const rot = (t: OcrText): OcrText => {
@@ -194,11 +240,20 @@ export function finishPlan(
       : { source: "thickness", pixelsPerMeter: geo.wallThickness / 0.25 };
 
   const labels = roomBlocks(texts);
+  // A closed strip outside the house is a balcony when its railing is drawn as a double line or
+  // a label in it says so; anything else (a title box, a stair) stays out of the plan.
+  const balconies = geo.balconies.filter(
+    (b) => b.double || labels.some((l) => l.type === "balcony" && pointIn(l, b.polygon)),
+  );
+  const railings = balconies.flatMap((b) =>
+    b.segments.map((g) => ({ ...g, confidence: 0.8, railing: true })),
+  );
   const tags = openingTags(texts);
   const build = (ppm: number) =>
     buildPlan({
-      walls: geo.walls,
+      walls: [...geo.walls, ...railings],
       openings: geo.openings,
+      balconies: balconies.map((b) => b.polygon),
       pixelsPerMeter: ppm,
       wallThickness: geo.wallThickness,
       labels,
@@ -224,8 +279,15 @@ export function finishPlan(
       ...(centre ? [{ basis: "centre" as const, ...centre }] : []),
     ];
     const areaScale = bestAreaScale(net, centre);
-    // Two rooms cannot tell net from centre-line areas apart: three must agree.
-    if (areaScale && areaScale.matches >= 3) {
+    // Two rooms cannot tell net from centre-line areas apart: three must agree, or two that
+    // match each other closely and the scale the doors give.
+    const pair =
+      !!areaScale &&
+      areaScale.matches === 2 &&
+      areaScale.spread < 0.03 &&
+      !!doors &&
+      Math.abs(areaScale.pixelsPerMeter / doors - 1) < 0.1;
+    if (areaScale && (areaScale.matches >= 3 || pair)) {
       const changed = Math.abs(areaScale.pixelsPerMeter / scale.pixelsPerMeter - 1) > 0.002;
       scale = {
         source: "areas",
@@ -236,7 +298,67 @@ export function finishPlan(
     }
   }
 
+  if (geo.style === "outline") {
+    const mergeDistance = Math.max(0.08, (geo.wallThickness / scale.pixelsPerMeter) * 0.5);
+    const kept = warnings.filter((w) => !/duvar ucu açıkta/.test(w));
+    dropTwinWalls(plan.floors[0]!);
+    plan = normalizePlan(plan, { mergeDistance }).plan;
+    trimNeighbours(plan.floors[0]!);
+    const cleaned = normalizePlan(plan, { mergeDistance });
+    plan = cleaned.plan;
+    warnings = [...new Set([...kept, ...cleaned.warnings])];
+    // Rooms found by the second pass: small closed ones are shafts too, numbered anew.
+    const f = plan.floors[0]!;
+    f.rooms = dedupeNames(
+      nameShafts(f.rooms, f.walls, f.openings).map((r) =>
+        /^Şaft \d+$/.test(r.name) ? { ...r, name: "Şaft" } : r,
+      ),
+    );
+  }
+
+  // Furniture symbols: they tell what unnamed rooms are and are placed as catalog models.
+  const floor = plan.floors[0]!;
+  const found = recogniseSymbols({
+    lines: geo.lines,
+    ppm: scale.pixelsPerMeter * geo.lineScale,
+    floor,
+    texts: texts
+      .filter((t) => t.confidence >= 80 && /[\p{L}\d]{2,}/u.test(t.text))
+      .filter((t) => Math.min(t.x1 - t.x0, t.y1 - t.y0) < 0.35 * scale.pixelsPerMeter)
+      .map((t) => ({
+        x0: t.x0 * geo.lineScale,
+        y0: t.y0 * geo.lineScale,
+        x1: t.x1 * geo.lineScale,
+        y1: t.y1 * geo.lineScale,
+      })),
+  });
+  const furnishedRooms = new Set(found.items.map((i) => i.roomId));
+  floor.rooms = dedupeNames(
+    floor.rooms.map((r) => {
+      if (!/^Oda \d+$/.test(r.name)) return r;
+      const type =
+        found.roomTypes.get(r.id) ??
+        (!furnishedRooms.has(r.id) && doorCount(r, floor) >= 3 ? "hall" : null);
+      if (!type) return r;
+      // A washroom with a basin only, next to a separate toilet.
+      const lavabo =
+        type === "wc" && !found.items.some((i) => i.roomId === r.id && i.kind === "toilet");
+      const name = lavabo ? "Lavabo" : (ROOM_NAMES[type] ?? r.name);
+      return { ...r, ...roomDefaults(type), name, type };
+    }),
+  );
+  floor.walls = balconyParapets(floor, geo.style);
+  if (opts.specs)
+    floor.furniture = furnishFloor(floor, found.items, opts.specs, {
+      wallHeight: plan.settings.defaultWallHeight,
+    });
+
   const notes: string[] = [];
+  if (floor.furniture.length)
+    notes.push(
+      `Çizimde ${found.items.length} eşya tanındı ve yerleştirildi; 3D görünümde kontrol et. ` +
+        "Eşyası çizilmemiş odaları 3D'de Eşyalar → Boş odaları döşe ile doldurabilirsin.",
+    );
   if (geo.ml === "unavailable" || geo.ml === "failed")
     notes.push("Yapay zekâ modeli yüklenemedi; analiz klasik yöntem ve OCR ile yapıldı.");
   if (scale.source === "doors")
@@ -262,8 +384,140 @@ export function finishPlan(
       areaLabels: labels.filter((l) => l.area !== undefined).length,
       areaScales: areaCandidates,
       openingTags: tags.length,
+      symbols: found.items.length,
     },
   };
+}
+
+const ROOM_NAMES: Partial<Record<Room["type"], string>> = {
+  living: "Salon",
+  kitchen: "Mutfak",
+  bedroom: "Yatak Odası",
+  bathroom: "Banyo",
+  wc: "WC",
+  hall: "Hol",
+};
+
+/**
+ * Outer sides of a balcony are parapets, not walls to the ceiling. In a plot of outlines both look
+ * the same; in filled drawings a balcony side as thick as the house walls is meant as a wall.
+ */
+function balconyParapets(floor: PlanT["floors"][number], style: Geometry["style"]) {
+  const balconies = floor.rooms.filter((r) => r.type === "balcony");
+  if (!balconies.length) return floor.walls;
+  const outer = Math.max(...floor.walls.map((w) => w.thickness));
+  return floor.walls.map((w) => {
+    if (w.kind === "railing" || floor.openings.some((o) => o.wallId === w.id)) return w;
+    if (style === "ink" && w.thickness > 0.6 * outer) return w;
+    const L = Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y) || 1;
+    const n = { x: -(w.b.y - w.a.y) / L, y: (w.b.x - w.a.x) / L };
+    const off = w.thickness / 2 + 0.12;
+    const beside = [off, -off].map((k) => {
+      const p = { x: (w.a.x + w.b.x) / 2 + n.x * k, y: (w.a.y + w.b.y) / 2 + n.y * k };
+      return floor.rooms.find((r) => pointIn(p, r.polygon));
+    });
+    const balcony = beside.find((r) => r?.type === "balcony");
+    if (!balcony || beside.some((r) => r && r.type !== "balcony")) return w;
+    return { ...w, kind: "railing" as const, ...RAILING };
+  });
+}
+
+/** Rooms on either side of a wall, sampled along its length (or the part around `at`). */
+function roomsBeside(floor: PlanT["floors"][number], w: Wall, at?: { offset: number }): boolean {
+  const L = Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y) || 1;
+  const d = { x: (w.b.x - w.a.x) / L, y: (w.b.y - w.a.y) / L };
+  const off = w.thickness / 2 + 0.12;
+  const along = at ? [at.offset] : [0.1, 0.3, 0.5, 0.7, 0.9].map((t) => t * L);
+  return along.some((s) =>
+    [off, -off].some((k) => {
+      const p = { x: w.a.x + d.x * s - d.y * k, y: w.a.y + d.y * s + d.x * k };
+      return floor.rooms.some((r) => pointIn(p, r.polygon));
+    }),
+  );
+}
+
+/**
+ * Lines that run along the outside of a wall (stair treads, a finish layer) can pass for a second
+ * wall: the outer one of two parallel walls whose faces almost touch goes, with its openings.
+ */
+export function dropTwinWalls(floor: PlanT["floors"][number]): void {
+  const GAP = 0.15;
+  const outer = floor.walls.filter((w) => {
+    if (w.kind === "railing") return false;
+    const L = Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y) || 1;
+    const d = { x: (w.b.x - w.a.x) / L, y: (w.b.y - w.a.y) / L };
+    /** Position along `w` and signed distance from its centre line. */
+    const local = (p: { x: number; y: number }) => {
+      const v = { x: p.x - w.a.x, y: p.y - w.a.y };
+      return { s: v.x * d.x + v.y * d.y, l: v.y * d.x - v.x * d.y };
+    };
+    return [1, -1].some((side) => {
+      let covered = 0;
+      for (const o of floor.walls) {
+        if (o === w || o.kind === "railing") continue;
+        const a = local(o.a);
+        const b = local(o.b);
+        if (Math.abs(a.l - b.l) > 0.05 * Math.abs(a.s - b.s)) continue;
+        const l = ((a.l + b.l) / 2) * side;
+        if (l <= 0.05 || l - (w.thickness + o.thickness) / 2 > GAP) continue;
+        covered += Math.max(0, Math.min(L, Math.max(a.s, b.s)) - Math.max(0, Math.min(a.s, b.s)));
+      }
+      if (covered < 0.7 * L) return false;
+      // Nothing but the street on its other side.
+      const off = -side * (w.thickness / 2 + 0.12);
+      return [0.1, 0.3, 0.5, 0.7, 0.9].every((t) => {
+        const p = { x: w.a.x + d.x * t * L - d.y * off, y: w.a.y + d.y * t * L + d.x * off };
+        return !floor.rooms.some((r) => pointIn(p, r.polygon));
+      });
+    });
+  });
+  if (!outer.length) return;
+  floor.walls = floor.walls.filter((w) => !outer.includes(w));
+  floor.openings = floor.openings.filter((o) => floor.walls.some((w) => w.id === o.wallId));
+}
+
+/**
+ * A plot of one flat shows the beginnings of its neighbours (stairs, lift, next flat), cut off by
+ * the edge of the picture: loose wall ends that enclose nothing, and their openings, are dropped.
+ */
+export function trimNeighbours(floor: PlanT["floors"][number]): void {
+  if (floor.rooms.length < 3) return;
+  const near = (p: { x: number; y: number }, q: { x: number; y: number }) =>
+    Math.hypot(p.x - q.x, p.y - q.y) < 0.05;
+  for (;;) {
+    const loose = floor.walls.find((w) => {
+      const free = [w.a, w.b].some(
+        (p) => !floor.walls.some((o) => o !== w && (near(o.a, p) || near(o.b, p))),
+      );
+      // A sliver left over from hatching or a frame, not a wall nib.
+      const sliver = w.thickness <= 0.1 && Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y) < 0.5;
+      return free && (sliver || !roomsBeside(floor, w));
+    });
+    if (!loose) break;
+    floor.walls = floor.walls.filter((w) => w !== loose);
+  }
+  floor.openings = floor.openings.filter((o) => {
+    const w = floor.walls.find((x) => x.id === o.wallId);
+    return w && (o.type !== "passage" || roomsBeside(floor, w, o));
+  });
+}
+
+/** Doors and passages in the walls of a room. */
+function doorCount(room: Room, floor: PlanT["floors"][number]): number {
+  return floor.openings.filter((o) => {
+    if (o.type === "window") return false;
+    const w = floor.walls.find((x) => x.id === o.wallId);
+    if (!w) return false;
+    const L = Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y) || 1;
+    const d = { x: (w.b.x - w.a.x) / L, y: (w.b.y - w.a.y) / L };
+    const off = w.thickness / 2 + 0.15;
+    return [off, -off].some((k) =>
+      pointIn(
+        { x: w.a.x + d.x * o.offset - d.y * k, y: w.a.y + d.y * o.offset + d.x * k },
+        room.polygon,
+      ),
+    );
+  }).length;
 }
 
 /** Whole pipeline in one call (Node tests, scoring). */

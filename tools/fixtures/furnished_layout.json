@@ -235,21 +235,23 @@
     {
       "catalogId": "kitchen_base",
       "x": 10.575,
-      "y": 6.07,
+      "y": 6.17,
       "facing": "W",
-      "room": "kitchen"
+      "room": "kitchen",
+      "stretch": 1.333
     },
     {
       "catalogId": "kitchen_sink",
       "x": 10.575,
-      "y": 6.985,
+      "y": 7.03,
       "facing": "W",
-      "room": "kitchen"
+      "room": "kitchen",
+      "stretch": 1.15
     },
     {
-      "catalogId": "stove",
-      "x": 10.55,
-      "y": 7.85,
+      "catalogId": "kitchen_hob",
+      "x": 10.575,
+      "y": 7.8,
       "facing": "W",
       "room": "kitchen"
     },
@@ -275,9 +277,9 @@
       "room": "kitchen"
     },
     {
-      "catalogId": "kitchen_wall",
+      "catalogId": "extractor",
       "x": 10.7,
-      "y": 7.93,
+      "y": 7.8,
       "facing": "W",
       "room": "kitchen"
     },

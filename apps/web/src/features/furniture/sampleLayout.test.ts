@@ -5,6 +5,7 @@ import {
   normalizePlan,
   Plan,
   resolvePose,
+  stretchedSpec,
   wallFaces,
   type FurnitureInstance,
   type PlacedItem,
@@ -23,6 +24,8 @@ interface Intent {
   y: number;
   facing: string;
   room: string;
+  /** Width factor of fitted units (FurnitureInstance.stretch). */
+  stretch?: number;
 }
 
 /**
@@ -44,7 +47,8 @@ describe("furnished sample layout", () => {
 
   const placed: PlacedItem[] = [];
   const furniture: FurnitureInstance[] = intents.map((it, i) => {
-    const spec = byId.get(it.catalogId);
+    const item = byId.get(it.catalogId);
+    const spec = item && stretchedSpec(item, it.stretch);
     if (!spec) throw new Error(`unknown catalog id ${it.catalogId}`);
     const id = `demo-${String(i + 1).padStart(2, "0")}-${it.catalogId}`;
     const pose = resolvePose(
@@ -72,6 +76,7 @@ describe("furnished sample layout", () => {
       position: { x: r(pose.x), y: r(pose.y), z: r(pose.z) },
       rotationY: r(pose.rotationY),
       scale: 1,
+      ...(it.stretch ? { stretch: it.stretch } : {}),
       materialOverrides: {},
       roomId: it.room,
     };

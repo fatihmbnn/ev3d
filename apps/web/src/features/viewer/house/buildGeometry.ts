@@ -3,6 +3,7 @@ import {
   buildWallSolids,
   ensureCCW,
   insetRoomPolygon,
+  pointInPolygon,
   type Floor,
   type Room,
   type Vec2,
@@ -14,7 +15,7 @@ import { BufferGeometry, Float32BufferAttribute, ShapeUtils, Vector2 } from "thr
  * Plain triangle soup with per-face normals. Coordinates follow the plan convention:
  * plan (x, y) → world (x, height, y).
  */
-class MeshBuffer {
+export class MeshBuffer {
   positions: number[] = [];
   normals: number[] = [];
   uvs: number[] = [];
@@ -107,7 +108,7 @@ class MeshBuffer {
 }
 
 /** Concatenates buffers into one geometry, one material group per buffer. */
-function toGeometry(buffers: MeshBuffer[]): BufferGeometry {
+export function toGeometry(buffers: MeshBuffer[]): BufferGeometry {
   const geometry = new BufferGeometry();
   const positions: number[] = [];
   const normals: number[] = [];
@@ -128,40 +129,105 @@ function toGeometry(buffers: MeshBuffer[]): BufferGeometry {
   return geometry;
 }
 
-export const WALL_GROUP_LEFT = 0;
-export const WALL_GROUP_RIGHT = 1;
+/** Material key of the cut faces on top of the walls and of faces outside every room. */
+export const WALL_CAP = "cap";
+export const WALL_OUTSIDE = "outside";
+
+/** Room on the outer side of the edge p→q of a counter-clockwise wall footprint. */
+function roomBeside(p: Vec2, q: Vec2, rooms: readonly Room[]): Room | undefined {
+  const len = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+  // Outward normal of a counter-clockwise polygon edge.
+  const n = { x: (q.y - p.y) / len, y: -(q.x - p.x) / len };
+  const probe = { x: (p.x + q.x) / 2 + n.x * 0.04, y: (p.y + q.y) / 2 + n.y * 0.04 };
+  return rooms.find((r) => pointInPolygon(probe, r.polygon));
+}
 
 /**
- * All walls of a floor as one geometry. Group 0 holds faces on the left side of each wall
- * (relative to a→b) plus caps, group 1 the right side, so each side can get its own paint.
+ * All walls of a floor as one geometry with one material group per finish: every side face gets
+ * the wall finish of the room it faces, the cut faces on top get WALL_CAP. Railings are modelled
+ * separately (see joinery.ts). `materials[i]` is the finish of group i.
  */
-export function buildWallsGeometry(floor: Pick<Floor, "walls" | "openings">): BufferGeometry {
-  const left = new MeshBuffer();
-  const right = new MeshBuffer();
+export function buildWallsGeometry(floor: Pick<Floor, "walls" | "openings" | "rooms">): {
+  geometry: BufferGeometry;
+  materials: string[];
+} {
+  const buffers = new Map<string, MeshBuffer>();
+  const buffer = (key: string) => {
+    let b = buffers.get(key);
+    if (!b) buffers.set(key, (b = new MeshBuffer()));
+    return b;
+  };
   for (const solid of buildWallSolids(floor.walls, floor.openings)) {
-    const { polygon, y0, y1, wall, normal } = solid;
-    const lateral = (p: Vec2, q: Vec2) =>
-      ((p.x + q.x) / 2 - wall.a.x) * normal.x + ((p.y + q.y) / 2 - wall.a.y) * normal.y;
-    left.pushPrism(polygon, y0, y1, y0 > 1e-6, (p, q) => lateral(p, q) >= 0);
+    const { polygon, y0, y1, wall } = solid;
+    if (wall.kind === "railing") continue;
     for (let i = 0; i < polygon.length; i++) {
       const p = polygon[i]!;
       const q = polygon[(i + 1) % polygon.length]!;
-      if (lateral(p, q) < 0) right.pushSideQuad(p, q, y0, y1);
+      const room = roomBeside(p, q, floor.rooms);
+      // Balconies are outdoors: their side of the wall keeps the facade finish.
+      const key = room && room.type !== "balcony" ? room.wallMaterial : WALL_OUTSIDE;
+      buffer(key).pushSideQuad(p, q, y0, y1);
     }
+    const cut = y1 > wall.height - 1e-3;
+    buffer(cut ? WALL_CAP : WALL_OUTSIDE).pushHorizontalPolygon(polygon, y1, "up");
+    if (y0 > 1e-6) buffer(WALL_OUTSIDE).pushHorizontalPolygon(polygon, y0, "down");
   }
-  return toGeometry([left, right]);
+  return { geometry: toGeometry([...buffers.values()]), materials: [...buffers.keys()] };
 }
 
-/** Room floor (or ceiling) shrunk to the inner wall faces. */
+/**
+ * Floor strips inside doorways: rooms end at the wall faces, so without these the ground shows
+ * through every door. Each strip continues the floor of one neighbour, a dry indoor room first.
+ */
+export function thresholdStrips(
+  floor: Pick<Floor, "walls" | "openings" | "rooms">,
+): { roomId: string; polygon: Vec2[] }[] {
+  const wet = (r: Room) => r.type === "bathroom" || r.type === "wc" || r.type === "balcony";
+  const out: { roomId: string; polygon: Vec2[] }[] = [];
+  for (const o of floor.openings) {
+    if (o.sill > 1e-6) continue;
+    const w = floor.walls.find((x) => x.id === o.wallId);
+    if (!w) continue;
+    const len = Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y) || 1;
+    const d = { x: (w.b.x - w.a.x) / len, y: (w.b.y - w.a.y) / len };
+    const at = (s: number, l: number): Vec2 => ({
+      x: w.a.x + d.x * s - d.y * l,
+      y: w.a.y + d.y * s + d.x * l,
+    });
+    const beside = [1, -1]
+      .map((side) => at(o.offset, side * (w.thickness / 2 + 0.1)))
+      .map((p) => floor.rooms.find((r) => pointInPolygon(p, r.polygon)))
+      .filter((r): r is Room => !!r);
+    const room = beside.find((r) => !wet(r)) ?? beside[0];
+    if (!room) continue;
+    const h = w.thickness / 2 + 0.002;
+    const s0 = o.offset - o.width / 2;
+    const s1 = o.offset + o.width / 2;
+    out.push({
+      roomId: room.id,
+      polygon: ensureCCW([at(s0, -h), at(s1, -h), at(s1, h), at(s0, h)]),
+    });
+  }
+  return out;
+}
+
+/**
+ * Room floors shrunk to the inner wall faces, or ceilings reaching into the walls (`inset`
+ * false), so that no light shows through the seam along their top edge.
+ */
 export function buildRoomSurface(
   rooms: readonly Room[],
   walls: readonly Wall[],
   y: number,
   facing: "up" | "down",
+  /** Extra polygons in the same plane (door thresholds). */
+  extra: readonly Vec2[][] = [],
+  inset = true,
 ): BufferGeometry {
   const buffer = new MeshBuffer();
+  for (const poly of extra) buffer.pushHorizontalPolygon(poly, y, facing);
   for (const room of rooms) {
-    const inner = ensureCCW(insetRoomPolygon(room.polygon, walls));
+    const inner = ensureCCW(inset ? insetRoomPolygon(room.polygon, walls) : [...room.polygon]);
     if (inner.length >= 3) buffer.pushHorizontalPolygon(inner, y, facing);
   }
   return toGeometry([buffer]);
@@ -175,6 +241,7 @@ export function buildBaseboardsGeometry(
 ): BufferGeometry {
   const buffer = new MeshBuffer();
   for (const room of floor.rooms) {
+    if (room.type === "balcony") continue;
     for (const seg of baseboardSegments(room.polygon, floor.walls, floor.openings)) {
       const off = { x: seg.inward.x * BASEBOARD_DEPTH, y: seg.inward.y * BASEBOARD_DEPTH };
       const box = ensureCCW([

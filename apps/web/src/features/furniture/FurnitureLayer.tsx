@@ -5,6 +5,7 @@ import {
   resolvePose,
   roomAt,
   snapAngle,
+  stretchedSpec,
   wallDistances,
   wallFaces,
   wrapAngle,
@@ -100,7 +101,7 @@ function Layer({ catalog, floor, wallHeight, editable }: LayerProps & { catalog:
   }, [items, solo, byId]);
 
   const onDown = useDrag({ catalog: byId, ctx, editable, rooms: floor.rooms });
-  useBridge({ byId, ctx, rooms: floor.rooms, floor });
+  useBridge({ byId, ctx, floor });
 
   const soloItem = solo ? items.find((f) => f.id === solo) : undefined;
   const soloSpec = soloItem ? byId.get(soloItem.catalogId) : undefined;
@@ -140,7 +141,7 @@ function Layer({ catalog, floor, wallHeight, editable }: LayerProps & { catalog:
           {editable && (
             <Selection
               item={soloItem}
-              spec={soloSpec}
+              spec={stretchedSpec(soloSpec, soloItem.stretch)}
               pose={pose}
               ctx={ctx}
               onRotateDown={onDown}
@@ -199,12 +200,13 @@ const matrixOf = (
   z: number,
   rotationY: number,
   scale: number,
+  stretch = 1,
   out = new Matrix4(),
 ) =>
   out.compose(
     new Vector3(x, y, z),
     new Quaternion().setFromEuler(new Euler(0, rotationY, 0)),
-    new Vector3(scale, scale, scale),
+    new Vector3(scale * stretch, scale, scale),
   );
 
 interface ItemProps {
@@ -222,7 +224,7 @@ const Item = memo(function Item({ item, model, catalog, onDown, pose, colliding 
     <group
       position={[p.x, p.y, p.z]}
       rotation-y={p.rotationY}
-      scale={item.scale}
+      scale={[item.scale * (item.stretch ?? 1), item.scale, item.scale]}
       userData={{ furnitureId: item.id }}
       onPointerDown={(e) => onDown(e, item.id, "move")}
     >
@@ -303,7 +305,7 @@ function InstancedPart({
     if (!mesh) return;
     const m = new Matrix4();
     items.forEach((f, i) => {
-      matrixOf(f.position.x, f.position.y, f.position.z, f.rotationY, f.scale, m);
+      matrixOf(f.position.x, f.position.y, f.position.z, f.rotationY, f.scale, f.stretch, m);
       mesh.setMatrixAt(i, m.multiply(partMatrix));
     });
     mesh.instanceMatrix.needsUpdate = true;
@@ -420,7 +422,13 @@ function toPlaced(items: readonly FurnitureInstance[], byId: Map<string, Catalog
   for (const f of items) {
     const spec = byId.get(f.catalogId);
     if (spec)
-      out.push({ id: f.id, position: f.position, rotationY: f.rotationY, scale: f.scale, spec });
+      out.push({
+        id: f.id,
+        position: f.position,
+        rotationY: f.rotationY,
+        scale: f.scale,
+        spec: stretchedSpec(spec, f.stretch),
+      });
   }
   return out;
 }
@@ -449,8 +457,9 @@ function useDrag({
     store.select(id);
     invalidate();
     const item = store.history.present.find((f) => f.id === id);
-    const spec = item && catalog.get(item.catalogId);
-    if (!item || !spec || item.locked) return;
+    const model = item && catalog.get(item.catalogId);
+    if (!item || !model || item.locked) return;
+    const spec = stretchedSpec(model, item.stretch);
 
     const ctrl = live.current.controls as { enabled: boolean } | null;
     if (ctrl) ctrl.enabled = false;
@@ -525,12 +534,10 @@ function useDrag({
 function useBridge({
   byId,
   ctx,
-  rooms,
   floor,
 }: {
   byId: Map<string, CatalogItem>;
   ctx: PlacementContext;
-  rooms: Floor["rooms"];
   floor: Floor;
 }) {
   const { camera, gl, invalidate } = useThree();
@@ -538,8 +545,10 @@ function useBridge({
     const bridge: FurnitureBridge = {
       catalog: byId,
       ctx,
-      rooms,
+      rooms: floor.rooms,
       walls: floor.walls,
+      openings: floor.openings,
+      wallHeight: ctx.wallHeight,
       toFloor: (x, y) => {
         const p = rayToPlane(x, y, gl.domElement, camera, 0);
         return p && { x: p.x, z: p.z };
@@ -554,5 +563,5 @@ function useBridge({
     };
     setFurnitureBridge(bridge);
     return () => clearFurnitureBridge(bridge);
-  }, [byId, ctx, rooms, floor.walls, camera, gl, invalidate]);
+  }, [byId, ctx, floor, camera, gl, invalidate]);
 }

@@ -39,6 +39,8 @@ interface FurnitureState {
   setPreview: (p: Preview | null) => void;
   setCatalogOpen: (open: boolean) => void;
   add: (item: FurnitureInstance) => void;
+  /** Several items as one undo step. */
+  addAll: (items: readonly FurnitureInstance[]) => void;
   update: (id: string, patch: FurniturePatch) => void;
   remove: (id: string) => void;
   duplicate: (id: string, width: number) => string | null;
@@ -73,6 +75,7 @@ export const useFurnitureStore = create<FurnitureState>()((set, get) => {
     setPreview: (preview) => set({ preview }),
     setCatalogOpen: (catalogOpen) => set({ catalogOpen }),
     add: (item) => commit(addFurniture(get().history.present, item), item.id),
+    addAll: (items) => commit([...get().history.present, ...items], null),
     update: (id, patch) => {
       const list = get().history.present;
       const next = updateFurniture(list, id, patch);

@@ -474,7 +474,10 @@ function ViewerScreen({
               </ul>
             )}
             {mode !== "walk" && !qa && !photo && (
-              <SceneControls planTimeOfDay={state.plan.settings.timeOfDay} />
+              <SceneControls
+                planTimeOfDay={state.plan.settings.timeOfDay}
+                hasPaper={!!state.plan.source.backgroundImage}
+              />
             )}
             {stats && <FpsReadout />}
             {mode !== "walk" && !qa && !photo && (
