@@ -9,6 +9,8 @@ import { useFurnitureStore } from "@/features/furniture/furnitureStore";
 import { ModelHouse } from "@/features/model/ModelHouse";
 import { useViewerStore } from "@/store/viewerStore";
 import { cameraPose, MODE_FOV, type CameraPose, type CameraPresetName } from "./cameraPresets";
+import { BuildupDirector } from "./buildup/BuildupDirector";
+import { SketchPaper } from "./buildup/SketchPaper";
 import { CameraRig } from "./controls/CameraRig";
 import { House } from "./house/House";
 import { PlanPaper } from "./house/PlanPaper";
@@ -45,6 +47,7 @@ export function Viewer({ plan, cameraPreset, initialPose }: ViewerProps) {
   const qa = useViewerStore((s) => s.qa);
   const stats = useViewerStore((s) => s.stats);
   const photo = useViewerStore((s) => s.photo);
+  const show = useViewerStore((s) => s.show);
 
   const { center, span, size } = useMemo(() => {
     const { min, max } = floorBounds(floor);
@@ -64,7 +67,7 @@ export function Viewer({ plan, cameraPreset, initialPose }: ViewerProps) {
   return (
     <Canvas
       shadows="percentage"
-      frameloop={mode === "walk" || stats || photo ? "always" : "demand"}
+      frameloop={mode === "walk" || stats || photo || show ? "always" : "demand"}
       dpr={[1, QUALITY_PROFILES[quality].dpr]}
       // SMAA in the composer replaces MSAA.
       gl={{ antialias: false, powerPreference: "high-performance" }}
@@ -89,7 +92,7 @@ export function Viewer({ plan, cameraPreset, initialPose }: ViewerProps) {
         size={size}
         showFixtures={mode === "walk" && walkReady}
       />
-      {!qa && !photo && (
+      {!qa && !photo && !show && (
         <PerformanceMonitor bounds={fpsBounds} onDecline={declineQuality} flipflops={3} />
       )}
       {stats && <FpsMeter />}
@@ -104,10 +107,11 @@ export function Viewer({ plan, cameraPreset, initialPose }: ViewerProps) {
         <FurnitureLayer
           floor={floor}
           wallHeight={height}
-          editable={mode !== "walk" && !qa && !photo}
+          editable={mode !== "walk" && !qa && !photo && !show}
         />
       </group>
       {!photo && mode !== "walk" && <PlanPaper source={plan.source} />}
+      {show === "buildup" && !plan.source.backgroundImage && <SketchPaper floor={floor} />}
       <mesh
         rotation-x={-Math.PI / 2}
         position={[center.x, -0.04, center.z]}
@@ -118,6 +122,7 @@ export function Viewer({ plan, cameraPreset, initialPose }: ViewerProps) {
       </mesh>
       <Suspense fallback={null}>{photo ? <PhotoTracer /> : <Effects />}</Suspense>
       <CameraRig floor={floor} initialPose={pose} span={span} />
+      {show === "buildup" && <BuildupDirector floor={floor} />}
       <CaptureHook />
       {mode === "walk" && spawn && (
         <Suspense fallback={null}>

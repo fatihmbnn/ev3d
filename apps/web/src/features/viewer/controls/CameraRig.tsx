@@ -126,8 +126,9 @@ export function CameraRig({ floor, initialPose, span }: CameraRigProps) {
     invalidate();
   }, [mode, floor, span, initialPose, camera, size, invalidate]);
 
-  // Photo mode freezes the camera: a moved camera would restart the path tracer.
-  const photo = useViewerStore((s) => s.photo);
+  // Photo mode freezes the camera (a moved camera would restart the path tracer); a show
+  // drives it itself.
+  const photo = useViewerStore((s) => s.photo || s.show !== null);
   useEffect(() => {
     const c = ref.current;
     if (c) c.enabled = !photo && mode !== "walk";

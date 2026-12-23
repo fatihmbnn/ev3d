@@ -16,6 +16,9 @@ export interface SceneRig {
   controls: () => CameraControlsImpl | null;
 }
 
+/** Guided shows that own the camera: the house building itself, or a tour of the rooms. */
+export type Show = "buildup" | "tour";
+
 export interface WalkSpawn {
   x: number;
   z: number;
@@ -47,6 +50,9 @@ interface ViewerState {
   setPaper: (paper: boolean) => void;
   /** Photo mode: the path tracer owns the canvas. */
   photo: boolean;
+  /** The show that is playing; editing and the free camera are off meanwhile. */
+  show: Show | null;
+  setShow: (show: Show | null) => void;
   /** The post-processing composer is mounted and draws each frame. */
   effects: boolean;
   setEffects: (effects: boolean) => void;
@@ -78,6 +84,8 @@ export const useViewerStore = create<ViewerState>()((set) => ({
   photo: false,
   paper: true,
   setPaper: (paper) => set({ paper }),
+  show: null,
+  setShow: (show) => set({ show }),
   effects: false,
   setEffects: (effects) => set({ effects }),
   setRig: (rig) => set({ rig }),

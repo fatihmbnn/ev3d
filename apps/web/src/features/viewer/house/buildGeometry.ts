@@ -12,6 +12,39 @@ import {
 import { BufferGeometry, Float32BufferAttribute, ShapeUtils, Vector2 } from "three";
 
 /**
+ * CPU-side labels of a geometry's vertices, used to move parts of the merged house (doors,
+ * build-up, lowered walls) without splitting it into more draw calls.
+ */
+export interface VertexTags {
+  /** Part the vertex belongs to: index of a wall, room or joinery piece, −1 = none. */
+  piece: Int16Array;
+  /** Bottom height of the box or prism the vertex belongs to. */
+  base: Float32Array;
+}
+
+// Not in `userData`: the GLB exporter would write that into the file.
+const tagStore = new WeakMap<BufferGeometry, VertexTags>();
+export const vertexTags = (g: BufferGeometry): VertexTags | undefined => tagStore.get(g);
+export const setVertexTags = (g: BufferGeometry, tags: VertexTags) => void tagStore.set(g, tags);
+
+/** Joins the labels of geometries merged in this order. */
+export function joinTags(geometries: readonly BufferGeometry[]): VertexTags {
+  const counts = geometries.map((g) => g.getAttribute("position").count);
+  const total = counts.reduce((a, b) => a + b, 0);
+  const out: VertexTags = { piece: new Int16Array(total).fill(-1), base: new Float32Array(total) };
+  let start = 0;
+  geometries.forEach((g, i) => {
+    const t = vertexTags(g);
+    if (t) {
+      out.piece.set(t.piece, start);
+      out.base.set(t.base, start);
+    }
+    start += counts[i]!;
+  });
+  return out;
+}
+
+/**
  * Plain triangle soup with per-face normals. Coordinates follow the plan convention:
  * plan (x, y) → world (x, height, y).
  */
@@ -19,6 +52,11 @@ export class MeshBuffer {
   positions: number[] = [];
   normals: number[] = [];
   uvs: number[] = [];
+  pieces: number[] = [];
+  bases: number[] = [];
+  /** Labels of the vertices pushed next, see VertexTags. */
+  piece = -1;
+  base = 0;
 
   get vertexCount() {
     return this.positions.length / 3;
@@ -46,6 +84,8 @@ export class MeshBuffer {
     for (const p of [a, b, c]) this.positions.push(p[0], p[1], p[2]);
     for (let i = 0; i < 3; i++) this.normals.push(nx, ny, nz);
     for (const t of uv) this.uvs.push(t[0], t[1]);
+    this.pieces.push(this.piece, this.piece, this.piece);
+    this.bases.push(this.base, this.base, this.base);
   }
 
   /** Horizontal polygon at height y, facing up or down. UVs are world-scaled (1 m = 1). */
@@ -97,6 +137,7 @@ export class MeshBuffer {
     bottom: boolean,
     sideFilter?: (p: Vec2, q: Vec2) => boolean,
   ) {
+    this.base = y0;
     for (let i = 0; i < poly.length; i++) {
       const p = poly[i]!;
       const q = poly[(i + 1) % poly.length]!;
@@ -113,17 +154,22 @@ export function toGeometry(buffers: MeshBuffer[]): BufferGeometry {
   const positions: number[] = [];
   const normals: number[] = [];
   const uvs: number[] = [];
+  const pieces: number[] = [];
+  const bases: number[] = [];
   let start = 0;
   buffers.forEach((b, index) => {
     positions.push(...b.positions);
     normals.push(...b.normals);
     uvs.push(...b.uvs);
+    pieces.push(...b.pieces);
+    bases.push(...b.bases);
     geometry.addGroup(start, b.vertexCount, index);
     start += b.vertexCount;
   });
   geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
   geometry.setAttribute("normal", new Float32BufferAttribute(normals, 3));
   geometry.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+  setVertexTags(geometry, { piece: Int16Array.from(pieces), base: Float32Array.from(bases) });
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
   return geometry;
@@ -145,7 +191,8 @@ function roomBeside(p: Vec2, q: Vec2, rooms: readonly Room[]): Room | undefined 
 /**
  * All walls of a floor as one geometry with one material group per finish: every side face gets
  * the wall finish of the room it faces, the cut faces on top get WALL_CAP. Railings are modelled
- * separately (see joinery.ts). `materials[i]` is the finish of group i.
+ * separately (see joinery.ts). `materials[i]` is the finish of group i; vertices are labelled
+ * with the index of their wall.
  */
 export function buildWallsGeometry(floor: Pick<Floor, "walls" | "openings" | "rooms">): {
   geometry: BufferGeometry;
@@ -160,17 +207,24 @@ export function buildWallsGeometry(floor: Pick<Floor, "walls" | "openings" | "ro
   for (const solid of buildWallSolids(floor.walls, floor.openings)) {
     const { polygon, y0, y1, wall } = solid;
     if (wall.kind === "railing") continue;
+    const index = floor.walls.findIndex((w) => w.id === wall.id);
+    const tagged = (key: string) => {
+      const b = buffer(key);
+      b.piece = index;
+      b.base = y0;
+      return b;
+    };
     for (let i = 0; i < polygon.length; i++) {
       const p = polygon[i]!;
       const q = polygon[(i + 1) % polygon.length]!;
       const room = roomBeside(p, q, floor.rooms);
       // Balconies are outdoors: their side of the wall keeps the facade finish.
       const key = room && room.type !== "balcony" ? room.wallMaterial : WALL_OUTSIDE;
-      buffer(key).pushSideQuad(p, q, y0, y1);
+      tagged(key).pushSideQuad(p, q, y0, y1);
     }
     const cut = y1 > wall.height - 1e-3;
-    buffer(cut ? WALL_CAP : WALL_OUTSIDE).pushHorizontalPolygon(polygon, y1, "up");
-    if (y0 > 1e-6) buffer(WALL_OUTSIDE).pushHorizontalPolygon(polygon, y0, "down");
+    tagged(cut ? WALL_CAP : WALL_OUTSIDE).pushHorizontalPolygon(polygon, y1, "up");
+    if (y0 > 1e-6) tagged(WALL_OUTSIDE).pushHorizontalPolygon(polygon, y0, "down");
   }
   return { geometry: toGeometry([...buffers.values()]), materials: [...buffers.keys()] };
 }
@@ -213,20 +267,25 @@ export function thresholdStrips(
 
 /**
  * Room floors shrunk to the inner wall faces, or ceilings reaching into the walls (`inset`
- * false), so that no light shows through the seam along their top edge.
+ * false), so that no light shows through the seam along their top edge. Vertices are labelled
+ * with the index of their room in `rooms`.
  */
 export function buildRoomSurface(
   rooms: readonly Room[],
   walls: readonly Wall[],
   y: number,
   facing: "up" | "down",
-  /** Extra polygons in the same plane (door thresholds). */
-  extra: readonly Vec2[][] = [],
+  /** Extra polygons in the same plane (door thresholds), part of their room. */
+  extra: readonly { roomId: string; polygon: Vec2[] }[] = [],
   inset = true,
 ): BufferGeometry {
   const buffer = new MeshBuffer();
-  for (const poly of extra) buffer.pushHorizontalPolygon(poly, y, facing);
-  for (const room of rooms) {
+  for (const { roomId, polygon } of extra) {
+    buffer.piece = rooms.findIndex((r) => r.id === roomId);
+    buffer.pushHorizontalPolygon(polygon, y, facing);
+  }
+  for (const [index, room] of rooms.entries()) {
+    buffer.piece = index;
     const inner = ensureCCW(inset ? insetRoomPolygon(room.polygon, walls) : [...room.polygon]);
     if (inner.length >= 3) buffer.pushHorizontalPolygon(inner, y, facing);
   }

@@ -15,7 +15,7 @@ import {
   type PlacementContext,
 } from "@ev3d/plan-core";
 import { Html, Line } from "@react-three/drei";
-import { useThree, type ThreeEvent } from "@react-three/fiber";
+import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   BoxGeometry,
@@ -25,10 +25,13 @@ import {
   Matrix4,
   Quaternion,
   Vector3,
+  type Group,
   type InstancedMesh,
 } from "three";
+import { buildupLoading } from "../viewer/buildup/buildup";
 import { loadCatalog, type Catalog, type CatalogItem } from "./catalog";
 import { useFurnitureStore, type Preview } from "./furnitureStore";
+import { itemMotion } from "./itemMotion";
 import { collidingMaterial, loadModel, variantMaterial, type Model } from "./models";
 import {
   clearFurnitureBridge,
@@ -165,6 +168,7 @@ function useModels(items: readonly FurnitureInstance[], byId: Map<string, Catalo
     [items, byId],
   );
   useEffect(() => {
+    buildupLoading.models = urls.filter((url) => !models.has(url)).length;
     let alive = true;
     for (const url of urls) {
       if (models.has(url)) continue;
@@ -220,11 +224,24 @@ interface ItemProps {
 
 const Item = memo(function Item({ item, model, catalog, onDown, pose, colliding }: ItemProps) {
   const p = pose ?? { ...item.position, rotationY: item.rotationY };
+  const ref = useRef<Group>(null);
+  const moved = useRef(false);
+  const stretch = item.stretch ?? 1;
+  useFrame(() => {
+    const m = itemMotion(item.id);
+    const g = ref.current;
+    if (!g || (!m && !moved.current)) return;
+    moved.current = !!m;
+    const k = item.scale * (m?.scale ?? 1);
+    g.scale.set(k * stretch, k, k);
+    g.position.y = p.y + (m?.lift ?? 0);
+  });
   return (
     <group
+      ref={ref}
       position={[p.x, p.y, p.z]}
       rotation-y={p.rotationY}
-      scale={[item.scale * (item.stretch ?? 1), item.scale, item.scale]}
+      scale={[item.scale * stretch, item.scale, item.scale]}
       userData={{ furnitureId: item.id }}
       onPointerDown={(e) => onDown(e, item.id, "move")}
     >
@@ -283,6 +300,22 @@ function Instanced({
   );
 }
 
+/** Writes the instance matrices, with each item's current motion. */
+function placeInstances(
+  mesh: InstancedMesh,
+  items: readonly FurnitureInstance[],
+  partMatrix: Matrix4,
+) {
+  const m = new Matrix4();
+  items.forEach((f, i) => {
+    const { scale, lift } = itemMotion(f.id) ?? { scale: 1, lift: 0 };
+    const { x, y, z } = f.position;
+    matrixOf(x, y + lift, z, f.rotationY, f.scale * scale, f.stretch, m);
+    mesh.setMatrixAt(i, m.multiply(partMatrix));
+  });
+  mesh.instanceMatrix.needsUpdate = true;
+}
+
 function InstancedPart({
   items,
   geometry,
@@ -303,15 +336,17 @@ function InstancedPart({
   useLayoutEffect(() => {
     const mesh = ref.current;
     if (!mesh) return;
-    const m = new Matrix4();
-    items.forEach((f, i) => {
-      matrixOf(f.position.x, f.position.y, f.position.z, f.rotationY, f.scale, f.stretch, m);
-      mesh.setMatrixAt(i, m.multiply(partMatrix));
-    });
-    mesh.instanceMatrix.needsUpdate = true;
+    placeInstances(mesh, items, partMatrix);
     mesh.computeBoundingSphere();
     invalidate();
   }, [items, partMatrix, invalidate]);
+  const moved = useRef(false);
+  useFrame(() => {
+    const moving = items.some((f) => itemMotion(f.id));
+    if (!ref.current || (!moving && !moved.current)) return;
+    moved.current = moving;
+    placeInstances(ref.current, items, partMatrix);
+  });
   return (
     <instancedMesh
       ref={ref}

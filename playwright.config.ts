@@ -10,6 +10,8 @@ export default defineConfig({
     trace: "on-first-retry",
     // Headless Chromium falls back to software WebGL (≈2 FPS with post-processing). Use the
     // hardware GPU through ANGLE; machines without one still fall back to SwiftShader.
+    // Fresh imports build themselves on screen; tests want the finished house at once.
+    contextOptions: { reducedMotion: "reduce" },
     launchOptions: { args: ["--use-angle=default", "--enable-gpu", "--ignore-gpu-blocklist"] },
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],

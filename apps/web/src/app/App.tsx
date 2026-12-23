@@ -20,6 +20,8 @@ import {
   type Autosaver,
 } from "@/features/projects/store";
 import { isCameraPreset, type CameraPose } from "@/features/viewer/cameraPresets";
+import { markFresh, playBuildup, stopShow, takeFresh } from "@/features/viewer/buildup/buildup";
+import { ShowBar } from "@/features/viewer/buildup/ShowBar";
 import { ModeSwitcher } from "@/features/viewer/ModeSwitcher";
 import { FpsReadout } from "@/features/viewer/FpsMeter";
 import { SceneControls } from "@/features/viewer/SceneControls";
@@ -78,6 +80,7 @@ export function App() {
     // QA mode only applies to the page opened with `?qa=1` (see routeSearch).
     useViewerStore.getState().setFlags({ qa: false });
     useViewerStore.getState().setPhoto(false);
+    stopShow();
     const url = `${window.location.pathname}${routeSearch(next, window.location.search)}`;
     if (replace) window.history.replaceState(null, "", url);
     else window.history.pushState(null, "", url);
@@ -97,6 +100,7 @@ export function App() {
           file={importFile}
           onDone={(target, project) => {
             setImportFile(null);
+            if (project) markFresh(project);
             go(
               target === "viewer"
                 ? { screen: "viewer", source: "draft", project }
@@ -314,6 +318,7 @@ function ViewerScreen({
   const qa = useViewerStore((s) => s.qa);
   const stats = useViewerStore((s) => s.stats);
   const photo = useViewerStore((s) => s.photo);
+  const show = useViewerStore((s) => s.show);
   const viewVersion = useViewerStore((s) => s.viewVersion);
   const timeOfDay = useViewerStore((s) => s.timeOfDay);
   const catalogOpen = useFurnitureStore((s) => s.catalogOpen);
@@ -366,7 +371,12 @@ function ViewerScreen({
     return () => clearTimeout(t);
   }, [plan, projectId, qa]);
 
-  const editing = mode !== "walk" && !qa && !photo;
+  // The first 3D view of a drawing builds the house out of it.
+  useEffect(() => {
+    if (plan && projectId && !plan.source.model && takeFresh(projectId)) playBuildup();
+  }, [plan, projectId]);
+
+  const editing = mode !== "walk" && !qa && !photo && !show;
   useFurnitureShortcuts(editing && !!plan);
 
   const onDragOver = (e: DragEvent) => {
@@ -419,8 +429,8 @@ function ViewerScreen({
               Eşyalar
             </Button>
           )}
-          {ready && !photo && <ModeSwitcher />}
-          {ready && !qa && mode !== "walk" && !photo && (
+          {ready && !photo && !show && <ModeSwitcher />}
+          {ready && !qa && mode !== "walk" && !photo && !show && (
             <>
               <Button
                 size="sm"
@@ -439,7 +449,7 @@ function ViewerScreen({
               />
             </>
           )}
-          {!(ready && state.plan.source.model) && !photo && (
+          {!(ready && state.plan.source.model) && !photo && !show && (
             <Button size="sm" variant="outline" onClick={onEdit}>
               2D'de düzenle
             </Button>
@@ -466,21 +476,22 @@ function ViewerScreen({
             {editing && catalogOpen && <CatalogPanel />}
             {editing && <FurniturePanel />}
             {photo && <PhotoPanel name={state.plan.name} />}
-            {mode !== "walk" && !photo && state.warnings.length > 0 && (
+            {mode !== "walk" && !photo && !show && state.warnings.length > 0 && (
               <ul className="absolute top-2 left-1/2 -translate-x-1/2 rounded-md bg-amber-50 p-2 text-xs text-amber-900 shadow">
                 {state.warnings.map((w) => (
                   <li key={w}>{w}</li>
                 ))}
               </ul>
             )}
-            {mode !== "walk" && !qa && !photo && (
+            {!qa && !photo && <ShowBar model={!!state.plan.source.model} />}
+            {mode !== "walk" && !qa && !photo && !show && (
               <SceneControls
                 planTimeOfDay={state.plan.settings.timeOfDay}
                 hasPaper={!!state.plan.source.backgroundImage}
               />
             )}
             {stats && <FpsReadout />}
-            {mode !== "walk" && !qa && !photo && (
+            {mode !== "walk" && !qa && !photo && !show && (
               <p className="pointer-events-none absolute bottom-2 left-2 text-xs text-muted-foreground">
                 {mode === "top"
                   ? "Sürükle: kaydır · Tekerlek: yakınlaştır"

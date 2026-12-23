@@ -9,7 +9,7 @@ const PAPER_Y = -0.02;
 
 /** The imported drawing as a sheet of paper under the model, at the plan's own scale. */
 export function PlanPaper({ source }: { source: PlanSource }) {
-  const show = useViewerStore((s) => s.paper);
+  const show = useViewerStore((s) => s.paper || s.show === "buildup");
   const invalidate = useThree((s) => s.invalidate);
   const [texture, setTexture] = useState<Texture | null>(null);
   const url = source.backgroundImage;

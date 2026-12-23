@@ -14,7 +14,7 @@ import {
 } from "@ev3d/plan-core";
 import { Color, Float32BufferAttribute, type BufferGeometry } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { MeshBuffer, toGeometry } from "./buildGeometry";
+import { joinTags, MeshBuffer, setVertexTags, toGeometry } from "./buildGeometry";
 
 /*
  * Doors, windows, sliding doors and balcony railings as simple solids, merged into one geometry
@@ -43,7 +43,24 @@ const LINING = 0.035;
 const CASING_WIDTH = 0.06;
 const CASING_DEPTH = 0.018;
 /** Doors stand open as drawn on the plan, a little short of the wall. */
-const OPEN_ANGLE = (82 * Math.PI) / 180;
+export const OPEN_ANGLE = (82 * Math.PI) / 180;
+
+/** How a leaf moves: about its hinge, or along the wall. The geometry is built fully open. */
+export type LeafMotion =
+  /** `sign`: plan rotation (x towards y) that opens the leaf, seen from the hinge. */
+  | { kind: "swing"; hinge: Vec2; sign: 1 | -1 }
+  /** Travel of the leaf from open to closed. */
+  | { kind: "slide"; travel: Vec2 };
+
+/** A part of the joinery that moves on its own; vertices carry its index (see VertexTags). */
+export interface JoineryPiece {
+  wallId: string;
+  /** The opening it belongs to; undefined for railings. */
+  openingId?: string;
+  /** Centre of the opening or railing (plan x, height, plan y). */
+  center: { x: number; y: number; z: number };
+  leaf?: LeafMotion;
+}
 
 /** Rectangular frame in the plane of `f`: two jambs, a head and (optionally) a bottom rail. */
 function frameOf(
@@ -104,13 +121,31 @@ function handle(b: MeshBuffer, f: Frame, s: number, l0: number, l1: number, y = 
   }
 }
 
-function door(b: Buffers, f: Frame, o: Opening, wall: Wall, entrance: boolean) {
+/** Swing of a leaf built by `leafFrame` with the same arguments. */
+function swingOf(f: Frame, leaf: Frame, towards: 1 | -1, side: 1 | -1): LeafMotion {
+  const free = scale(f.dir, towards);
+  const out = scale(f.normal, side);
+  return { kind: "swing", hinge: leaf.o, sign: free.x * out.y - free.y * out.x > 0 ? 1 : -1 };
+}
+
+/** Starts a moving part: what is pushed next belongs to it. */
+type StartLeaf = (motion: LeafMotion) => void;
+
+function door(
+  b: Buffers,
+  f: Frame,
+  o: Opening,
+  wall: Wall,
+  entrance: boolean,
+  startLeaf: StartLeaf,
+) {
   const t = wall.thickness;
   lining(b.white, f, o.width, o.height, t);
   const side = o.swingSide === "back" ? -1 : 1;
   const atStart = o.swing !== "right";
   const clear = o.width / 2 - LINING;
   const leaf = leafFrame(f, atStart ? -clear : clear, atStart ? 1 : -1, side, t);
+  startLeaf(swingOf(f, leaf, atStart ? 1 : -1, side));
   const w = 2 * clear - 0.004;
   const y: Range = [0.008, o.height - LINING - 0.004];
   const l: Range = [0.004, 0.044];
@@ -171,7 +206,7 @@ function window_(b: Buffers, f: Frame, o: Opening, wall: Wall) {
 }
 
 /** Dark-framed sliding door: one fixed panel, the other pushed open over it. */
-function slidingDoor(b: Buffers, f: Frame, o: Opening, wall: Wall) {
+function slidingDoor(b: Buffers, f: Frame, o: Opening, wall: Wall, startLeaf: StartLeaf) {
   const half = o.width / 2;
   const depth = Math.min(0.12, wall.thickness);
   frameOf(b.dark, f, [-half, half], [-depth / 2, depth / 2], [0, o.height], 0.045, false);
@@ -181,13 +216,14 @@ function slidingDoor(b: Buffers, f: Frame, o: Opening, wall: Wall) {
   panel(b, "dark", f, [-inner, 0.025], [-0.045, -0.008], y);
   // Pushed two thirds open: the way to the balcony is free.
   const slide = inner * 0.68;
+  startLeaf({ kind: "slide", travel: scale(f.dir, slide) });
   const s: Range = [-0.025 - slide, inner - slide];
   panel(b, "dark", f, s, [0.008, 0.045], y);
   box(b.white, f, [s[1] - 0.035, s[1] - 0.015], [0.045, 0.07], [0.95, 1.2]);
 }
 
 /** Glazed balcony door: an open leaf at the hinge end, fixed glass over the rest. */
-function balconyDoor(b: Buffers, f: Frame, o: Opening, wall: Wall) {
+function balconyDoor(b: Buffers, f: Frame, o: Opening, wall: Wall, startLeaf: StartLeaf) {
   const half = o.width / 2;
   const depth = Math.min(0.08, wall.thickness * 0.7);
   frameOf(b.dark, f, [-half, half], [-depth / 2, depth / 2], [0, o.height], 0.045, false);
@@ -196,13 +232,14 @@ function balconyDoor(b: Buffers, f: Frame, o: Opening, wall: Wall) {
   const leafW = o.width > 1.25 ? Math.min(0.9, o.width * 0.5) : 2 * clear;
   const y: Range = [0.01, o.height - 0.05];
   const side = o.swingSide === "back" ? -1 : 1;
-  const leaf = leafFrame(f, atStart ? -clear : clear, atStart ? 1 : -1, side, depth);
-  panel(b, "dark", leaf, [0, leafW - 0.004], [0.002, 0.046], y, 0.07);
-  handle(b.white, leaf, leafW - 0.04, 0.002, 0.046);
   if (leafW < 2 * clear - 0.1) {
     const s: Range = atStart ? [-clear + leafW, clear] : [-clear, clear - leafW];
     panel(b, "dark", f, s, [-0.02, 0.02], y);
   }
+  const leaf = leafFrame(f, atStart ? -clear : clear, atStart ? 1 : -1, side, depth);
+  startLeaf(swingOf(f, leaf, atStart ? 1 : -1, side));
+  panel(b, "dark", leaf, [0, leafW - 0.004], [0.002, 0.046], y, 0.07);
+  handle(b.white, leaf, leafW - 0.04, 0.002, 0.046);
 }
 
 const POST_SPACING = 1.15;
@@ -227,6 +264,7 @@ function railing(b: Buffers, wall: Wall, ends: { a: boolean; b: boolean }) {
 
 export interface Joinery {
   geometries: Record<JoineryMaterial, BufferGeometry>;
+  pieces: JoineryPiece[];
   /** True when there is nothing to draw. */
   empty: boolean;
 }
@@ -235,15 +273,26 @@ export interface Joinery {
 export function buildJoinery(floor: Pick<Floor, "walls" | "openings" | "rooms">): Joinery {
   const b: Buffers = { white: new MeshBuffer(), dark: new MeshBuffer(), glass: new MeshBuffer() };
   const walls = new Map(floor.walls.map((w) => [w.id, w]));
+  const pieces: JoineryPiece[] = [];
+  const start = (piece: JoineryPiece) => {
+    b.white.piece = b.dark.piece = b.glass.piece = pieces.push(piece) - 1;
+  };
   for (const o of floor.openings) {
     const wall = walls.get(o.wallId);
     if (!wall || wall.kind === "railing" || o.width < 0.3) continue;
     const dir = normalize(sub(wall.b, wall.a));
     const f: Frame = { o: add(wall.a, scale(dir, o.offset)), dir, normal: perp(dir) };
-    if (o.type === "door") door(b, f, o, wall, isEntrance(o, f, wall, floor));
+    const piece: JoineryPiece = {
+      wallId: wall.id,
+      openingId: o.id,
+      center: { x: f.o.x, y: o.sill + o.height / 2, z: f.o.y },
+    };
+    start(piece);
+    const startLeaf: StartLeaf = (leaf) => start({ ...piece, leaf });
+    if (o.type === "door") door(b, f, o, wall, isEntrance(o, f, wall, floor), startLeaf);
     else if (o.type === "window") window_(b, f, o, wall);
-    else if (o.type === "sliding_door") slidingDoor(b, f, o, wall);
-    else if (o.type === "balcony_door") balconyDoor(b, f, o, wall);
+    else if (o.type === "sliding_door") slidingDoor(b, f, o, wall, startLeaf);
+    else if (o.type === "balcony_door") balconyDoor(b, f, o, wall, startLeaf);
     else if (o.width < 1.6 && o.height < wall.height - 0.05)
       lining(b.white, f, o.width, o.height, wall.thickness);
   }
@@ -251,13 +300,18 @@ export function buildJoinery(floor: Pick<Floor, "walls" | "openings" | "rooms">)
   // Posts only at corners between railings; a railing that meets a wall is fixed to it.
   const near = (p: Vec2, w: Wall) => distance(p, w.a) < 0.02 || distance(p, w.b) < 0.02;
   const corner = (p: Vec2, self: Wall) => rails.some((r) => r !== self && near(p, r));
-  for (const w of rails) railing(b, w, { a: corner(w.a, w), b: corner(w.b, w) });
+  for (const w of rails) {
+    const mid = scale(add(w.a, w.b), 0.5);
+    start({ wallId: w.id, center: { x: mid.x, y: w.height / 2, z: mid.y } });
+    railing(b, w, { a: corner(w.a, w), b: corner(w.b, w) });
+  }
   return {
     geometries: {
       white: toGeometry([b.white]),
       dark: toGeometry([b.dark]),
       glass: toGeometry([b.glass]),
     },
+    pieces,
     empty: !b.white.vertexCount && !b.dark.vertexCount,
   };
 }
@@ -269,9 +323,11 @@ const SOLID_COLOURS = { white: "#f3f1ec", dark: "#26282b", baseboard: "#f4f1ec" 
 export function solidJoinery(
   parts: Partial<Record<keyof typeof SOLID_COLOURS, BufferGeometry>>,
 ): BufferGeometry | null {
+  const sources: BufferGeometry[] = [];
   const painted = Object.entries(parts).flatMap(([kind, source]) => {
     const n = source.getAttribute("position")?.count ?? 0;
     if (!n) return [];
+    sources.push(source);
     const g = source.clone();
     g.clearGroups();
     const c = new Color(SOLID_COLOURS[kind as keyof typeof SOLID_COLOURS]);
@@ -282,6 +338,7 @@ export function solidJoinery(
   });
   if (!painted.length) return null;
   const merged = mergeGeometries(painted);
+  setVertexTags(merged, joinTags(sources));
   for (const g of painted) g.dispose();
   return merged;
 }

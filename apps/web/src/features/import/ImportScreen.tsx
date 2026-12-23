@@ -1,4 +1,10 @@
-import { detectFormat, type DxfFile, type FileFormat, type LayerRole } from "@ev3d/importers";
+import {
+  detectFormat,
+  type DxfFile,
+  type FileFormat,
+  type LayerRole,
+  type ScaleSource,
+} from "@ev3d/importers";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { startProject } from "@/features/projects/store";
@@ -33,7 +39,8 @@ const CHANNEL: Record<string, string> = {
   unavailable: "model yok",
   failed: "hata",
 };
-const SCALE: Record<string, string> = {
+const SCALE: Record<ScaleSource, string> = {
+  areas: "oda alanlarından",
   dimensions: "ölçü yazılarından",
   doors: "kapı genişliğinden",
   thickness: "duvar kalınlığından",
