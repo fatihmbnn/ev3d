@@ -11,7 +11,7 @@ import {
 import { ToneMappingMode } from "postprocessing";
 import { useEffect } from "react";
 import { useViewerStore } from "@/store/viewerStore";
-import { QUALITY_PROFILES } from "./quality/qualityProfiles";
+import { QUALITY_PROFILES, walkingProfile } from "./quality/qualityProfiles";
 
 /**
  * Post-process chain in the order of doc §8.3: N8AO → Bloom → (AgX tone mapping) → SMAA → Vignette.
@@ -19,15 +19,17 @@ import { QUALITY_PROFILES } from "./quality/qualityProfiles";
  */
 export default function Effects() {
   const quality = useViewerStore((s) => s.quality);
-  const profile = QUALITY_PROFILES[quality];
+  const walking = useViewerStore(
+    (s) => s.mode === "walk" && !s.qa && !s.photo && !s.exporting && s.videoDpr === null,
+  );
+  const profile = walking ? walkingProfile(QUALITY_PROFILES[quality]) : QUALITY_PROFILES[quality];
   // Screenshots read the canvas after the composer has drawn it (see CaptureHook).
   useEffect(() => {
     useViewerStore.getState().setEffects(true);
     return () => useViewerStore.getState().setEffects(false);
   }, []);
   return (
-    // MSAA for thin edges (baseboard tops) on medium/high; SMAA cleans up the rest.
-    <EffectComposer multisampling={profile.level === "low" ? 0 : 4}>
+    <EffectComposer multisampling={profile.msaa}>
       <N8AO
         aoRadius={0.35}
         distanceFalloff={1}

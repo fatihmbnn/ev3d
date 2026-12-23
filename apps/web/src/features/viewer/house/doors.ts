@@ -1,4 +1,14 @@
-import { add, dot, normalize, perp, scale, sub, type Floor, type Vec2 } from "@ev3d/plan-core";
+import {
+  add,
+  dot,
+  normalize,
+  perp,
+  scale,
+  sub,
+  type ColliderBox,
+  type Floor,
+  type Vec2,
+} from "@ev3d/plan-core";
 import { create } from "zustand";
 import { balconyLeafWidth, LINING, SLIDE_SHARE } from "./joinery";
 
@@ -81,6 +91,15 @@ export function listDoors(floor: Pick<Floor, "walls" | "openings">): Door[] {
 /** Point of a door on the wall axis, from its centre. */
 export const doorPoint = (d: Door, s: number, l = 0): Vec2 =>
   add(d.center, add(scale(d.dir, s), scale(d.normal, l)));
+/** Box of a part of the door between two lengths along the wall axis: a leaf or fixed glass. */
+export function doorBox(d: Door, [s0, s1]: readonly [number, number]): ColliderBox {
+  const c = doorPoint(d, (s0 + s1) / 2);
+  return {
+    center: { x: c.x, y: d.height / 2, z: c.y },
+    halfExtents: { x: (s1 - s0) / 2, y: d.height / 2, z: 0.04 },
+    rotationY: Math.atan2(-d.dir.y, d.dir.x),
+  };
+}
 export const gapCenter = (d: Door): Vec2 => doorPoint(d, (d.gap[0] + d.gap[1]) / 2);
 
 // ---------------------------------------------------------------------------
@@ -93,12 +112,15 @@ interface Motion {
   value: number;
   t: number;
   duration: number;
+  /** Pushed by somebody right in front of it. */
+  pushed: boolean;
 }
 
 const motions = new Map<string, Motion>();
 const listeners = new Set<() => void>();
 /** Seconds for a full opening or closing. */
 const FULL_TIME = 0.95;
+const PUSH_TIME = 0.75;
 
 /** Starts slowly, swings, and settles gently against the stop. */
 export const doorEase = (k: number) => {
@@ -106,20 +128,26 @@ export const doorEase = (k: number) => {
   return x * x * x * (x * (6 * x - 15) + 10);
 };
 
+/** Gives way at once and slows down towards the stop. */
+export const pushEase = (k: number) => 1 - (1 - Math.min(1, Math.max(0, k))) ** 2;
+
 /** Position of a door: 0 closed, 1 open as drawn. */
 export const doorValue = (id: string) => motions.get(id)?.value ?? 1;
 /** Where a door is or is heading to. */
 export const doorTarget = (id: string) => motions.get(id)?.to ?? 1;
 
-export function moveDoor(id: string, to: number, instant = false) {
+export function moveDoor(id: string, to: number, how?: "instant" | "pushed") {
   const from = doorValue(id);
+  const instant = how === "instant";
+  const pushed = how === "pushed";
   if (doorTarget(id) === to && !instant) return;
-  const duration = Math.max(0.3, FULL_TIME * Math.min(1, Math.abs(to - from)) ** 0.6);
+  const full = pushed ? PUSH_TIME : FULL_TIME;
+  const duration = Math.max(0.3, full * Math.min(1, Math.abs(to - from)) ** 0.6);
   motions.set(
     id,
     instant
-      ? { from: to, to, value: to, t: 1, duration: 1 }
-      : { from, to, value: from, t: 0, duration },
+      ? { from: to, to, value: to, t: 1, duration: 1, pushed }
+      : { from, to, value: from, t: 0, duration, pushed },
   );
   for (const fn of listeners) fn();
 }
@@ -135,7 +163,8 @@ export function stepDoors(dt: number): boolean {
     }
     moving = true;
     m.t += dt;
-    m.value = m.t >= m.duration ? m.to : m.from + (m.to - m.from) * doorEase(m.t / m.duration);
+    const ease = m.pushed ? pushEase : doorEase;
+    m.value = m.t >= m.duration ? m.to : m.from + (m.to - m.from) * ease(m.t / m.duration);
   }
   return moving;
 }
@@ -228,6 +257,8 @@ export function doorInSight(
 
 /** Doors that open by themselves close again once the walker is this far. */
 const CLOSE_BEHIND = 1.7;
+/** Seconds to the door under which it is pushed open. */
+const PUSH_WITHIN = 0.65;
 
 /**
  * Opens doors for someone walking up to them and closes them behind. A door moved by hand stays
@@ -251,7 +282,9 @@ export class DoorKeeper {
         else waiting.add(d.id);
       } else if (!open && approaching(d, w)) {
         auto.add(d.id);
-        moveDoor(d.id, d.wide);
+        // Coming round a corner there is no time for a gentle start: nobody waits at a door.
+        const near = doorDistance(d, w) < Math.hypot(w.vx, w.vz) * PUSH_WITHIN;
+        moveDoor(d.id, d.wide, near ? "pushed" : undefined);
       } else if (auto.has(d.id) && doorDistance(d, w) > CLOSE_BEHIND) {
         auto.delete(d.id);
         waiting.add(d.id);

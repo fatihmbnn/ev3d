@@ -83,6 +83,40 @@ test.describe("walk mode (desktop)", () => {
     await expect.poll(door, { timeout: 10_000 }).toBe(0);
   });
 
+  test("walks at an even speed in the open", async ({ page }) => {
+    await enterWalk(page);
+    // A circle of 0.9 m in the middle of the living room.
+    await teleport(page, 4.1, 7, 0);
+    const speed = await page.evaluate(async () => {
+      const { player, input } = window.__ev3d!;
+      const track: { t: number; x: number; z: number }[] = [];
+      input.keys.add("KeyW");
+      await new Promise<void>((done) => {
+        const frame = (t: number) => {
+          const last = track.at(-1);
+          if (last) input.lookYaw += ((t - last.t) / 1000) * (1.6 / 0.9);
+          const p = player()!;
+          track.push({ t, x: p.x, z: p.z });
+          if (t - track[0]!.t < 3500) requestAnimationFrame(frame);
+          else done();
+        };
+        requestAnimationFrame(frame);
+      });
+      input.keys.clear();
+      // Metres per second over 0.1 s, once the walk is up to speed.
+      const speeds: number[] = [];
+      for (let i = 0, j = 0; i < track.length; i++) {
+        while (track[i]!.t - track[j]!.t > 100) j++;
+        const [a, b] = [track[j]!, track[i]!];
+        if (a.t - track[0]!.t < 700 || i - j < 3) continue;
+        speeds.push((Math.hypot(b.x - a.x, b.z - a.z) / (b.t - a.t)) * 1000);
+      }
+      return { min: Math.min(...speeds), mean: speeds.reduce((s, v) => s + v, 0) / speeds.length };
+    });
+    expect(speed.mean).toBeGreaterThan(1.5);
+    expect(speed.min).toBeGreaterThan(1.2);
+  });
+
   test("moving the mouse while the camera flies in does not turn the view", async ({ page }) => {
     await page.goto("/?sample=2+1");
     await page.waitForFunction(() => "__ev3dRig" in window);

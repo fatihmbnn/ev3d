@@ -1,28 +1,23 @@
-import { wallColliderBoxes, type Floor, type WalkObstacle } from "@ev3d/plan-core";
-import { useFrame, useThree } from "@react-three/fiber";
 import {
-  CapsuleCollider,
-  CuboidCollider,
-  Physics,
-  RigidBody,
-  TrimeshCollider,
-  useRapier,
-  type RapierCollider,
-  type RapierRigidBody,
-} from "@react-three/rapier";
-import type { KinematicCharacterController } from "@dimforge/rapier3d-compat";
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+  slideBoxes,
+  slideCircle,
+  wallColliderBoxes,
+  type ColliderBox,
+  type Floor,
+  type SlideBox,
+  type WalkObstacle,
+} from "@ev3d/plan-core";
+import { useFrame, useThree } from "@react-three/fiber";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { loadCatalog } from "@/features/furniture/catalog";
 import { walkingObstacles } from "@/features/furniture/obstacles";
-import { loadPlanModel, type LoadedModel, type ModelInfo } from "@/features/model/sceneModel";
+import type { ModelInfo } from "@/features/model/sceneModel";
 import { isTouchDevice, useViewerStore, type WalkSpawn } from "@/store/viewerStore";
-import { doorValue, listDoors, type Walker } from "../house/doors";
+import { doorBox, doorValue, listDoors, type Door, type Walker } from "../house/doors";
 import { toggleNearDoor } from "./doorToggle";
-import { WalkDoors } from "./WalkDoors";
+import { BLOCKED_BELOW, WalkDoors } from "./WalkDoors";
 import {
   CAPSULE_CENTER,
-  CAPSULE_HALF_HEIGHT,
-  configureController,
   easeHeight,
   easeVelocity,
   EYE_OFFSET,
@@ -30,7 +25,7 @@ import {
   moveDelta,
   PLAYER,
   stridePhase,
-  walkFrame,
+  type WalkBody,
 } from "./playerPhysics";
 import {
   addLook,
@@ -46,6 +41,14 @@ import {
   walkInput,
 } from "./walkInput";
 
+/** Lower things are stepped on, not bumped into. */
+const STEP = 0.12;
+/** Metres per second a body is moved out of something that closed on it. */
+const LET_OUT = 1.2;
+
+/** Only 3D model plans have uneven floors and need the physics engine. */
+const ModelBody = lazy(() => import("./ModelBody"));
+
 interface WalkModeProps {
   floor: Floor;
   spawn: WalkSpawn;
@@ -55,11 +58,12 @@ interface WalkModeProps {
   model?: ModelInfo;
 }
 
-/** First-person walking: Rapier world with box colliders for the walls and a capsule player. */
+/** First-person walking: a round body that slides along walls, furniture and closed doors. */
 export default function WalkMode({ floor, spawn, active, model }: WalkModeProps) {
-  const boxes = useMemo(() => wallColliderBoxes(floor.walls, floor.openings), [floor]);
+  const walls = useMemo(() => wallColliderBoxes(floor.walls, floor.openings), [floor]);
   const doors = useMemo(() => (model ? [] : listDoors(floor)), [floor, model]);
   const walkerRef = useRef<Walker | null>(null);
+  const bodyRef = useRef<WalkBody | null>(null);
   // Nothing is moved while walking, so the furniture is read once.
   const [furniture, setFurniture] = useState<WalkObstacle[]>([]);
   useEffect(() => {
@@ -71,47 +75,98 @@ export default function WalkMode({ floor, spawn, active, model }: WalkModeProps)
       live = false;
     };
   }, [floor]);
-  const [mesh, setMesh] = useState<LoadedModel["collider"] | null>(null);
-  useEffect(() => {
-    if (!model) return;
-    let live = true;
-    void loadPlanModel(model).then((m) => live && setMesh(m.collider));
-    return () => {
-      live = false;
-    };
-  }, [model]);
+  const boxes = useMemo(() => [...walls, ...furniture.map((f) => f.box)], [walls, furniture]);
   return (
-    <Physics gravity={[0, -PLAYER.gravity, 0]} timeStep={1 / 60}>
-      <RigidBody type="fixed" colliders={false}>
-        <CuboidCollider args={[200, 0.05, 200]} position={[0, floor.elevation - 0.05, 0]} />
-        {boxes.map((b, i) => (
-          <CuboidCollider
-            key={i}
-            args={[b.halfExtents.x, b.halfExtents.y, b.halfExtents.z]}
-            position={[b.center.x, b.center.y + floor.elevation, b.center.z]}
-            rotation={[0, b.rotationY, 0]}
+    <>
+      {model ? (
+        <Suspense fallback={null}>
+          <ModelBody
+            model={model}
+            boxes={boxes}
+            elevation={floor.elevation}
+            spawn={spawn}
+            bodyRef={bodyRef}
           />
-        ))}
-        {furniture.map(({ id, box }) => (
-          <CuboidCollider
-            key={id}
-            args={[box.halfExtents.x, box.halfExtents.y, box.halfExtents.z]}
-            position={[box.center.x, box.center.y + floor.elevation, box.center.z]}
-            rotation={[0, box.rotationY, 0]}
-          />
-        ))}
-        {mesh && <TrimeshCollider args={[mesh.vertices, mesh.indices]} />}
-      </RigidBody>
-      <WalkDoors doors={doors} elevation={floor.elevation} walkerRef={walkerRef} active={active} />
-      <Player
-        spawn={spawn}
-        elevation={floor.elevation}
-        flat={!model}
-        active={active}
-        walkerRef={walkerRef}
-      />
-    </Physics>
+        </Suspense>
+      ) : (
+        <LevelBody
+          boxes={boxes}
+          doors={doors}
+          elevation={floor.elevation}
+          spawn={spawn}
+          bodyRef={bodyRef}
+        />
+      )}
+      <WalkDoors doors={doors} walkerRef={walkerRef} active={active} />
+      <Player spawn={spawn} active={active} bodyRef={bodyRef} walkerRef={walkerRef} />
+    </>
   );
+}
+
+/**
+ * The body on the level floor of a drawn house. Its height never changes, so sliding along the
+ * footprints is all there is to work out, and that is even in every frame (see slideCircle).
+ */
+function LevelBody({
+  boxes,
+  doors,
+  elevation,
+  spawn,
+  bodyRef,
+}: {
+  boxes: readonly ColliderBox[];
+  doors: readonly Door[];
+  elevation: number;
+  spawn: WalkSpawn;
+  bodyRef: RefObject<WalkBody | null>;
+}) {
+  const still = useMemo(() => {
+    const glass = doors.flatMap((d) => (d.fixed ? [doorBox(d, d.fixed)] : []));
+    return slideBoxes([...boxes, ...glass], { step: STEP, height: PLAYER.height });
+  }, [boxes, doors]);
+  const leaves = useMemo(
+    () =>
+      doors.map((d) => ({
+        id: d.id,
+        boxes: slideBoxes([doorBox(d, d.gap)], { step: STEP, height: PLAYER.height }),
+      })),
+    [doors],
+  );
+  const inTheWay = useRef<() => SlideBox[]>(() => []);
+  useEffect(() => {
+    inTheWay.current = () => [
+      ...still,
+      ...leaves.flatMap((l) => (doorValue(l.id) < BLOCKED_BELOW ? l.boxes : [])),
+    ];
+  }, [still, leaves]);
+  useEffect(() => {
+    const position = { x: spawn.x, y: elevation + CAPSULE_CENTER + PLAYER.skin, z: spawn.z };
+    bodyRef.current = {
+      level: true,
+      position,
+      move: (d, dt) => {
+        const from = { x: position.x, y: position.z };
+        const to = slideCircle(
+          from,
+          { x: d.x, y: d.z },
+          PLAYER.radius + PLAYER.skin,
+          inTheWay.current(),
+          LET_OUT * dt,
+        );
+        position.x = to.x;
+        position.z = to.y;
+        return { x: to.x - from.x, z: to.y - from.y };
+      },
+      place: (x, z) => {
+        position.x = x;
+        position.z = z;
+      },
+    };
+    return () => {
+      bodyRef.current = null;
+    };
+  }, [spawn, elevation, bodyRef]);
+  return null;
 }
 
 declare global {
@@ -129,41 +184,23 @@ declare global {
 
 function Player({
   spawn,
-  elevation,
-  flat,
   active,
+  bodyRef,
   walkerRef,
 }: {
   spawn: WalkSpawn;
-  elevation: number;
-  /** A drawn house has one level floor; an imported model may have steps and slopes. */
-  flat: boolean;
   active: boolean;
+  bodyRef: RefObject<WalkBody | null>;
   /** Position and speed for the doors. */
   walkerRef: RefObject<Walker | null>;
 }) {
-  const body = useRef<RapierRigidBody>(null);
-  const collider = useRef<RapierCollider>(null);
-  const { world } = useRapier();
   const camera = useThree((s) => s.camera);
   const look = useRef({ yaw: spawn.yaw, pitch: 0 });
-  const vertical = useRef({ vy: 0, flat });
-  const position = useRef({ x: spawn.x, y: elevation + CAPSULE_CENTER + PLAYER.skin, z: spawn.z });
-  const height = useRef(elevation + CAPSULE_CENTER + PLAYER.skin);
+  /** Height the eyes follow; null until the first step. */
+  const height = useRef<number | null>(null);
   const velocity = useRef({ x: 0, z: 0 });
   const gait = useRef({ phase: 0, amount: 0 });
   const frames = useRef(0);
-
-  // Created in an effect (not useMemo) so StrictMode's mount/unmount/mount gets a live one.
-  const controller = useRef<KinematicCharacterController | null>(null);
-  useEffect(() => {
-    const c = configureController(world.createCharacterController(PLAYER.skin), flat);
-    controller.current = c;
-    return () => {
-      controller.current = null;
-      world.removeCharacterController(c);
-    };
-  }, [world, flat]);
 
   // Keyboard, pointer-lock mouse look and ESC.
   useEffect(() => {
@@ -218,16 +255,13 @@ function Player({
     if (!import.meta.env.DEV) return;
     window.__ev3d = {
       player: () => {
-        const p = position.current;
-        return body.current ? { x: p.x, y: p.y, z: p.z, yaw: look.current.yaw } : null;
+        const p = bodyRef.current?.position;
+        return p ? { x: p.x, y: p.y, z: p.z, yaw: look.current.yaw } : null;
       },
       teleport: (x, z, yaw) => {
-        position.current = { x, y: elevation + CAPSULE_CENTER + PLAYER.skin, z };
-        body.current?.setTranslation(position.current, true);
-        world.propagateModifiedBodyPositionsToColliders();
+        bodyRef.current?.place(x, z);
         velocity.current = { x: 0, z: 0 };
         look.current = { yaw, pitch: 0 };
-        vertical.current.vy = 0;
       },
       input: walkInput,
       door: doorValue,
@@ -236,15 +270,13 @@ function Player({
     return () => {
       delete window.__ev3d;
     };
-  }, [elevation, world]);
+  }, [bodyRef]);
 
   const calm = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)").matches, []);
   const touch = useMemo(() => isTouchDevice(), []);
   useFrame((_, delta) => {
-    const b = body.current;
-    const col = collider.current;
-    const ctrl = controller.current;
-    if (!b || !col || !ctrl || !active) {
+    const body = bodyRef.current;
+    if (!body || !active) {
       // Moving the mouse while the camera flies in must not turn the view on arrival.
       consumeLook();
       return;
@@ -259,8 +291,8 @@ function Player({
     const yaw = look.current.yaw;
     const want = moveDelta(axes, yaw, 1);
     const v = easeVelocity(velocity.current, want, dt);
-    const p = position.current;
-    const m = walkFrame(world, ctrl, b, col, p, { x: v.x * dt, z: v.z * dt }, vertical.current, dt);
+    const p = body.position;
+    const m = body.move({ x: v.x * dt, z: v.z * dt }, dt);
     walkerRef.current = { x: p.x, z: p.z, vx: want.x, vz: want.z, yaw };
 
     // Speed lost at a wall is gone; walking on from there starts gently again.
@@ -275,7 +307,7 @@ function Player({
     g.phase = stridePhase(g.phase, moved, speed);
     const run = Math.max(0, (speed - PLAYER.walkSpeed) / (PLAYER.runSpeed - PLAYER.walkSpeed));
     walkInput.sprint += ((calm ? 0 : Math.min(run, 1)) - walkInput.sprint) * ease;
-    height.current = flat ? p.y : easeHeight(height.current, p.y, dt);
+    height.current = body.level ? p.y : easeHeight(height.current ?? p.y, p.y, dt);
     const bob = headBob(g.phase, g.amount);
     camera.position.set(
       p.x + Math.cos(yaw) * bob.side,
@@ -285,15 +317,5 @@ function Player({
     camera.rotation.set(look.current.pitch, yaw, bob.roll, "YXZ");
   });
 
-  return (
-    <RigidBody
-      ref={body}
-      type="kinematicPosition"
-      colliders={false}
-      position={[spawn.x, elevation + CAPSULE_CENTER + PLAYER.skin, spawn.z]}
-      enabledRotations={[false, false, false]}
-    >
-      <CapsuleCollider ref={collider} args={[CAPSULE_HALF_HEIGHT, PLAYER.radius]} />
-    </RigidBody>
-  );
+  return null;
 }

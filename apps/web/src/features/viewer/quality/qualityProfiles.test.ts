@@ -5,6 +5,7 @@ import {
   isQualityLevel,
   QUALITY_PROFILES,
   stepDown,
+  walkingProfile,
 } from "./qualityProfiles";
 
 describe("quality profiles", () => {
@@ -28,6 +29,15 @@ describe("quality profiles", () => {
       bloom: true,
       hdri: "2k",
     });
+  });
+
+  it("draws lighter while walking on medium only", () => {
+    const { low, medium, high } = QUALITY_PROFILES;
+    expect(walkingProfile(medium)).toMatchObject({ level: "medium", msaa: 0, bloom: true });
+    expect(walkingProfile(medium).ao).toEqual({ ...medium.ao, halfRes: true });
+    expect(medium).toMatchObject({ msaa: 4, ao: { halfRes: false } });
+    expect(walkingProfile(low)).toBe(low);
+    expect(walkingProfile(high)).toBe(high);
   });
 
   it("steps down one level and stops at low", () => {

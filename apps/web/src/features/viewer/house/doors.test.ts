@@ -4,6 +4,7 @@ import {
   approaching,
   canClose,
   doorEase,
+  DoorKeeper,
   doorInSight,
   doorValue,
   listDoors,
@@ -125,6 +126,26 @@ describe("doors and the walker", () => {
     expect(approaching(door, walk(3, 1, 0, 1.6))).toBe(false);
     expect(approaching(door, walk(1.5, 0.6, 1.6, 0))).toBe(false);
     expect(approaching(door, walk(5, 1, 0, -1.6))).toBe(false);
+  });
+
+  it("gives way in time to somebody coming round a corner right in front of it", () => {
+    /** Seconds until the leaf is half out of the way for a walker first seen at `z`. */
+    const wait = (z: number) => {
+      resetDoors();
+      moveDoor("d", 0, "instant");
+      const keeper = new DoorKeeper([door]);
+      let t = 0;
+      for (; doorValue("d") < 0.45 && t < 2; t += 1 / 180) {
+        keeper.step({ ...walk(3, z, 0, -1.6), yaw: 0 });
+        stepDoors(1 / 180);
+      }
+      return t;
+    };
+    // 0.31 m from the wall axis is where the body would touch the closed leaf.
+    expect(wait(0.75)).toBeLessThan((0.75 - 0.31) / 1.6);
+    // From further away it still opens gently, and in time as well.
+    expect(wait(1.4)).toBeGreaterThan(0.35);
+    expect(wait(1.4)).toBeLessThan((1.4 - 0.31) / 1.6);
   });
 
   it("does not close on anybody", () => {

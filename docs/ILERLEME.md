@@ -27,7 +27,7 @@
 
 ## Faz 2 özeti
 - `plan-core/colliders.ts`: duvar parçalarından kutu collider'lar.
-- `viewer/controls/`: `playerPhysics.ts` (hareket, karakter adımı), `walkInput.ts`, `CameraRig.tsx` (CameraControls, mod geçişleri, lens/near), `WalkMode.tsx` (Rapier dünyası, oyuncu, ESC/işaretçi kilidi, dev kancaları), `TouchControls.tsx` (nipplejs + dokunmatik bakış).
+- `viewer/controls/`: `playerPhysics.ts` (hareket, karakter adımı), `walkInput.ts`, `CameraRig.tsx` (CameraControls, mod geçişleri, lens/near), `WalkMode.tsx` (oyuncu, ESC/işaretçi kilidi, dev kancaları; çizilmiş evde çarpışma plan-core `slideCircle`), `ModelBody.tsx` (3D model planlarında Rapier kapsülü), `TouchControls.tsx` (nipplejs + dokunmatik bakış).
 - `store/viewerStore.ts` (zustand): mod, spawn, walkReady, canvas.
 - Üst bar: Maket / Kuşbakışı / Gez. Gez HUD'u: nişangah + "ESC: çık" (mobilde "Çık").
 - Testler: 66 birim (Rapier ile duvar/kapı/pencere senaryoları dahil), 4 E2E (masaüstü duvar-kapı-ESC, kuşbakışı, Pixel 7 emülasyonunda joystick ile kapıdan geçiş).

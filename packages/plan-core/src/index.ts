@@ -6,6 +6,7 @@ export * from "./vec";
 export * from "./colliders";
 export * from "./furniture";
 export * from "./furnish";
+export * from "./slide";
 export * from "./walking";
 export * from "./tour";
 export * from "./facade";
