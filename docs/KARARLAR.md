@@ -167,6 +167,18 @@ Hedef: kullanıcının gösterdiği örnekteki gibi, broşür tarzı bir kat pla
 - **Kalibrasyon eşyaları da taşıyor:** `scalePlan` konumları ölçekliyor, eşyanın boyu değişmiyor.
 - **Broşür fixture'ı özgün:** gönderideki plan telifli olduğu için repoya alınmadı; aynı çizim tarzında kendi planımız üretildi (`10-brosur-3-1`).
 
+## 2026-12-23 — Hareketli maket
+- **Parçalar tek geometrinin içinde hareket ediyor:** kurulan duvarlar, açılan kapı kanatları ve alçalan ön duvarlar ayrı nesne değil; birleşik geometrinin köşeleri işlemcide taşınıyor. Böylece çizim çağrısı artmıyor (50 eşyada 144).
+- **Kurulma animasyonu** yalnız yeni içe aktarmadan sonra kendiliğinden oynuyor, sonrasında düğmeyle. İşletim sisteminde "hareketi azalt" açıksa kendiliğinden başlamıyor.
+- **Video tarayıcıda kaydediliyor** (`MediaRecorder`), sunucuya bir şey gitmiyor. Sekme gizlenirse kayıt duraklıyor. MP4 yoksa WebM.
+- **Kapılar Gez moduna kapalı başlıyor**, yaklaşınca açılıyor. Kapalı kanat ve sabit cam çarpışma kutusu taşıyor.
+- **Oyuncu konumu fizik adımından bağımsız:** görüntü her karede güncelleniyor; önceden 60 Hz'lik adımı bekliyor ve hareket takılıyordu.
+- **Eşyalar yürüyeni durduruyor**, ama bir odayı kilitleyen parçalar (genellikle sandalye) engel sayılmıyor (`keepRoomsReachable`). Kapı önüne taşan eşya da engel değil.
+- **Alçalan duvar 0.9 m** (pencere denizliği). QA modunda, fotoğrafta ve GLB dışa aktarmada duvarlar hep tam boy.
+- **Dekor stili mevcut malzeme ve varyantlardan** kuruluyor, yeni dosya indirmiyor; tek geri alma adımı.
+- **Telefon:** üst bardaki düğmeler satıra bölünüyor, sahne ayarları bir düğmenin arkasında. Önceden "Gez" ekranın dışında kalabiliyordu.
+- **Yeni plan bir kez yükleniyor:** boş plan kendi adresini alınca editör projeyi yeniden okuyordu; disk yavaşsa o arada çizilen duvar siliniyordu.
+
 ## 2026-12-23 — Başka çizim tarzlarında eşya tanıma
 - **Üç yeni eşyalı test planı** (sentetik, kendi çizimimiz): renkli ilan görseli (`11`), el çizimi (`12`), hafif eğik ve gürültülü tarama (`13`). Her tarzın sembolleri farklı çiziliyor. Kurallar yalnız bu planlara uymasın diye, repoya alınmayan 8 ayrı tarz/plan karışımında da ölçüldü.
 - **Yazı için ayrı katman** (`ocr/textLayer.ts`): eşyalı planlarda Tesseract oda adlarının çoğunu kaçırıyordu. Duvar, uzun çizgi ve sembol silinip yalnız harf dizileri okutuluyor, ham görselin okuması yanına ekleniyor. Plan başına ~1 sn ek süre.

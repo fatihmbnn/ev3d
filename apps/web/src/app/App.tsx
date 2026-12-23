@@ -414,7 +414,7 @@ function ViewerScreen({
 
   return (
     <div className="flex h-dvh flex-col bg-background text-foreground">
-      <header className="flex items-center justify-between gap-4 border-b px-4 py-2">
+      <header className="flex items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-2 max-lg:flex-wrap max-sm:px-2">
         <div className="flex items-baseline gap-3">
           <h1 className="text-lg font-semibold">
             <button type="button" onClick={onHome}>
@@ -424,7 +424,8 @@ function ViewerScreen({
           {ready && <span className="text-sm text-muted-foreground">{state.plan.name}</span>}
           {projectId && <SaveStatus />}
         </div>
-        <div className="flex items-center gap-2">
+        {/* On a phone the buttons go on lines of their own instead of off the screen. */}
+        <div className="flex items-center gap-2 max-lg:flex-wrap max-sm:gap-1.5">
           {ready && editing && (
             <Button
               size="sm"
@@ -503,7 +504,7 @@ function ViewerScreen({
             )}
             {stats && <FpsReadout />}
             {mode !== "walk" && !qa && !photo && !show && (
-              <p className="pointer-events-none absolute bottom-2 left-2 text-xs text-muted-foreground">
+              <p className="pointer-events-none absolute bottom-2 left-2 text-xs text-muted-foreground max-md:hidden">
                 {mode === "top"
                   ? "Sürükle: kaydır · Tekerlek: yakınlaştır"
                   : "Sol tık: döndür · Sağ tık: kaydır · Tekerlek: yakınlaştır"}

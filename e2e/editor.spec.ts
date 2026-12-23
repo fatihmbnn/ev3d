@@ -104,6 +104,35 @@ test("asks before opening 3D when walls are left open", async ({ page }) => {
   await expect(page.getByRole("button", { name: "3D'ye Geç" })).toBeVisible();
 });
 
+test("keeps what is drawn while a new plan gets its own address", async ({ page }) => {
+  // A slow disk: reading a project back takes a while.
+  let slowed = false;
+  await page.route("**/features/projects/store.ts*", async (route) => {
+    const response = await route.fetch();
+    const code = await response.text();
+    const body = code.replace(
+      /export async function openProject\([^)]*\)\s*\{/,
+      "$& await new Promise((r) => setTimeout(r, 700));",
+    );
+    slowed = body !== code;
+    await route.fulfill({ response, body });
+  });
+  await page.goto("/?edit=new");
+  await expect(page).toHaveURL(/&p=p[0-9a-z]+$/);
+  expect(slowed).toBe(true);
+  const box = await canvasBox(page);
+  await page.mouse.click(box.x + 80, box.y + 80);
+  await page.mouse.click(box.x + 280, box.y + 80);
+  await page.keyboard.press("Escape");
+  await expect(page.getByText(/^1 duvar/)).toBeVisible();
+  await page.waitForTimeout(1200);
+  await expect(page.getByText(/^1 duvar/)).toBeVisible();
+  // And it is saved.
+  await expect(page.getByTestId("save-status")).toHaveText("Kaydedildi");
+  await page.reload();
+  await expect(page.getByText(/^1 duvar/)).toBeVisible();
+});
+
 test("furniture shows in 2D and can be moved, turned and deleted there", async ({ page }) => {
   await page.goto("/?sample=2+1-esyali");
   await page.getByRole("button", { name: "2D'de düzenle" }).click();

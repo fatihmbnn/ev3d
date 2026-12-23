@@ -197,7 +197,7 @@ test.describe("GLB", () => {
     const { external, errors } = await start(page, "glb", "01-ev-2-1.glb");
     await expectModel(page, { x: 11.25, z: 9.25 });
     // Walking works without generated walls: the model's triangles are the collider.
-    await page.getByRole("button", { name: "Gez" }).click();
+    await page.getByRole("button", { name: "Gez", exact: true }).click();
     await page.waitForFunction(() => !!window.__ev3d?.player(), null, { timeout: 30_000 });
     expect(external).toEqual([]);
     expect(errors).toEqual([]);

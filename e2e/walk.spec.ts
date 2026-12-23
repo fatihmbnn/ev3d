@@ -12,7 +12,7 @@ const teleport = (page: Page, x: number, z: number, yaw: number) =>
 
 async function enterWalk(page: Page, sample = "2+1") {
   await page.goto(`/?sample=${sample}`);
-  await page.getByRole("button", { name: "Gez" }).click();
+  await page.getByRole("button", { name: "Gez", exact: true }).click();
   await expect(page.locator('[data-walk-ready="true"]')).toBeAttached({ timeout: 15_000 });
   await expect.poll(() => player(page), { timeout: 20_000 }).not.toBeNull();
 }
@@ -112,6 +112,28 @@ test.describe("walk mode (mobile)", () => {
   const pixel: Partial<(typeof devices)["Pixel 7"]> = { ...devices["Pixel 7"] };
   delete pixel.defaultBrowserType;
   test.use(pixel);
+
+  test("every button of the 3D screen can be reached on a phone", async ({ page }) => {
+    await page.goto("/?sample=2+1-esyali");
+    await expect(page.getByTestId("play-tour")).toBeVisible();
+    // Buttons off the screen or under a panel.
+    const covered = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll("button")]
+          .filter((b) => b.getBoundingClientRect().width > 0)
+          .filter((b) => {
+            const r = b.getBoundingClientRect();
+            const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            return !top || !b.contains(top);
+          })
+          .map((b) => b.textContent),
+      );
+    expect(await covered()).toEqual([]);
+    await page.getByTestId("scene-settings").tap();
+    await page.getByRole("button", { name: "Gece" }).tap();
+    await expect(page.getByTestId("time-value")).toHaveText("22:00");
+    expect(await covered()).toEqual([]);
+  });
 
   test("the virtual joystick walks the player through a door", async ({ page }) => {
     await enterWalk(page);

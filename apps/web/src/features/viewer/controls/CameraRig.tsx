@@ -136,7 +136,7 @@ export function CameraRig({ floor, initialPose, span }: CameraRigProps) {
               floor,
               { x: target.x, z: target.z },
               { x: dir.x, z: dir.z },
-              occupiedPlaces(floor),
+              occupiedPlaces(floor, 0.6),
             );
       store.setSpawn(spawn);
       const ahead = { x: spawn.x - Math.sin(spawn.yaw), z: spawn.z - Math.cos(spawn.yaw) };

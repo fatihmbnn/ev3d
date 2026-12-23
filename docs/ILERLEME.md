@@ -117,7 +117,9 @@ Her özellik ayrı commit, tek başına geri alınabilir.
 - **Alçalan ön duvarlar** (`5e7fefb`): makette kameraya bakan dış duvarlar denizlik boyuna iniyor; GLB dışa aktarmada tam boy.
 - **2D editörde eşya** (`c9e96db`): sembol olarak görünüyor; taşıma, döndürme, silme ve geri alma var. Yeni eşya hâlâ 3D'de ekleniyor.
 - **Dekor stilleri** (`4bf5b0d`): "Stil" tüm evi tek adımda giydiriyor, Ctrl+Z ile geri alınıyor.
-- **Başka çizim tarzlarında eşya tanıma:** ilan görseli, el çizimi ve tarama. Ayrıntı `tests/fixtures/plans/RAPOR.md`.
+- **Başka çizim tarzlarında eşya tanıma:** ilan görseli, el çizimi ve tarama (`baccece`). Uygulamada broşürle birlikte dört eşyalı planda 134 çizilmiş eşyanın 133'ü tanınıyor, fazladan eşya yok. Ayrıntı `tests/fixtures/plans/RAPOR.md`.
+- **Telefon düzeni:** 3D ekranın bütün düğmeleri dik ve yatay telefonda erişilebilir.
+- **Görsel QA:** 4 kamera + gece, onaylı baseline ile aynı (en fazla %0,01 fark).
 
 ## Açık sorunlar
 - Eşya tanıma 12 sentetik planda (broşür, ilan, el çizimi, tarama, temiz, renkli) ve bir gerçek CAD planında ölçüldü. Gerçek ilan görsellerinde bazı semboller kaçabilir; kaçan oda "Boş odaları döşe" ile doldurulur ama eşyalar çizimdeki yerinde olmaz.

@@ -47,11 +47,15 @@ export function EditorScreen({ source, project, sampleUrl, onProject, onOpen3D, 
     onProjectRef.current = onProject;
   });
 
+  /** The project in the editor store. */
+  const opened = useRef<string | null>(null);
+
   // Load the starting plan once: the project, or a new project for "new" / "sample".
   useEffect(() => {
     let cancelled = false;
     const begin = (id: string, p: Plan) => {
       if (cancelled) return;
+      opened.current = id;
       useEditorStore.getState().load(p);
       saver.current = createAutosaver(id);
       setReady(true);
@@ -64,6 +68,11 @@ export function EditorScreen({ source, project, sampleUrl, onProject, onOpen3D, 
     };
     void (async () => {
       if (source === "draft") {
+        // A new plan just got its own address: reading it again would drop what was drawn since.
+        if (project && project === opened.current) {
+          saver.current = createAutosaver(project);
+          return;
+        }
         const found = await openProject(project);
         if (found) return begin(found.meta.id, found.plan);
         return fresh(emptyPlan());

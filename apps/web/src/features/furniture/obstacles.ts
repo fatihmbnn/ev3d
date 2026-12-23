@@ -22,12 +22,17 @@ function placedNow() {
 export const walkingObstacles = (floor: Floor): WalkObstacle[] =>
   keepRoomsReachable(floor, walkObstacles(placedNow(), floor));
 
-/** Places nobody starts a walk at: in furniture or with the head in a hanging lamp. */
-export function occupiedPlaces(floor: Floor): Vec2[][] {
+/**
+ * Places nobody starts a walk at: in furniture or with the head in a hanging lamp. `lampRoom`
+ * (metres) keeps further away from the lamps, which fill the view of somebody next to them.
+ */
+export function occupiedPlaces(floor: Floor, lampRoom = 0): Vec2[][] {
   const items = placedNow();
   const lamps = items.filter((i) => i.spec.placement === "ceiling" && i.position.y < 2.1);
   return [
     ...walkObstacles(items, floor).map((o) => o.polygon),
-    ...lamps.map((i) => footprintCorners(footprint(i.position, i.rotationY, i.spec, i.scale))),
+    ...lamps.map((i) =>
+      footprintCorners(footprint(i.position, i.rotationY, i.spec, i.scale), -lampRoom),
+    ),
   ];
 }
