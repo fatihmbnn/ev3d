@@ -49,8 +49,8 @@ export function showTime(share: number) {
   if (watcher.frames === SETTLE_FRAMES) watcher.w.started();
   else if (watcher.frames > SETTLE_FRAMES) watcher.w.progress(share);
 }
-/** Seconds the last picture stays at the end; longer in a video. */
-export const showHold = () => (watcher ? 1.2 : 0);
+/** Seconds the last picture stays in a video; the walls in front go down meanwhile. */
+export const showHold = () => (watcher ? 1.8 : 0);
 
 function endShow(finished: boolean) {
   const s = useViewerStore.getState();

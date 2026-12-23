@@ -223,7 +223,16 @@ export function buildWallsGeometry(floor: Pick<Floor, "walls" | "openings" | "ro
       tagged(key).pushSideQuad(p, q, y0, y1);
     }
     const cut = y1 > wall.height - 1e-3;
-    tagged(cut ? WALL_CAP : WALL_OUTSIDE).pushHorizontalPolygon(polygon, y1, "up");
+    if (cut || y0 > 1e-6)
+      tagged(cut ? WALL_CAP : WALL_OUTSIDE).pushHorizontalPolygon(polygon, y1, "up");
+    else {
+      // Wall under a window: its top belongs to the facade, but looks like the cut faces beside
+      // it once the wall is lowered to or below the sill. That face waits just under the top.
+      const top = tagged(WALL_OUTSIDE);
+      top.base = y1;
+      top.pushHorizontalPolygon(polygon, y1, "up");
+      tagged(WALL_CAP).pushHorizontalPolygon(polygon, y1 - 0.005, "up");
+    }
     if (y0 > 1e-6) tagged(WALL_OUTSIDE).pushHorizontalPolygon(polygon, y0, "down");
   }
   return { geometry: toGeometry([...buffers.values()]), materials: [...buffers.keys()] };

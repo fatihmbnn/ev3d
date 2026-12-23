@@ -1,7 +1,7 @@
 import type { Floor, Opening, Room, Wall } from "@ev3d/plan-core";
 import type { BufferGeometry } from "three";
 import { describe, expect, it } from "vitest";
-import { buildRoomSurface, buildWallsGeometry, vertexTags } from "./buildGeometry";
+import { buildRoomSurface, buildWallsGeometry, vertexTags, WALL_CAP } from "./buildGeometry";
 import { Deformer, FloorReveal, HIDDEN_Y } from "./deform";
 import { buildJoinery, solidJoinery } from "./joinery";
 
@@ -126,6 +126,21 @@ describe("moving parts", () => {
     const j = buildJoinery(f);
     new Deformer(j.geometries.white, j.pieces, index).apply({ cut });
     expect(Math.max(...points(j.geometries.white).map((p) => p[1]))).toBeLessThanOrEqual(1);
+  });
+
+  it("shows the cut face, not the facade, on the wall under a window", () => {
+    const f = floor({ type: "window", sill: 0.9, height: 1.2, swing: "none" });
+    const { geometry: g, materials } = buildWallsGeometry(f);
+    // A cut computed in double precision against heights stored in single precision.
+    new Deformer(g).apply({ cut: () => 2.7 - (2.7 - 0.9) });
+    const cap = g.groups[materials.indexOf(WALL_CAP)]!;
+    const normal = g.getAttribute("normal");
+    const tops = points(g).flatMap((p, i) =>
+      normal.getY(i) > 0.9 && p[1] > 0.5 ? [{ i, y: p[1] }] : [],
+    );
+    expect(tops.length).toBeGreaterThan(0);
+    expect(tops.every((t) => t.i >= cap.start && t.i < cap.start + cap.count)).toBe(true);
+    expect(Math.min(...tops.map((t) => t.y))).toBeGreaterThan(0.89);
   });
 
   it("opens a floor from the middle of the room without moving its pattern", () => {

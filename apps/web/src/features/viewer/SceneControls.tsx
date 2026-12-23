@@ -1,7 +1,14 @@
 import { Button } from "@/components/ui/button";
 import { useViewerStore } from "@/store/viewerStore";
+import type { WallView } from "./house/wallView";
 import { TIME_PRESETS } from "./lighting/sun";
 import { isQualityLevel, QUALITY_LABELS, type QualityLevel } from "./quality/qualityProfiles";
+
+const WALL_VIEW_LABELS: Record<WallView, string> = {
+  front: "Öndekiler alçak",
+  full: "Tam yükseklik",
+  low: "Hepsi alçak",
+};
 
 const formatHour = (h: number) => {
   const m = Math.round(h * 60) % (24 * 60);
@@ -12,11 +19,16 @@ const formatHour = (h: number) => {
 export function SceneControls({
   planTimeOfDay,
   hasPaper = false,
+  hasWalls = true,
 }: {
   planTimeOfDay: number;
   /** The plan came from a drawing that can lie under the model. */
   hasPaper?: boolean;
+  /** False for an imported 3D model, whose walls are not known. */
+  hasWalls?: boolean;
 }) {
+  const wallView = useViewerStore((s) => s.wallView);
+  const orbit = useViewerStore((s) => s.mode === "orbit");
   const paper = useViewerStore((s) => s.paper);
   const setPaper = useViewerStore((s) => s.setPaper);
   const time = useViewerStore((s) => s.timeOfDay) ?? planTimeOfDay;
@@ -81,6 +93,25 @@ export function SceneControls({
           ))}
         </select>
       </div>
+      {hasWalls && orbit && (
+        <div className="flex items-center justify-between gap-2">
+          <label htmlFor="wall-view" className="font-medium">
+            Duvarlar
+          </label>
+          <select
+            id="wall-view"
+            value={wallView}
+            onChange={(e) => useViewerStore.setState({ wallView: e.target.value as WallView })}
+            className="h-7 rounded-md border bg-background px-1"
+          >
+            {(Object.keys(WALL_VIEW_LABELS) as WallView[]).map((v) => (
+              <option key={v} value={v}>
+                {WALL_VIEW_LABELS[v]}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       {hasPaper && (
         <label className="flex items-center justify-between gap-2 font-medium">
           Modelin altında çizim

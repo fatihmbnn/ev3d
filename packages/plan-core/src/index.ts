@@ -8,3 +8,4 @@ export * from "./furniture";
 export * from "./furnish";
 export * from "./walking";
 export * from "./tour";
+export * from "./facade";

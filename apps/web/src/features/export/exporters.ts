@@ -1,4 +1,5 @@
 import type { Plan } from "@ev3d/plan-core";
+import type { Object3D } from "three";
 import { loadCatalog } from "@/features/furniture/catalog";
 import { useFurnitureStore } from "@/features/furniture/furnitureStore";
 import { getModel } from "@/features/model/modelStore";
@@ -37,10 +38,21 @@ export async function exportGlb(): Promise<Blob> {
   if (!rig) throw new Error("3D sahne hazır değil.");
   // Selection outlines and handles are not part of the house.
   useFurnitureStore.getState().select(null);
-  rig.three().invalidate();
-  await nextFrame();
-  await nextFrame();
-  const source = rig.three().scene.getObjectByName("ev3d-export");
+  // The file gets whole walls, whatever the maket shows.
+  useViewerStore.setState({ exporting: true });
+  try {
+    rig.three().invalidate();
+    await nextFrame();
+    await nextFrame();
+    return await writeGlb(rig.three().scene);
+  } finally {
+    useViewerStore.setState({ exporting: false });
+    rig.three().invalidate();
+  }
+}
+
+async function writeGlb(scene: Object3D): Promise<Blob> {
+  const source = scene.getObjectByName("ev3d-export");
   if (!source) throw new Error("Dışa aktarılacak ev bulunamadı.");
   const [{ GLTFExporter }, textureUtils] = await Promise.all([
     import("three/examples/jsm/exporters/GLTFExporter.js"),

@@ -1,4 +1,4 @@
-import { labelPoint, type Floor } from "@ev3d/plan-core";
+import { facades, labelPoint, type Floor } from "@ev3d/plan-core";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import type { Mesh } from "three";
@@ -16,6 +16,7 @@ import { Deformer, FloorReveal } from "./deform";
 import { doorTarget, doorValue, moveDoor, onDoorMoved, stepDoors } from "./doors";
 import { buildJoinery, solidJoinery } from "./joinery";
 import { ceilingMaterial, floorMaterial, joineryMaterial, wallMaterial } from "./materials";
+import { stepWallView, wallCut } from "./wallView";
 
 interface HouseProps {
   floor: Floor;
@@ -88,30 +89,57 @@ export function House({ floor, wallHeight, showCeiling = false }: HouseProps) {
     };
   }, [floor, geometries]);
   const invalidate = useThree((s) => s.invalidate);
-  const doorsDirty = useRef(true);
+  const outer = useMemo(() => facades(floor), [floor]);
+  const dirty = useRef(true);
   useEffect(() => {
-    // New geometry is built with every door open; bring it to where the doors are.
-    doorsDirty.current = true;
+    // New geometry has whole walls and open doors; bring it to where they are.
+    dirty.current = true;
     invalidate();
     return onDoorMoved(() => {
-      doorsDirty.current = true;
+      dirty.current = true;
       invalidate();
     });
   }, [parts, invalidate]);
-  const moved = useRef(false);
-  useFrame((_, delta) => {
+  /** Moves the walls to where the view wants them; true while they move. */
+  const stepWalls = (camera: { x: number; y: number; z: number }, delta: number) => {
+    const { mode, photo, qa, show, exporting, wallView } = useViewerStore.getState();
+    // A photo shows the house as it stood.
+    if (photo) return false;
     const build = buildupNow();
-    const doors = stepDoors(Math.min(delta, 0.05)) || doorsDirty.current;
-    doorsDirty.current = false;
+    const free = !show || (build !== null && build.t >= build.timeline.total);
+    const view = mode === "orbit" && free && !qa && !exporting ? wallView : "full";
+    return stepWallView({ view, walls: floor.walls, facades: outer, camera }, delta);
+  };
+  // Anything that changes the wanted walls needs a frame to start moving them.
+  useEffect(
+    () =>
+      useViewerStore.subscribe((s, old) => {
+        if (s.wallView !== old.wallView || s.mode !== old.mode || s.show !== old.show) invalidate();
+      }),
+    [invalidate],
+  );
+  const first = useRef(true);
+  const moved = useRef(false);
+  useFrame(({ camera }, delta) => {
+    const build = buildupNow();
+    const dt = Math.min(delta, 0.05);
+    const { exporting } = useViewerStore.getState();
+    const walls = stepWalls(camera.position, exporting || first.current ? Infinity : dt);
+    first.current = false;
+    const changed = dirty.current || walls;
+    const doors = stepDoors(dt) || changed;
+    dirty.current = false;
     if (doors) invalidate();
+    const cut = (i: number) => wallCut(floor.walls[i]!);
     if (!build && !moved.current) {
-      if (doors) for (const j of parts.joinery) j.apply({ open: doorValue });
+      if (changed) parts.walls.apply({ cut });
+      if (doors) for (const j of parts.joinery) j.apply({ open: doorValue, cut });
       return;
     }
     // One more pass after the last frame puts everything exactly in its place.
     moved.current = !!build;
     const rise = build && ((x: number, z: number) => build.timeline.rise(build.t, x, z));
-    parts.walls.apply(rise ? { rise } : {});
+    parts.walls.apply(rise ? { rise, cut } : { cut });
     const pop =
       build &&
       ((i: number) => {
@@ -119,7 +147,7 @@ export function House({ floor, wallHeight, showCeiling = false }: HouseProps) {
         return build.timeline.piece(build.t, c.x, c.z);
       });
     for (const j of parts.joinery)
-      j.apply({ open: doorValue, ...(rise && pop ? { rise, pop } : {}) });
+      j.apply({ open: doorValue, cut, ...(rise && pop ? { rise, pop } : {}) });
     for (const f of parts.floors)
       f.reveal.apply((i) => (build ? build.timeline.room(build.t, f.rooms[i]!.id) : 1));
   });

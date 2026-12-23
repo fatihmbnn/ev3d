@@ -85,7 +85,7 @@ export class Deformer {
       if (state.cut) {
         const h = part ? part.cut : this.pieces || label < 0 ? Infinity : state.cut(label);
         // What starts above the cut (a lintel, a window head) is gone altogether.
-        if (h < Infinity) y = this.base[i]! >= h ? HIDDEN_Y : Math.min(y, h);
+        if (h < Infinity) y = this.base[i]! >= h - 1e-3 ? HIDDEN_Y : Math.min(y, h);
       }
       out[k] = x;
       out[k + 1] = y;
@@ -114,7 +114,8 @@ function partState(
   const out: PartState = {
     center: p.center,
     pop: state.pop?.(index) ?? 1,
-    cut: state.cut && wall !== undefined ? state.cut(wall) : Infinity,
+    // Just under the wall, whose cut face covers the frame.
+    cut: state.cut && wall !== undefined ? state.cut(wall) - 0.02 : Infinity,
   };
   if (p.leaf && p.openingId !== undefined) {
     const closed = 1 - (state.open?.(p.openingId) ?? 1);

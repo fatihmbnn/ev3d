@@ -488,6 +488,7 @@ function ViewerScreen({
               <SceneControls
                 planTimeOfDay={state.plan.settings.timeOfDay}
                 hasPaper={!!state.plan.source.backgroundImage}
+                hasWalls={!state.plan.source.model}
               />
             )}
             {stats && <FpsReadout />}

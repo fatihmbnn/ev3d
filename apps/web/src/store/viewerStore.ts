@@ -6,6 +6,7 @@ import {
   stepDown,
   type QualityLevel,
 } from "../features/viewer/quality/qualityProfiles";
+import type { WallView } from "../features/viewer/house/wallView";
 
 /** Camera modes: maket (orbit), kuşbakışı (top) and gezinme (walk). */
 export type ViewMode = "orbit" | "top" | "walk";
@@ -48,6 +49,10 @@ interface ViewerState {
   /** Shows the imported drawing under the model. */
   paper: boolean;
   setPaper: (paper: boolean) => void;
+  /** Walls of the maket: whole, cut down in front of the camera, or all cut down. */
+  wallView: WallView;
+  /** A GLB export is reading the scene: the house is whole meanwhile. */
+  exporting: boolean;
   /** Photo mode: the path tracer owns the canvas. */
   photo: boolean;
   /** The show that is playing; editing and the free camera are off meanwhile. */
@@ -86,6 +91,8 @@ export const useViewerStore = create<ViewerState>()((set) => ({
   photo: false,
   paper: true,
   setPaper: (paper) => set({ paper }),
+  wallView: "front",
+  exporting: false,
   show: null,
   setShow: (show) => set({ show }),
   videoDpr: null,

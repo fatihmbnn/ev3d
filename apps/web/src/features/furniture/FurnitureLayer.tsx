@@ -30,7 +30,8 @@ import {
 import { buildupLoading } from "../viewer/buildup/buildup";
 import { loadCatalog, type Catalog, type CatalogItem } from "./catalog";
 import { useFurnitureStore, type Preview } from "./furnitureStore";
-import { toPlaced } from "./placed";
+import { toPlaced, wallMounts } from "./placed";
+import { setMounts } from "../viewer/house/wallView";
 import { itemMotion } from "./itemMotion";
 import { collidingMaterial, loadModel, variantMaterial, type Model } from "./models";
 import {
@@ -91,6 +92,11 @@ function Layer({ catalog, floor, wallHeight, editable }: LayerProps & { catalog:
 
   // The selected (or dragged) item is drawn on its own; the rest is batched.
   const solo = preview?.id ?? selectedId;
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    setMounts(wallMounts(items, byId, floor.walls, preview), solo);
+    invalidate();
+  }, [items, byId, floor.walls, preview, solo, invalidate]);
   const groups = useMemo(() => {
     const g = new Map<string, FurnitureInstance[]>();
     for (const f of items) {
