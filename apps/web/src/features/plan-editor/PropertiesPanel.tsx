@@ -15,7 +15,9 @@ import {
   WALL_THICKNESS,
   type WallKind,
 } from "./model/commands";
+import { deleteFurniture, turnFurniture } from "./model/furniture";
 import { formatArea, formatMeters } from "./model/view";
+import { useCatalog } from "./useCatalog";
 
 const ROOM_TYPES: { type: RoomType; label: string }[] = [
   { type: "living", label: "Salon" },
@@ -56,10 +58,10 @@ const FLOOR_FOR_TYPE: Partial<Record<RoomType, string>> = {
 
 const TOOL_HINTS: Record<string, string> = {
   select:
-    "Duvar, köşe, kapı/pencere veya odaya tıkla; sürükleyerek taşı. Boş alanı sürükle: kaydır.",
+    "Duvar, köşe, kapı/pencere, eşya veya odaya tıkla; sürükleyerek taşı. Boş alanı sürükle: kaydır.",
   wall: "Tıkla-tıkla duvar çiz. Uzunluk için rakam yaz + Enter. Bitir: Esc, çift tık veya sağ tık. Alt: snap kapalı.",
   split: "Bölmek istediğin noktada duvara tıkla.",
-  delete: "Silinecek duvara veya kapı/pencereye tıkla.",
+  delete: "Silinecek duvara, kapı/pencereye veya eşyaya tıkla.",
   door: "Kapıyı yerleştirmek için duvara tıkla. Sonra Seç aracıyla duvar boyunca kaydırabilirsin.",
   window: "Pencereyi yerleştirmek için duvara tıkla.",
   room: "İsim vermek için odanın içine tıkla.",
@@ -85,6 +87,13 @@ export function PropertiesPanel() {
     selection?.kind === "opening" ? floor.openings.find((o) => o.id === selection.id) : undefined;
   const room =
     selection?.kind === "room" ? floor.rooms.find((r) => r.id === selection.id) : undefined;
+  const catalog = useCatalog();
+  const showFurniture = useEditorStore((s) => s.showFurniture);
+  const item =
+    selection?.kind === "furniture"
+      ? floor.furniture.find((f) => f.id === selection.id)
+      : undefined;
+  const spec = item && catalog.get(item.catalogId);
 
   return (
     <aside
@@ -301,6 +310,63 @@ export function PropertiesPanel() {
           />
           <p className="text-xs text-muted-foreground">
             Alan: {formatArea(Math.abs(polygonArea(room.polygon)))}
+          </p>
+        </Section>
+      )}
+
+      {item && (
+        <Section title="Eşya">
+          <p className="font-medium">{spec?.name ?? item.catalogId}</p>
+          {spec && (
+            <p className="text-xs text-muted-foreground">
+              {formatMeters(spec.dimensions.w * item.scale * (item.stretch ?? 1))} ×{" "}
+              {formatMeters(spec.dimensions.d * item.scale)}
+              {item.locked && " · kilitli"}
+            </p>
+          )}
+          <div className="grid grid-cols-2 gap-1">
+            {[1, -1].map((side) => (
+              <Button
+                key={side}
+                size="sm"
+                variant="outline"
+                disabled={item.locked}
+                onClick={() => apply(turnFurniture(plan, item.id, (side * Math.PI) / 2, catalog))}
+              >
+                {side > 0 ? "Sola döndür" : "Sağa döndür"}
+              </Button>
+            ))}
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={item.locked}
+            onClick={() => {
+              apply(deleteFurniture(plan, item.id));
+              select(null);
+            }}
+          >
+            Eşyayı sil
+          </Button>
+        </Section>
+      )}
+
+      {floor.furniture.length > 0 && (
+        <Section title="Eşyalar">
+          <label className="flex items-center justify-between gap-2 text-xs">
+            Planda göster ({floor.furniture.length})
+            <input
+              type="checkbox"
+              checked={showFurniture}
+              onChange={(e) => {
+                useEditorStore.setState({ showFurniture: e.target.checked });
+                if (item) select(null);
+              }}
+              className="accent-foreground"
+            />
+          </label>
+          <p className="text-xs text-muted-foreground">
+            Yeni eşya eklemek ve renk değiştirmek için 3D'ye geç.
           </p>
         </Section>
       )}

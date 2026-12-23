@@ -15,7 +15,7 @@ import {
 export type Tool =
   "select" | "wall" | "split" | "delete" | "door" | "window" | "room" | "calibrate";
 
-export type Selection = { kind: "wall" | "opening" | "room"; id: string } | null;
+export type Selection = { kind: "wall" | "opening" | "room" | "furniture"; id: string } | null;
 
 export interface View {
   /** Pixels per metre. */
@@ -33,6 +33,8 @@ interface EditorState {
   selection: Selection;
   view: View;
   imageOpacity: number;
+  /** Draws the furniture; hidden furniture cannot be picked either. */
+  showFurniture: boolean;
   /** Plan at the start of a drag; the whole drag becomes one undo step. */
   dragBase: Plan | null;
   /** Two measured points of the calibration tool. */
@@ -61,6 +63,7 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
   selection: null,
   view: { scale: 50, x: 80, y: 80 },
   imageOpacity: 0.5,
+  showFurniture: true,
   dragBase: null,
   calibration: [],
 
@@ -107,3 +110,8 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
 }));
 
 export const usePlanDoc = () => useEditorStore((s) => s.history.present);
+
+// Test hook (dev server only).
+if (import.meta.env.DEV && typeof window !== "undefined") {
+  (window as unknown as Record<string, unknown>).__ev3dEditor = useEditorStore;
+}

@@ -103,3 +103,84 @@ test("asks before opening 3D when walls are left open", async ({ page }) => {
   await expect(page).toHaveURL(/\?edit=?&p=p[0-9a-z]+$/);
   await expect(page.getByRole("button", { name: "3D'ye Geç" })).toBeVisible();
 });
+
+test("furniture shows in 2D and can be moved, turned and deleted there", async ({ page }) => {
+  await page.goto("/?sample=2+1-esyali");
+  await page.getByRole("button", { name: "2D'de düzenle" }).click();
+  await expect(page.getByText("Planda göster (50)")).toBeVisible({ timeout: 15_000 });
+  const box = await canvasBox(page);
+  const at = async (x: number, z: number) => {
+    const v = await page.evaluate(() => {
+      interface Store {
+        getState(): { view: { x: number; y: number; scale: number } };
+      }
+      return (window as unknown as { __ev3dEditor: Store }).__ev3dEditor.getState().view;
+    });
+    return { x: box.x + v.x + x * v.scale, y: box.y + v.y + z * v.scale };
+  };
+  const item = (id: string) =>
+    page.evaluate((id) => {
+      interface F {
+        id: string;
+        position: { x: number; z: number };
+        rotationY: number;
+      }
+      interface Store {
+        getState(): { history: { present: { floors: { furniture: F[] }[] } } };
+      }
+      const list = (window as unknown as { __ev3dEditor: Store }).__ev3dEditor.getState().history
+        .present.floors[0]!.furniture;
+      const f = list.find((x) => x.id === id);
+      return f && { x: f.position.x, z: f.position.z, turn: f.rotationY };
+    }, id);
+  const drag = async (from: [number, number], to: [number, number]) => {
+    const a = await at(...from);
+    const b = await at(...to);
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 4 });
+    await page.mouse.move(b.x, b.y, { steps: 4 });
+    await page.mouse.up();
+  };
+  const chair = "demo-26-lounge_chair";
+
+  // A free spot in the living room, then onto the sofa: it goes back.
+  await drag([3, 8.25], [2.2, 6.3]);
+  expect((await item(chair))!.x).toBeCloseTo(2.2, 1);
+  expect((await item(chair))!.z).toBeCloseTo(6.3, 1);
+  await expect(page.getByText("Eşya", { exact: true })).toBeVisible();
+  const moved = await item(chair);
+  await drag([2.2, 6.3], [5.9, 7.3]);
+  expect(await item(chair)).toEqual(moved);
+  await expect(page.getByText(/yerine döndü/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Sola döndür" }).click();
+  expect((await item(chair))!.turn).toBeCloseTo(-Math.PI / 2, 2);
+
+  // Delete and undo; hidden furniture is not picked, the room behind it is.
+  await page.keyboard.press("Delete");
+  expect(await item(chair)).toBeUndefined();
+  await page.keyboard.press("Control+z");
+  expect((await item(chair))!.x).toBeCloseTo(2.2, 1);
+  await page.getByRole("checkbox", { name: /Planda göster/ }).uncheck();
+  const p = await at(2.2, 6.3);
+  await page.mouse.click(p.x, p.y);
+  await expect(page.getByRole("textbox", { name: "İsim" })).toHaveValue("Salon");
+
+  // 3D gets the new place.
+  await page.getByRole("button", { name: "3D'ye Geç" }).click();
+  await expect(page).toHaveURL(/view=draft/);
+  await expect
+    .poll(
+      () =>
+        page.evaluate((id) => {
+          interface Store {
+            getState(): { history: { present: { id: string; position: { x: number } }[] } };
+          }
+          const s = (window as unknown as { __ev3dFurniture?: Store }).__ev3dFurniture;
+          return s?.getState().history.present.find((f) => f.id === id)?.position.x;
+        }, chair),
+      { timeout: 15_000 },
+    )
+    .toBeCloseTo(2.2, 1);
+});

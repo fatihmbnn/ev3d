@@ -11,6 +11,7 @@ import {
 import { planThumbnail } from "@/features/projects/thumbnail";
 import { useEditorStore } from "./editorStore";
 import { deleteOpening, deleteWall, emptyPlan, floorOf } from "./model/commands";
+import { deleteFurniture } from "./model/furniture";
 import { checkForExport } from "./model/exportCheck";
 import { fitView } from "./model/view";
 import { PlanCanvas } from "./PlanCanvas";
@@ -125,6 +126,7 @@ export function EditorScreen({ source, project, sampleUrl, onProject, onOpen3D, 
         const p = s.history.present;
         if (sel?.kind === "wall") s.apply(deleteWall(p, sel.id));
         else if (sel?.kind === "opening") s.apply(deleteOpening(p, sel.id));
+        else if (sel?.kind === "furniture") s.apply(deleteFurniture(p, sel.id));
         if (sel?.kind !== "room") s.select(null);
         return;
       }

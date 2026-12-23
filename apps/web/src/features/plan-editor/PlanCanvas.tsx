@@ -21,6 +21,8 @@ import {
   Text,
 } from "react-konva";
 import { useEditorStore, usePlanDoc, type Tool } from "./editorStore";
+import { FurnitureShapes } from "./FurnitureShapes";
+import { useCatalog } from "./useCatalog";
 import { isTyping } from "./tools";
 import {
   addOpening,
@@ -35,6 +37,7 @@ import {
   wallLength,
   OPENING_DEFAULTS,
 } from "./model/commands";
+import { deleteFurniture, drawnItems, furnitureAt, placeFurniture } from "./model/furniture";
 import { hitTest, nearestWall, openEnds, type Hit } from "./model/hit";
 import { snapPoint, snapToGrid, type SnapResult } from "./model/snap";
 import { openingSymbol } from "./model/symbols";
@@ -61,11 +64,20 @@ const COLORS = {
   floorCut: "#fbfbfa",
 };
 
+/** Keeps the labels readable over furniture. */
+const HALO = {
+  stroke: "#ffffff",
+  strokeWidth: 4,
+  fillAfterStrokeEnabled: true,
+  lineJoin: "round",
+} as const;
+
 type Drag =
   | { kind: "pan"; start: Vec2; view: ViewTransform }
   | { kind: "vertex"; from: Vec2 }
   | { kind: "wall"; id: string; start: Vec2 }
-  | { kind: "opening"; id: string; wallId: string };
+  | { kind: "opening"; id: string; wallId: string }
+  | { kind: "furniture"; id: string; grab: Vec2 };
 
 interface Props {
   width: number;
@@ -101,6 +113,14 @@ export function PlanCanvas({ width, height }: Props) {
   const ends = useMemo(() => openEnds(floor), [floor]);
   const wallsById = useMemo(() => new Map(floor.walls.map((w) => [w.id, w])), [floor.walls]);
   const image = useBackgroundImage(plan.source.backgroundImage);
+  const catalog = useCatalog();
+  const showFurniture = useEditorStore((s) => s.showFurniture);
+  const furniture = useMemo(
+    () => (showFurniture ? drawnItems(floor.furniture, catalog) : []),
+    [floor.furniture, catalog, showFurniture],
+  );
+  /** The dragged item stands where it cannot stay. */
+  const [colliding, setColliding] = useState<string | null>(null);
 
   const worldAt = (): Vec2 | null => {
     const p = stageRef.current?.getPointerPosition();
@@ -202,6 +222,16 @@ export function PlanCanvas({ width, height }: Props) {
       }
       case "select": {
         const hit = hitTest(raw, floor, tolerance);
+        // Walls and their openings first, then the furniture, then the room it stands in.
+        const item = !hit || hit.kind === "room" ? furnitureAt(raw, furniture) : null;
+        const placed = item && floor.furniture.find((f) => f.id === item);
+        if (placed) {
+          s.select({ kind: "furniture", id: placed.id });
+          s.beginDrag();
+          const { x, z } = placed.position;
+          drag.current = { kind: "furniture", id: placed.id, grab: { x: raw.x - x, y: raw.y - z } };
+          return;
+        }
         if (!hit) {
           s.select(null);
           drag.current = { kind: "pan", start: screen, view };
@@ -224,7 +254,9 @@ export function PlanCanvas({ width, height }: Props) {
       }
       case "delete": {
         const hit = hitTest(raw, floor, tolerance, false);
-        if (hit?.kind === "opening") s.apply(deleteOpening(plan, hit.id));
+        const item = !hit || hit.kind === "room" ? furnitureAt(raw, furniture) : null;
+        if (item) s.apply(deleteFurniture(plan, item));
+        else if (hit?.kind === "opening") s.apply(deleteOpening(plan, hit.id));
         else if (hit?.kind === "wall") s.apply(deleteWall(plan, hit.id));
         return;
       }
@@ -288,6 +320,11 @@ export function PlanCanvas({ width, height }: Props) {
           const t = projectOffset(raw, w.a, w.b);
           s.dragTo(moveOpening(base, d.id, Math.round(t / 0.05) * 0.05));
         }
+      } else if (d.kind === "furniture") {
+        const to = sub2(raw, d.grab);
+        const res = placeFurniture(base, d.id, { x: to.x, z: to.y }, catalog, !alt);
+        setColliding(res.colliding ? d.id : null);
+        s.dragTo(res);
       }
       return;
     }
@@ -299,7 +336,17 @@ export function PlanCanvas({ width, height }: Props) {
   const onUp = () => {
     const d = drag.current;
     drag.current = null;
-    if (d && d.kind !== "pan") store().endDrag();
+    if (d && d.kind !== "pan") {
+      const s = store();
+      // As in 3D, an item cannot be left inside a wall or another item.
+      if (colliding && s.dragBase)
+        s.dragTo({
+          plan: s.dragBase,
+          warnings: ["Orada duvara ya da başka bir eşyaya giriyor; yerine döndü."],
+        });
+      s.endDrag();
+    }
+    setColliding(null);
     setSnap(null);
   };
 
@@ -376,6 +423,12 @@ export function PlanCanvas({ width, height }: Props) {
               fill={sel?.kind === "room" && sel.id === r.id ? COLORS.roomSelected : COLORS.room}
             />
           ))}
+          <FurnitureShapes
+            drawn={furniture}
+            pixel={px(1)}
+            selected={sel?.kind === "furniture" ? sel.id : null}
+            collidingId={colliding}
+          />
           {[...footprints.values()].map((f) => {
             const selected = sel?.kind === "wall" && sel.id === f.wall.id;
             const low = (f.wall.confidence ?? 1) < 0.6;
@@ -466,6 +519,7 @@ export function PlanCanvas({ width, height }: Props) {
                 fontSize={13}
                 fontStyle="bold"
                 fill="#374151"
+                {...HALO}
                 align="center"
                 width={140}
                 offsetX={70}
@@ -475,6 +529,7 @@ export function PlanCanvas({ width, height }: Props) {
                 text={formatArea(Math.abs(polygonArea(r.polygon)))}
                 fontSize={11}
                 fill="#6b7280"
+                {...HALO}
                 align="center"
                 width={140}
                 offsetX={70}

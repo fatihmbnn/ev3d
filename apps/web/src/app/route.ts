@@ -4,7 +4,13 @@ export type Route =
   | { screen: "projects" }
   | { screen: "viewer"; source: "sample"; sample: string }
   | { screen: "viewer"; source: "draft"; project?: string }
-  | { screen: "editor"; source: "draft" | "new" | "sample"; project?: string };
+  | {
+      screen: "editor";
+      source: "draft" | "new" | "sample";
+      project?: string;
+      /** Which sample "sample" starts from. */
+      sample?: string;
+    };
 
 /**
  * `?sample=2+1` → 3D viewer of a sample (QA and tests use this), `?view=draft` → 3D of the
@@ -17,6 +23,8 @@ export function parseRoute(search: string): Route {
   const withProject = <T extends object>(r: T) => (project ? { ...r, project } : r);
   if (q.has("edit")) {
     const v = q.get("edit");
+    const sample = q.get("sample");
+    if (v === "sample" && sample) return { screen: "editor", source: v, sample };
     if (v === "new" || v === "sample") return { screen: "editor", source: v };
     return withProject({ screen: "editor", source: "draft" as const });
   }
@@ -37,7 +45,7 @@ export function routeSearch(route: Route, current = ""): string {
   if (route.screen === "projects") q.set("projects", "");
   if (route.screen === "editor") q.set("edit", route.source === "draft" ? "" : route.source);
   if (route.screen === "viewer" && route.source === "draft") q.set("view", "draft");
-  if (route.screen === "viewer" && route.source === "sample") q.set("sample", route.sample);
+  if ("sample" in route && route.source === "sample" && route.sample) q.set("sample", route.sample);
   if (
     (route.screen === "editor" || route.screen === "viewer") &&
     "project" in route &&

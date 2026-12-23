@@ -32,7 +32,7 @@ import { applySceneParams } from "./sceneParams";
 import { HomeScreen } from "./HomeScreen";
 
 import { parseRoute, routeSearch, type Route } from "./route";
-import { SAMPLES, sampleFromUrl, usePlan } from "./usePlan";
+import { sampleFromUrl, sampleUrl, usePlan } from "./usePlan";
 
 // The import pipeline (worker, OCR, ONNX) loads only when a file is chosen.
 const ImportScreen = lazy(() =>
@@ -154,7 +154,7 @@ export function App() {
         <EditorScreen
           source={route.source}
           project={route.project}
-          sampleUrl={SAMPLES["2+1"]!}
+          sampleUrl={sampleUrl(route.sample ?? "2+1")}
           onProject={(project) => navigate({ screen: "editor", source: "draft", project }, true)}
           onOpen3D={(project) => go({ screen: "viewer", source: "draft", project })}
           onHome={() => go({ screen: "home" })}
@@ -175,7 +175,7 @@ export function App() {
   }
   return (
     <SampleViewer
-      onEdit={() => go({ screen: "editor", source: "sample" })}
+      onEdit={() => go({ screen: "editor", source: "sample", sample: route.sample })}
       onSavedAs={(project) => go({ screen: "viewer", source: "draft", project })}
       onHome={() => go({ screen: "home" })}
     />

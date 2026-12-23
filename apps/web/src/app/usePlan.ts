@@ -9,9 +9,10 @@ export const SAMPLES: Record<string, string> = {
 
 /** `?sample=2+1` (a literal "+" in a query string arrives as a space). Defaults to 2+1. */
 export function sampleFromUrl(search: string): string {
-  const key = (new URLSearchParams(search).get("sample") ?? "2+1").replace(" ", "+");
-  return SAMPLES[key] ?? SAMPLES["2+1"]!;
+  return sampleUrl(new URLSearchParams(search).get("sample") ?? "2+1");
 }
+
+export const sampleUrl = (id: string): string => SAMPLES[id.replace(" ", "+")] ?? SAMPLES["2+1"]!;
 
 type State =
   | { status: "loading" }

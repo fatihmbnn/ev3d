@@ -13,6 +13,11 @@ describe("routes", () => {
     expect(parseRoute("?edit")).toEqual({ screen: "editor", source: "draft" });
     expect(parseRoute("?edit=new")).toEqual({ screen: "editor", source: "new" });
     expect(parseRoute("?edit=sample")).toEqual({ screen: "editor", source: "sample" });
+    expect(parseRoute("?edit=sample&sample=2+1-esyali")).toEqual({
+      screen: "editor",
+      source: "sample",
+      sample: "2 1-esyali",
+    });
     expect(parseRoute("?projects")).toEqual({ screen: "projects" });
   });
 
@@ -44,6 +49,9 @@ describe("routes", () => {
     );
     expect(routeSearch({ screen: "viewer", source: "draft" }, "?edit")).toBe("?view=draft");
     expect(routeSearch({ screen: "viewer", source: "sample", sample: "2+1" })).toBe("?sample=2+1");
+    expect(
+      routeSearch({ screen: "editor", source: "sample", sample: "2+1-esyali" }, "?sample=2+1"),
+    ).toBe("?edit=sample&sample=2+1-esyali");
     expect(routeSearch({ screen: "home" }, "?edit=new")).toBe("");
   });
 
