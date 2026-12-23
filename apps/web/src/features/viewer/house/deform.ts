@@ -1,6 +1,7 @@
 import type { BufferAttribute, BufferGeometry } from "three";
 import { vertexTags } from "./buildGeometry";
 import { OPEN_ANGLE, type JoineryPiece } from "./joinery";
+import { LOW_WALL, sunk } from "./wallView";
 
 /** Hidden vertices go below the ground: at height 0 they would flicker through the floor. */
 export const HIDDEN_Y = -0.12;
@@ -13,8 +14,8 @@ export interface DeformState {
   rise?: (x: number, z: number) => number;
   /** Build-up: how far a joinery piece is in place, 0 … 1 (may overshoot). */
   pop?: (piece: number) => number;
-  /** Height a wall is cut down to; Infinity = full height. */
-  cut?: (wallIndex: number) => number;
+  /** Lowered walls: share left of what a wall has above LOW_WALL, 1 whole … 0 cut down. */
+  keep?: (wallIndex: number) => number;
 }
 
 /** Height from which a joinery piece comes down into its opening during the build-up. */
@@ -82,10 +83,14 @@ export class Deformer {
         const r = state.rise(x, z);
         y = r <= 0 ? HIDDEN_Y : y * r;
       }
-      if (state.cut) {
-        const h = part ? part.cut : this.pieces || label < 0 ? Infinity : state.cut(label);
-        // What starts above the cut (a lintel, a window head) is gone altogether.
-        if (h < Infinity) y = this.base[i]! >= h - 1e-3 ? HIDDEN_Y : Math.min(y, h);
+      if (state.keep) {
+        const keep = part ? part.keep : this.pieces || label < 0 ? 1 : state.keep(label);
+        if (keep <= 0) {
+          // Cut down: joinery ends just under the wall, whose cut face covers the frame, and
+          // what starts above the cut (a lintel, a window head) is gone altogether.
+          const h = part ? LOW_WALL - 0.02 : LOW_WALL;
+          y = this.base[i]! >= h - 1e-3 ? HIDDEN_Y : Math.min(y, h);
+        } else if (keep < 1 && y > LOW_WALL) y = sunk(y, keep);
       }
       out[k] = x;
       out[k + 1] = y;
@@ -99,7 +104,7 @@ export class Deformer {
 interface PartState {
   center: JoineryPiece["center"];
   pop: number;
-  cut: number;
+  keep: number;
   /** Turn about (x, z), then a shift. */
   motion?: { x: number; z: number; cos: number; sin: number; tx: number; tz: number };
 }
@@ -114,8 +119,7 @@ function partState(
   const out: PartState = {
     center: p.center,
     pop: state.pop?.(index) ?? 1,
-    // Just under the wall, whose cut face covers the frame.
-    cut: state.cut && wall !== undefined ? state.cut(wall) - 0.02 : Infinity,
+    keep: state.keep && wall !== undefined ? state.keep(wall) : 1,
   };
   if (p.leaf && p.openingId !== undefined) {
     const closed = 1 - (state.open?.(p.openingId) ?? 1);

@@ -36,6 +36,74 @@ const sides = (page: Page) =>
     return { east: top(x1), west: top(x0) };
   });
 
+test("the top of an outer wall stays in one line while it moves", async ({ page }) => {
+  await page.goto("/?sample=2+1-esyali");
+  const view = page.locator("#wall-view");
+  await expect(view).toBeVisible({ timeout: 20_000 });
+  await expect.poll(() => sides(page).catch(() => null), { timeout: 20_000 }).toBeTruthy();
+  await view.selectOption("full");
+  await expect.poll(() => sides(page)).toEqual({ east: 2.7, west: 2.7 });
+  // Watches everything on the east side that ends at the top of the wall, lintels included.
+  await page.evaluate(() => {
+    const w = window as unknown as {
+      __ev3dRig: {
+        three(): {
+          scene: {
+            getObjectByName(n: string): {
+              geometry: { getAttribute(n: string): { array: ArrayLike<number> } };
+            };
+          };
+        };
+      };
+      __tops: { from: number; to: number }[];
+    };
+    const p = w.__ev3dRig
+      .three()
+      .scene.getObjectByName("duvarlar")
+      .geometry.getAttribute("position").array;
+    const of = (axis: number) => Array.from(p).filter((_, i) => i % 3 === axis);
+    const east = of(0).reduce((a, b) => Math.max(a, b));
+    const north = of(2).reduce((a, b) => Math.min(a, b));
+    const south = of(2).reduce((a, b) => Math.max(a, b));
+    // Not the corners, where the walls of the other sides end.
+    const tops: number[] = [];
+    for (let i = 0; i < p.length; i += 3)
+      if (
+        Math.abs(p[i]! - east) < 0.01 &&
+        p[i + 1]! > 2.69 &&
+        p[i + 2]! > north + 0.5 &&
+        p[i + 2]! < south - 0.5
+      )
+        tops.push(i + 1);
+    w.__tops = [];
+    const look = () => {
+      let from = Infinity;
+      let to = -Infinity;
+      for (const i of tops) {
+        from = Math.min(from, p[i]!);
+        to = Math.max(to, p[i]!);
+      }
+      w.__tops.push({ from, to });
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  for (const [option, height] of [
+    ["front", 0.9],
+    ["full", 2.7],
+  ] as const) {
+    await view.selectOption(option);
+    await expect.poll(async () => (await sides(page)).east).toBe(height);
+  }
+  const moving = await page.evaluate(() =>
+    (window as unknown as { __tops: { from: number; to: number }[] }).__tops.filter(
+      (t) => t.to < 2.69 && t.to > 0.91,
+    ),
+  );
+  expect(moving.length).toBeGreaterThan(3);
+  expect(Math.max(...moving.map((t) => t.to - t.from))).toBeLessThan(0.01);
+});
+
 test("walls in front of the camera go down and come back", async ({ page }) => {
   await page.goto("/?sample=2+1-esyali");
   const view = page.locator("#wall-view");

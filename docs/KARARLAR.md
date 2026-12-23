@@ -179,6 +179,8 @@ Hedef: kullanıcının gösterdiği örnekteki gibi, broşür tarzı bir kat pla
 - **Fare:** kamera eve uçarken yapılan hareket atılıyor (birikip varışta görüntüyü tek karede döndürüyordu). Kilitliyken işletim sistemi ivmesi kapalı (`unadjustedMovement`), tek seferlik dev olaylar eleniyor (`LookFilter`), dönüş 12 ms yumuşatılıyor.
 - **Eşyalar yürüyeni durduruyor**, ama bir odayı kilitleyen parçalar (genellikle sandalye) engel sayılmıyor (`keepRoomsReachable`). Kapı önüne taşan eşya da engel değil.
 - **Alçalan duvar 0.9 m** (pencere denizliği). QA modunda, fotoğrafta ve GLB dışa aktarmada duvarlar hep tam boy.
+- **Duvar alçalırken dilimlenmiyor, iniyor:** 0.9 m'nin üstündeki her şey (duvar, lento, pencere, kapı, duvardaki eşya) aynı oranda aşağı iniyor, üst kenar hep tek çizgi. Önceden kesim pencere üstüne gelince lento tek karede kayboluyor, yalnız pencereler açılmış gibi görünüyordu. Durduğundaki görünüm aynı.
+- **Aynı hizadaki dış duvarlar tek cephe** (`Facade.front`, 0.6 m'ye kadar girinti dahil): iç duvarların böldüğü parçalar kameraya göre ayrı ayrı karar veriyor, bazı açılarda biri inip yanındaki yukarıda kalıyordu.
 - **Dekor stili mevcut malzeme ve varyantlardan** kuruluyor, yeni dosya indirmiyor; tek geri alma adımı.
 - **Telefon:** üst bardaki düğmeler satıra bölünüyor, sahne ayarları bir düğmenin arkasında. Önceden "Gez" ekranın dışında kalabiliyordu.
 - **Yeni plan bir kez yükleniyor:** boş plan kendi adresini alınca editör projeyi yeniden okuyordu; disk yavaşsa o arada çizilen duvar siliniyordu.

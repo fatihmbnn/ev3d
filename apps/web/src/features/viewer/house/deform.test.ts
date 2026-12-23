@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { buildRoomSurface, buildWallsGeometry, vertexTags, WALL_CAP } from "./buildGeometry";
 import { Deformer, FloorReveal, HIDDEN_Y } from "./deform";
 import { buildJoinery, solidJoinery } from "./joinery";
+import { LOW_WALL } from "./wallView";
 
 const wall = (id: string, a: [number, number], b: [number, number]): Wall => ({
   id,
@@ -117,22 +118,46 @@ describe("moving parts", () => {
     const f = floor({ type: "window", sill: 0.9, height: 1.2, swing: "none" });
     const g = buildWallsGeometry(f).geometry;
     const tags = vertexTags(g)!;
-    const cut = (i: number) => (i === 0 ? 1 : Infinity);
-    new Deformer(g).apply({ cut });
+    const keep = (i: number) => (i === 0 ? 0 : 1);
+    new Deformer(g).apply({ keep });
     const front = points(g, (i) => tags.piece[i] === 0).map((p) => p[1]);
-    expect(Math.max(...front)).toBe(1);
+    expect(Math.max(...front)).toBeCloseTo(LOW_WALL, 5);
     expect(front.some(hidden)).toBe(true);
     expect(Math.max(...points(g).map((p) => p[1]))).toBeCloseTo(2.7, 5);
     const j = buildJoinery(f);
-    new Deformer(j.geometries.white, j.pieces, index).apply({ cut });
-    expect(Math.max(...points(j.geometries.white).map((p) => p[1]))).toBeLessThanOrEqual(1);
+    new Deformer(j.geometries.white, j.pieces, index).apply({ keep });
+    expect(Math.max(...points(j.geometries.white).map((p) => p[1]))).toBeLessThan(LOW_WALL);
+  });
+
+  it("keeps the top of a sinking wall in one line, with the window going along", () => {
+    const f = floor({ type: "window", sill: 0.9, height: 1.2, swing: "none" });
+    const g = buildWallsGeometry(f).geometry;
+    const tags = vertexTags(g)!;
+    const atTop = points(g).flatMap((p, i) => (tags.piece[i] === 0 && p[1] > 2.69 ? [i] : []));
+    const above = atTop.filter((i) => tags.base[i]! > 1);
+    expect(above.length).toBeGreaterThan(0);
+    const j = buildJoinery(f);
+    const walls = new Deformer(g);
+    const frame = new Deformer(j.geometries.white, j.pieces, index);
+    for (const share of [0.95, 0.7, 0.4, 0.1, 0.02]) {
+      const keep = (i: number) => (i === 0 ? share : 1);
+      walls.apply({ keep });
+      const now = points(g);
+      for (const i of atTop) expect(now[i]![1]).toBeCloseTo(LOW_WALL + 1.8 * share, 4);
+      // The window head stays right under the lintel.
+      const ofLintel = now.filter((_, i) => tags.piece[i] === 0 && tags.base[i]! > 1);
+      const lintel = Math.min(...ofLintel.map((p) => p[1]));
+      frame.apply({ keep });
+      expect(Math.max(...points(j.geometries.white).map((p) => p[1]))).toBeCloseTo(lintel, 4);
+    }
+    walls.apply({ keep: () => 1 });
+    for (const i of atTop) expect(points(g)[i]![1]).toBeCloseTo(2.7, 5);
   });
 
   it("shows the cut face, not the facade, on the wall under a window", () => {
     const f = floor({ type: "window", sill: 0.9, height: 1.2, swing: "none" });
     const { geometry: g, materials } = buildWallsGeometry(f);
-    // A cut computed in double precision against heights stored in single precision.
-    new Deformer(g).apply({ cut: () => 2.7 - (2.7 - 0.9) });
+    new Deformer(g).apply({ keep: () => 0 });
     const cap = g.groups[materials.indexOf(WALL_CAP)]!;
     const normal = g.getAttribute("normal");
     const tops = points(g).flatMap((p, i) =>

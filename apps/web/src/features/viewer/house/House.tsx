@@ -16,7 +16,7 @@ import { Deformer, FloorReveal } from "./deform";
 import { doorTarget, doorValue, moveDoor, onDoorMoved, stepDoors } from "./doors";
 import { buildJoinery, solidJoinery } from "./joinery";
 import { ceilingMaterial, floorMaterial, joineryMaterial, wallMaterial } from "./materials";
-import { stepWallView, wallCut } from "./wallView";
+import { stepWallView, wallKeep } from "./wallView";
 
 interface HouseProps {
   floor: Floor;
@@ -130,16 +130,16 @@ export function House({ floor, wallHeight, showCeiling = false }: HouseProps) {
     const doors = stepDoors(dt) || changed;
     dirty.current = false;
     if (doors) invalidate();
-    const cut = (i: number) => wallCut(floor.walls[i]!);
+    const keep = (i: number) => wallKeep(floor.walls[i]!);
     if (!build && !moved.current) {
-      if (changed) parts.walls.apply({ cut });
-      if (doors) for (const j of parts.joinery) j.apply({ open: doorValue, cut });
+      if (changed) parts.walls.apply({ keep });
+      if (doors) for (const j of parts.joinery) j.apply({ open: doorValue, keep });
       return;
     }
     // One more pass after the last frame puts everything exactly in its place.
     moved.current = !!build;
     const rise = build && ((x: number, z: number) => build.timeline.rise(build.t, x, z));
-    parts.walls.apply(rise ? { rise, cut } : { cut });
+    parts.walls.apply(rise ? { rise, keep } : { keep });
     const pop =
       build &&
       ((i: number) => {
@@ -147,7 +147,7 @@ export function House({ floor, wallHeight, showCeiling = false }: HouseProps) {
         return build.timeline.piece(build.t, c.x, c.z);
       });
     for (const j of parts.joinery)
-      j.apply({ open: doorValue, cut, ...(rise && pop ? { rise, pop } : {}) });
+      j.apply({ open: doorValue, keep, ...(rise && pop ? { rise, pop } : {}) });
     for (const f of parts.floors)
       f.reveal.apply((i) => (build ? build.timeline.room(build.t, f.rooms[i]!.id) : 1));
   });

@@ -57,7 +57,38 @@ describe("facades", () => {
     expect(found.get("e")!.outward.x).toBeCloseTo(1, 9);
     expect(found.get("s1")!.outward.y).toBeCloseTo(1, 9);
     expect(found.get("s2")!.outward.y).toBeCloseTo(1, 9);
-    expect(found.get("n1")!.middle).toEqual({ x: 2, y: 0 });
+  });
+
+  it("joins walls in one line to a front with one middle", () => {
+    const front = (id: string) => found.get(id)!.front;
+    expect(front("n1")).toBe(front("n2"));
+    expect(front("n1")).toBe(front("n3"));
+    expect(front("s1")).toBe(front("s3"));
+    expect(new Set([...found.values()].map((f) => f.front)).size).toBe(4);
+    for (const id of ["n1", "n2", "n3"]) {
+      expect(found.get(id)!.middle.x).toBeCloseTo(4.5, 9);
+      expect(found.get(id)!.middle.y).toBeCloseTo(0, 9);
+    }
+  });
+
+  it("takes a shallow jog as one front, a wing of the house as another", () => {
+    const step = (depth: number) => {
+      const f = facades({
+        walls: [
+          wall("a", [0, 0], [4, 0]),
+          wall("side", [4, 0], [4, depth]),
+          wall("b", [4, depth], [8, depth]),
+          wall("e", [8, depth], [8, 6]),
+          wall("s", [8, 6], [0, 6]),
+          wall("w", [0, 6], [0, 0]),
+        ],
+        rooms: [],
+      });
+      const of = (i: number) => f.find((x) => x.wall === i)!.front;
+      return of(0) === of(2);
+    };
+    expect(step(0.3)).toBe(true);
+    expect(step(2)).toBe(false);
   });
 });
 

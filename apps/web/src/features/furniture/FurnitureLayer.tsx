@@ -212,11 +212,12 @@ const matrixOf = (
   scale: number,
   stretch = 1,
   out = new Matrix4(),
+  flat = 1,
 ) =>
   out.compose(
     new Vector3(x, y, z),
     new Quaternion().setFromEuler(new Euler(0, rotationY, 0)),
-    new Vector3(scale * stretch, scale, scale),
+    new Vector3(scale * stretch, scale * flat, scale),
   );
 
 interface ItemProps {
@@ -234,12 +235,12 @@ const Item = memo(function Item({ item, model, catalog, onDown, pose, colliding 
   const moved = useRef(false);
   const stretch = item.stretch ?? 1;
   useFrame(() => {
-    const m = itemMotion(item.id);
+    const m = itemMotion(item.id, p.y);
     const g = ref.current;
     if (!g || (!m && !moved.current)) return;
     moved.current = !!m;
     const k = item.scale * (m?.scale ?? 1);
-    g.scale.set(k * stretch, k, k);
+    g.scale.set(k * stretch, k * (m?.flat ?? 1), k);
     g.position.y = p.y + (m?.lift ?? 0);
   });
   return (
@@ -314,9 +315,9 @@ function placeInstances(
 ) {
   const m = new Matrix4();
   items.forEach((f, i) => {
-    const { scale, lift } = itemMotion(f.id) ?? { scale: 1, lift: 0 };
     const { x, y, z } = f.position;
-    matrixOf(x, y + lift, z, f.rotationY, f.scale * scale, f.stretch, m);
+    const { scale, flat, lift } = itemMotion(f.id, y) ?? { scale: 1, flat: 1, lift: 0 };
+    matrixOf(x, y + lift, z, f.rotationY, f.scale * scale, f.stretch, m, flat);
     mesh.setMatrixAt(i, m.multiply(partMatrix));
   });
   mesh.instanceMatrix.needsUpdate = true;
@@ -348,7 +349,7 @@ function InstancedPart({
   }, [items, partMatrix, invalidate]);
   const moved = useRef(false);
   useFrame(() => {
-    const moving = items.some((f) => itemMotion(f.id));
+    const moving = items.some((f) => itemMotion(f.id, f.position.y));
     if (!ref.current || (!moving && !moved.current)) return;
     moved.current = moving;
     placeInstances(ref.current, items, partMatrix);

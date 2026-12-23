@@ -15,6 +15,8 @@ const UP_AT = 0.03;
 
 /** How far each wall is lowered, 0 … 1, by wall id: survives edits of the plan. */
 const lowered = new Map<string, number>();
+/** Walls that are down or on their way down. */
+let wanted: ReadonlySet<string> = new Set();
 /** Items on walls: they disappear with their wall. */
 let mounts: ReadonlyMap<string, string> = new Map();
 /** The wall of the item being worked on stays up. */
@@ -27,17 +29,21 @@ export interface WallViewInput {
   camera: { x: number; y: number; z: number };
 }
 
-/** Whether each wall should be down, given how it is now. */
-export function wallsDown(input: WallViewInput, now: (id: string) => number): boolean[] {
+/**
+ * Whether each wall should be down, given which ones were wanted down so far. The walls of one
+ * front always go together, however it is split.
+ */
+export function wallsDown(input: WallViewInput, before: (id: string) => boolean): boolean[] {
   const { view, walls, facades, camera } = input;
   const down = walls.map((w) => view === "low" && w.kind !== "railing");
-  if (view === "front")
-    for (const { wall, middle, outward } of facades) {
-      const x = camera.x - middle.x;
-      const z = camera.z - middle.y;
-      const facing = (x * outward.x + z * outward.y) / (Math.hypot(x, camera.y, z) || 1);
-      down[wall] = facing > (now(walls[wall]!.id) > 0.5 ? UP_AT : DOWN_AT);
-    }
+  if (view !== "front") return down;
+  const wereDown = new Set(facades.filter((f) => before(walls[f.wall]!.id)).map((f) => f.front));
+  for (const { wall, front, middle, outward } of facades) {
+    const x = camera.x - middle.x;
+    const z = camera.z - middle.y;
+    const facing = (x * outward.x + z * outward.y) / (Math.hypot(x, camera.y, z) || 1);
+    down[wall] = facing > (wereDown.has(front) ? UP_AT : DOWN_AT);
+  }
   return down;
 }
 
@@ -46,7 +52,8 @@ export function wallsDown(input: WallViewInput, now: (id: string) => number): bo
  * puts them there at once.
  */
 export function stepWallView(input: WallViewInput, delta: number): boolean {
-  const down = wallsDown(input, (id) => lowered.get(id) ?? 0);
+  const down = wallsDown(input, (id) => wanted.has(id));
+  wanted = new Set(input.walls.filter((_, i) => down[i]).map((w) => w.id));
   let moved = false;
   input.walls.forEach((w, i) => {
     const old = lowered.get(w.id) ?? 0;
@@ -59,19 +66,23 @@ export function stepWallView(input: WallViewInput, delta: number): boolean {
   return moved;
 }
 
-/** Height a wall is cut to right now; Infinity = whole. */
-export function wallCut(wall: { id: string; height: number }): number {
+/**
+ * How much is left of what a wall has above LOW_WALL: 1 whole, 0 cut down. In between everything
+ * up there, windows and lintels included, sinks together: the top edge stays one line.
+ */
+export function wallKeep(wall: { id: string; height?: number }): number {
   const k = lowered.get(wall.id) ?? 0;
-  if (k <= 0 || wall.height <= LOW_WALL) return Infinity;
-  return wall.height - (wall.height - LOW_WALL) * easeInOut(k);
+  return k <= 0 || (wall.height ?? Infinity) <= LOW_WALL ? 1 : 1 - easeInOut(k);
 }
 
-/** Size of an item on a wall: 1 with the wall up, 0 with the wall down. */
-export function mountedScale(itemId: string): number {
-  const wall = mounts.get(itemId);
-  const k = wall === undefined ? 0 : (lowered.get(wall) ?? 0);
-  return k <= 0 ? 1 : 1 - easeInOut(Math.min(1, k * 1.6));
+/** The same for an item on a wall: 1 with the wall up, 0 (gone) with the wall down. */
+export function mountedKeep(itemId: string): number {
+  const id = mounts.get(itemId);
+  return id === undefined ? 1 : wallKeep({ id });
 }
+
+/** Height at which something at height `y` stands with a share `keep` of its wall left. */
+export const sunk = (y: number, keep: number) => LOW_WALL + (y - LOW_WALL) * keep;
 
 export function setMounts(byItem: ReadonlyMap<string, string>, active: string | null) {
   mounts = byItem;
@@ -81,5 +92,6 @@ export function setMounts(byItem: ReadonlyMap<string, string>, active: string | 
 /** For tests and a freshly opened plan. */
 export function resetWallView() {
   lowered.clear();
+  wanted = new Set();
   setMounts(new Map(), null);
 }
