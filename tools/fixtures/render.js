@@ -145,6 +145,8 @@
     if (spec.style === "furnished") drawFurniture(ctx, plan, P, ppm);
 
     if (brochure) drawBrochureFurniture(ctx, plan, P, ppm, st);
+    // Drawn with random numbers of its own, so the walls of a style look the same either way.
+    if (spec.symbols) drawSymbols(ctx, plan, P, ppm, spec, rng((spec.seed || 7) + 100));
 
     // Walls.
     ctx.lineCap = "square";
@@ -280,8 +282,9 @@
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       for (const room of plan.rooms) {
-        const c0 = labelPoint(room.polygon);
-        const q = P(c0);
+        const spot = plan.labelSpots?.[room.name];
+        const q = P(spot ? { x: spot[0], y: spot[1] } : labelPoint(room.polygon));
+        const size = spot ? 0.7 : 1; // smaller among furniture
         // Architectural plans write the net floor area (inside the wall faces).
         const area = Math.abs(polyArea(netPolygon(room.polygon, plan.walls)));
         const name =
@@ -292,11 +295,11 @@
           drawBrochureLabel(ctx, room, name, area, P, ppm, st);
           continue;
         }
-        ctx.font = `${spec.style === "hand" ? "" : "bold "}${Math.round(ppm * 0.26)}px "${st.font}"`;
-        ctx.fillText(name, q.x, q.y - ppm * 0.15);
+        ctx.font = `${spec.style === "hand" ? "" : "bold "}${Math.round(ppm * 0.26 * size)}px "${st.font}"`;
+        ctx.fillText(name, q.x, q.y - ppm * 0.15 * size);
         if (spec.style !== "hand") {
-          ctx.font = `${Math.round(ppm * 0.2)}px "${st.font}"`;
-          ctx.fillText(`${area.toFixed(1).replace(".", ",")} m²`, q.x, q.y + ppm * 0.2);
+          ctx.font = `${Math.round(ppm * 0.2 * size)}px "${st.font}"`;
+          ctx.fillText(`${area.toFixed(1).replace(".", ",")} m²`, q.x, q.y + ppm * 0.2 * size);
         }
       }
     }
@@ -400,10 +403,27 @@
     ctx.strokeStyle = st.furniture;
     ctx.fillStyle = st.bg;
     ctx.lineWidth = 1.4;
-    // Chairs are drawn before their table (tucked in), rugs before everything.
+    for (const f of inOrder(plan.furniture)) window.drawSymbol(ctx, f, P, ppm);
+  }
+
+  /** Chairs are drawn before their table (tucked in), rugs before everything. */
+  function inOrder(furniture) {
     const order = (f) => (f.kind === "rug" ? 0 : f.kind === "chair" ? 1 : 2);
-    for (const f of [...(plan.furniture ?? [])].sort((a, b) => order(a) - order(b)))
-      window.drawSymbol(ctx, f, P, ppm);
+    return [...(furniture ?? [])].sort((a, b) => order(a) - order(b));
+  }
+
+  /** Furnished variants of the other styles: tinted (listing), by hand, or a CAD library. */
+  function drawSymbols(ctx, plan, P, ppm, spec, r) {
+    const st = STYLES[spec.style];
+    ctx.save();
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.fillStyle = st.bg;
+    ctx.strokeStyle = { filled: "#7d7873", hand: st.wall, cad: "#222222" }[spec.symbols];
+    ctx.lineWidth = { filled: 1.2, hand: 1.8, cad: 1.2 }[spec.symbols];
+    for (const f of inOrder(plan.furniture))
+      window.drawSymbol(ctx, f, P, ppm, { library: spec.symbols, random: r });
+    ctx.restore();
   }
 
   /** Two small lines (name, area) at a free spot of the room, clear of the furniture. */

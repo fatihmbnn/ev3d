@@ -81,4 +81,13 @@ describe("OCR parsing", () => {
     // Door widths say 90 px/m: the area cluster (~23 px/m) is rejected.
     expect(scaleFromDimensions(areas, walls.xs, walls.ys, { hint: 90 })).toBeNull();
   });
+
+  it("knows the number under a room name is its area", () => {
+    const dims = dimensionLabels([
+      word("SALON", 260, 230, 60),
+      word("16,0 m", 260, 252, 50),
+      word("4,00", 260, 10),
+    ]);
+    expect(dims.map((d) => d.metres)).toEqual([4]);
+  });
 });

@@ -36,10 +36,10 @@ export interface OpeningTag {
 /** "29.09 m2", "10,54m²", "4.83 m 2", "7,00 m2" → m²; null otherwise. */
 export function parseArea(text: string): number | null {
   const t = text.replace(/\s+/g, "").replace(/[Oo](?=\d)|(?<=\d)[Oo]/g, "0");
-  const m = t.match(/^(\d{1,3})(?:[.,](\d{1,2}))?m(?:2|²|\^2|i|\?)?$/i);
+  const m = t.match(/^(\d{1,3})(?:[.,](\d{1,2}))?m(?:2|²|\^2|[i?*t])?$/i);
   if (!m || !/m/i.test(t)) return null;
   // A bare "12m" is a length, not an area: require the square mark or decimals.
-  if (!/m(2|²|\^2|i|\?)$/i.test(t) && !m[2]) return null;
+  if (!/m(2|²|\^2|[i?*t])$/i.test(t) && !m[2]) return null;
   const v = Number(`${m[1]}.${m[2] ?? "0"}`);
   return v >= 0.3 && v <= 1000 ? v : null;
 }

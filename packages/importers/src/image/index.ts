@@ -13,5 +13,6 @@ export * from "./ml";
 export * from "./pipeline";
 export * from "./ocr/parse";
 export * from "./ocr/labels";
+export * from "./ocr/textLayer";
 export * from "./outlineWalls";
 export * from "./vlm";

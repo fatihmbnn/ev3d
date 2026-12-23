@@ -108,8 +108,19 @@
 - Sentetik set: temiz planlarda 53/53 duvar, fazla duvar yok. 50 eşyalı sahne orta profilde 60 FPS, 144 çizim çağrısı.
 - Görsel QA: 4 kamera + gece incelendi, hata yok. Görünüm bilerek değişti (%8–30 piksel farkı); `tests/visual/baseline/` 2026-12-23'te kullanıcı onayıyla yenilendi.
 
+## Hareketli maket ve gece işleri (2026-12-23)
+Her özellik ayrı commit, tek başına geri alınabilir.
+- **Kurulma animasyonu** (`f816a2c`): zemin, duvar, doğrama ve eşyalar çizimin üstünde sırayla beliriyor. İçe aktarmadan sonra bir kez, sonra "Kurulumu izle" ile.
+- **Kapılar** (`f7c344f`): Gez modunda yaklaşınca açılıp arkadan kapanıyor; E, tıklama ya da dokunmatik düğme elle açıp kapatıyor. Maket modunda da tıklanabiliyor.
+- **Yürüme** (`ca9dd89`): hızlanma ve yavaşlama yumuşak, hafif adım salınımı var, eşyaların içinden geçilmiyor.
+- **Ev turu ve video** (`b43c989`): "Evi gezdir" odaları kendisi dolaşıyor. Tur ve kurulma videosu indirilebiliyor (Chrome'da MP4, H.264 kodlayıcı yoksa WebM).
+- **Alçalan ön duvarlar** (`5e7fefb`): makette kameraya bakan dış duvarlar denizlik boyuna iniyor; GLB dışa aktarmada tam boy.
+- **2D editörde eşya** (`c9e96db`): sembol olarak görünüyor; taşıma, döndürme, silme ve geri alma var. Yeni eşya hâlâ 3D'de ekleniyor.
+- **Dekor stilleri** (`4bf5b0d`): "Stil" tüm evi tek adımda giydiriyor, Ctrl+Z ile geri alınıyor.
+- **Başka çizim tarzlarında eşya tanıma:** ilan görseli, el çizimi ve tarama. Ayrıntı `tests/fixtures/plans/RAPOR.md`.
+
 ## Açık sorunlar
-- Eşya tanıma yalnız sentetik broşür planında ve bir gerçek CAD planında ölçüldü. Başka çizim tarzlarında (ilan görselleri, elle çizim) bazı semboller kaçabilir; kaçan oda "Boş odaları döşe" ile doldurulur ama eşyalar çizimdeki yerinde olmaz.
+- Eşya tanıma 12 sentetik planda (broşür, ilan, el çizimi, tarama, temiz, renkli) ve bir gerçek CAD planında ölçüldü. Gerçek ilan görsellerinde bazı semboller kaçabilir; kaçan oda "Boş odaları döşe" ile doldurulur ama eşyalar çizimdeki yerinde olmaz.
 - Merdiven ve asansör 3D'de modellenmiyor; renkli CAD çiziminde dairenin dışında kalan merdiven holü plana alınmıyor.
 - "50 eşya, 60 FPS" E2E testi başka ağır iş çalışırken eşiğin (58) altına düşebiliyor; tek başına 60.0.
 - Blender MCP için Blender içinde `blender-mcp` eklentisinin (addon.py) kurulup "Connect" edilmesi gerekiyor (kullanıcı adımı).
@@ -117,7 +128,6 @@
 - Vite, basis transcoder'ı `assets/` altına da hash'li kopyalıyor (dist'te ~585 KB fazlalık); `/basis/` kopyası kullanılıyor.
 - Küçük: süpürgelik üst kenarında DPR 1'de hafif kesiklik; gece dış görünüm çok karanlık (ay ışığı denenebilir); `THREE.Clock` uyarısı r3f'ten, D3D X3595 shader uyarısı (N8AO).
 - Mod geçişi Gez'e ~2 sn sürüyor (ilk seferde Rapier yüklemesi dahil); istenirse kısaltılabilir.
-- Maket modunda kameraya bakan duvarların kesilmesi henüz yok (kapı/pencere doğramaları 2026-12-23'te eklendi).
 - COOP/COEP header'ları eklendi ama ORT bir worker içinde çalışınca WASM thread'leri takılıyor (onnxruntime-web 1.31, `proxy: true` ile de); analiz worker'ında tek thread (~15 sn/çıkarım, ana thread'de 4 thread ~4 sn). WebGPU bu modelde çalışmıyor (`ceil_mode` MaxPool desteklenmiyor). Production barındırmada da COOP/COEP gerekli.
 - Resim import: ML modeli sentetik sette isabeti artırmıyor (CV zaten tam); katkısı güven puanında. Gerçek ilan/foto planlarıyla ölçülmeli (kullanıcı planları eklenebilir). Fotoğraf fixture'ında hol saplama duvarı ve küçük odaların adları kaçıyor; küçük yazılı oda adları (Banyo, WC, Hol) OCR'da sık kaçıyor.
 - Resim import kapsam dışı kalanlar: kâğıt köşesi bulunamazsa elle 4 köşe işaretleme. Model lisansı ticari olmayan kullanım (KARARLAR).
@@ -126,7 +136,7 @@
 - Editör: tek kat düzenleniyor (çok katlı planlarda ilk kat). Altlık görüntüsü data URL olarak planın içinde (artık IndexedDB'de, localStorage kotası sorunu kalktı); `.ev3d.json` dosyasını büyütüyor.
 - Editör: duvar silinince kapanmayan odanın adı kaybolur (oda yeniden kapanınca "Oda N" olur). Dokunmatik çizim ve mobil düzen sınırlı.
 - Görsel QA baseline'ı yalnızca 3D sahneyi kapsıyor; Faz 4'te 3D kodu değişmedi, 2D editör için baseline yok.
-- Eşyalar 2D editörde görünmüyor ve Gez modunda fizik eşyaları yok sayıyor (eşyaların içinden geçilir). Örneklerde (`?sample=`) yapılan değişiklikler "Kaydet"e basılmadan saklanmıyor.
+- 2D editörde yeni eşya eklenemiyor (yalnız düzenleme). Örneklerde (`?sample=`) yapılan değişiklikler "Kaydet"e basılmadan saklanmıyor.
 - Eşya: ölçek tutamacı yok (yalnızca döndürme), dokunmatik sürüklemede iki parmak döndürme yok, çoklu seçim yok. Kumaş seçenekleri ana malzemenin rengini değiştiriyor (ayrı kumaş dokusu yok).
 - Görsel QA baseline'ı eşyasız örneği kapsıyor; eşyalı görünümler için baseline yok.
 - Vektör import (DXF/SVG/PDF) yalnızca eksene paralel duvarlarda kapı/pencere arıyor; eğik duvarlar korunuyor ama üstlerindeki boşluklar bulunmuyor. Eğri duvarlar (ARC duvar katmanında) desteklenmiyor. DIMENSION varlıkları okunmuyor (ölçek dosya biriminden).

@@ -1,4 +1,4 @@
-import type { OcrText, RGBAImage } from "@ev3d/importers";
+import { mergeTexts, textLayer, type OcrText, type RGBAImage } from "@ev3d/importers";
 
 type Worker = import("tesseract.js").Worker;
 let worker: Promise<Worker> | null = null;
@@ -24,8 +24,16 @@ async function getWorker(): Promise<Worker> {
   return worker;
 }
 
-/** Words with their boxes (image pixels). Text smaller than ~12 px is upscaled for Tesseract. */
+/**
+ * Words with their boxes (image pixels). The lettering is read on its own first: walls, furniture
+ * and scan dust around it hide most labels of a furnished plan.
+ */
 export async function recognizeText(img: RGBAImage): Promise<OcrText[]> {
+  return mergeTexts(await readWords(textLayer(img)), await readWords(img));
+}
+
+/** Text smaller than ~12 px is upscaled for Tesseract. */
+async function readWords(img: RGBAImage): Promise<OcrText[]> {
   const w = await getWorker();
   const up = Math.max(img.width, img.height) < 2200 ? 2 : 1;
   const canvas = document.createElement("canvas");

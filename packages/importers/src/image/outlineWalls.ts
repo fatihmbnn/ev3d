@@ -409,6 +409,28 @@ export function medianStroke(mask: Raster): number {
   return runs[runs.length >> 1] ?? 0;
 }
 
+/**
+ * Walls drawn as thick dark strokes, whatever colours the rooms and the furniture have. A colour
+ * plot has next to no thick dark strokes at all, so the two never come close.
+ */
+export function hasSolidWalls(img: RGBAImage): boolean {
+  const { width: w, height: h, data: d } = img;
+  const long = Math.max(w, h);
+  const dark = createRaster(w, h);
+  for (let i = 0; i < w * h; i++)
+    if (0.3 * d[i * 4]! + 0.59 * d[i * 4 + 1]! + 0.11 * d[i * 4 + 2]! < 120) dark.data[i] = 1;
+  const half = distanceTransform(dark);
+  const least = Math.max(3, 0.003 * long);
+  const core = createRaster(w, h);
+  for (let i = 0; i < w * h; i++) if (half[i]! >= least) core.data[i] = 1;
+  // Logos and filled title blocks are no walls: walls are long and hollow.
+  const walls = removeSmallComponents(core, 0.12 * long);
+  dropSolidBlocks(walls, 0.045 * long);
+  let n = 0;
+  for (const v of walls.data) n += v;
+  return n > 2 * (w + h);
+}
+
 /** A colour CAD plot (walls as thin coloured outlines, one colour per layer). */
 export function isOutlinePlot(img: RGBAImage): boolean {
   const hues = outlineHues(img);

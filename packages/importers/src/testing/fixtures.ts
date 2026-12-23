@@ -36,16 +36,16 @@ export function decodeImage(path: string): RGBAImage {
   return { width: img.width, height: img.height, data: img.data };
 }
 
-export function loadFixtures(): Fixture[] {
-  return readdirSync(FIXTURE_DIR)
+export function loadFixtures(dir = FIXTURE_DIR): Fixture[] {
+  return readdirSync(dir)
     .filter((f) => f.endsWith(".expected.json"))
     .sort()
     .map((f) => {
-      const exp = JSON.parse(readFileSync(join(FIXTURE_DIR, f), "utf8"));
+      const exp = JSON.parse(readFileSync(join(dir, f), "utf8"));
       return {
         name: f.replace(".expected.json", ""),
         file: exp.file,
-        image: decodeImage(join(FIXTURE_DIR, exp.file)),
+        image: decodeImage(join(dir, exp.file)),
         expected: { ...exp.plan, ...exp },
       };
     });

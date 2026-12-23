@@ -29,9 +29,10 @@ import {
   type Room,
   type SpecLookup,
 } from "@ev3d/plan-core";
-import { recogniseSymbols } from "./symbols";
+import { recogniseSymbols, type DrawnItem } from "./symbols";
 import { classicWallMask, removeSmallComponents } from "./wallMask";
 import {
+  hasSolidWalls,
   isOutlinePlot,
   neutralLines,
   outlineWallMask,
@@ -69,6 +70,40 @@ export interface Geometry {
 /** Confidence levels (doc §7: < 0.6 is highlighted in the editor). */
 export const CONFIDENCE = { both: 0.9, classicLong: 0.7, single: 0.5 } as const;
 
+/** `s` runs along `o` (within `tol`), most of its length beside it: the same wall seen twice. */
+function sameWall(s: PxWall, o: PxWall, tol: number): boolean {
+  const L = segLength(o) || 1;
+  const u = { x: (o.b.x - o.a.x) / L, y: (o.b.y - o.a.y) / L };
+  const along = (p: { x: number; y: number }) => (p.x - o.a.x) * u.x + (p.y - o.a.y) * u.y;
+  const across = (p: { x: number; y: number }) =>
+    Math.abs((p.x - o.a.x) * u.y - (p.y - o.a.y) * u.x);
+  if (across(s.a) > tol || across(s.b) > tol) return false;
+  const [t0, t1] = [along(s.a), along(s.b)].sort((p, q) => p - q) as [number, number];
+  return Math.min(t1, L) - Math.max(t0, 0) > 0.7 * (t1 - t0);
+}
+
+/**
+ * Walls only the model sees, on a plan whose walls are drawn solid: a real one runs from wall to
+ * wall, the back of a sofa or a bed ends in the room.
+ */
+function closedWalls(extra: PxWall[], walls: readonly PxWall[], tol: number): PxWall[] {
+  const distance = (p: { x: number; y: number }, s: PxWall) => {
+    const dx = s.b.x - s.a.x;
+    const dy = s.b.y - s.a.y;
+    const t = ((p.x - s.a.x) * dx + (p.y - s.a.y) * dy) / (dx * dx + dy * dy || 1);
+    const k = Math.max(0, Math.min(1, t));
+    return Math.hypot(p.x - (s.a.x + k * dx), p.y - (s.a.y + k * dy));
+  };
+  let kept = extra;
+  for (;;) {
+    const next = kept.filter((s) =>
+      [s.a, s.b].every((p) => [...walls, ...kept].some((o) => o !== s && distance(p, o) <= tol)),
+    );
+    if (next.length === kept.length) return kept;
+    kept = next;
+  }
+}
+
 /**
  * Classic CV walls, checked against the ML wall mask when the model is available: walls both
  * channels see get high confidence, walls only one channel sees stay low (yellow). Without the
@@ -81,12 +116,14 @@ export async function analyzeGeometry(
   const onProgress = opts.onProgress;
   // Small screenshots of colour CAD plots are enlarged first: their walls are two thin lines a
   // few pixels apart and their text is tiny. Coordinates then refer to the enlarged image.
-  const up = isOutlinePlot(input) ? upscaleFactor(input.width, input.height) : 1;
+  // Solid dark walls settle it: coloured furniture or rooms do not make a plan a colour plot.
+  const solid = hasSolidWalls(input);
+  const up = !solid && isOutlinePlot(input) ? upscaleFactor(input.width, input.height) : 1;
   const prep = prepareImage(up > 1 ? upscaleRGBA(input, up) : input, onProgress);
   onProgress?.("Duvarlar ayıklanıyor", 0.1);
   // Walls drawn as coloured outlines (CAD plots) need their own mask; otherwise walls are the
   // thick dark strokes.
-  const outline = prep.factor === 1 ? outlineWallMask(prep.image) : null;
+  const outline = !solid && prep.factor === 1 ? outlineWallMask(prep.image) : null;
   const wm = outline ?? classicWallMask(prep.ink);
   onProgress?.("Duvarlar vektörleştiriliyor", 0.2);
   // On colour plots the door arcs and window glass are black/grey; coloured strokes are
@@ -131,18 +168,21 @@ export async function analyzeGeometry(
     const maxHalf = half.length ? half[Math.floor(half.length * 0.95)]! : 0;
     if (maxHalf >= 1.5) {
       const mv = vectorizeWalls(cleaned, thin, maxHalf);
+      const extra: PxWall[] = [];
       for (const s of mv.segments) {
         if (segLength(s) < 2 * T) continue;
         const a = rotatePoint(s.a, -mv.deskew);
         const b = rotatePoint(s.b, -mv.deskew);
         if (maskSupport(wm.mask, a, b, Math.ceil(T / 2) + 2) >= 0.3) continue;
-        walls.push({
+        extra.push({
           a: rotatePoint(a, v.deskew),
           b: rotatePoint(b, v.deskew),
           thickness: s.thickness,
           confidence: CONFIDENCE.single,
         });
       }
+      const fresh = extra.filter((e) => !walls.some((o) => sameWall(e, o, T)));
+      walls.push(...(solid ? closedWalls(fresh, walls, 1.5 * T) : fresh));
     }
   }
 
@@ -201,6 +241,8 @@ export interface AnalysisReport {
   openingTags: number;
   /** Furniture symbols recognised in the drawing. */
   symbols: number;
+  /** The symbols themselves, in plan metres. */
+  items?: DrawnItem[];
 }
 
 /** Geometry + OCR texts (image pixels) → PlanJSON, warnings and a channel report. */
@@ -323,7 +365,13 @@ export function finishPlan(
     ppm: scale.pixelsPerMeter * geo.lineScale,
     floor,
     texts: texts
-      .filter((t) => t.confidence >= 80 && /[\p{L}\d]{2,}/u.test(t.text))
+      // Rings (burners, chairs) read as "OO" are no text.
+      .filter(
+        (t) =>
+          t.confidence >= 80 &&
+          /[\p{L}\d]{2,}/u.test(t.text) &&
+          !/^[^\p{L}1-9]*[Oo0]{1,3}[^\p{L}1-9]*$/u.test(t.text),
+      )
       .filter((t) => Math.min(t.x1 - t.x0, t.y1 - t.y0) < 0.35 * scale.pixelsPerMeter)
       .map((t) => ({
         x0: t.x0 * geo.lineScale,
@@ -385,6 +433,7 @@ export function finishPlan(
       areaScales: areaCandidates,
       openingTags: tags.length,
       symbols: found.items.length,
+      items: found.items,
     },
   };
 }

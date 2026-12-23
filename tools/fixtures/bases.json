@@ -248,6 +248,28 @@
       "base": "brosur-3-1",
       "style": "brochure",
       "clean": true
+    },
+    {
+      "file": "11-esyali-ilan-3-1",
+      "base": "daire-3-1",
+      "style": "listing",
+      "dims": true,
+      "clean": true,
+      "symbols": "filled"
+    },
+    {
+      "file": "12-esyali-el-1-1",
+      "base": "studyo-1-1",
+      "style": "hand",
+      "dims": true,
+      "symbols": "hand"
+    },
+    {
+      "file": "13-esyali-tarama-2-1",
+      "base": "daire-2-1",
+      "style": "scan",
+      "dims": true,
+      "symbols": "cad"
     }
   ]
 }

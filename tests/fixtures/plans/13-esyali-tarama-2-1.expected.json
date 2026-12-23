@@ -1,0 +1,732 @@
+{
+  "file": "13-esyali-tarama-2-1.jpg",
+  "variant": "scan",
+  "clean": false,
+  "hasDimensions": true,
+  "hasLabels": true,
+  "pixelsPerMeter": 75,
+  "origin": {
+    "x": 150,
+    "y": 150
+  },
+  "plan": {
+    "walls": [
+      {
+        "id": "ext_n",
+        "a": {
+          "x": 0,
+          "y": 0
+        },
+        "b": {
+          "x": 11,
+          "y": 0
+        },
+        "thickness": 0.25,
+        "height": 2.7,
+        "kind": "exterior"
+      },
+      {
+        "id": "ext_e",
+        "a": {
+          "x": 11,
+          "y": 0
+        },
+        "b": {
+          "x": 11,
+          "y": 9
+        },
+        "thickness": 0.25,
+        "height": 2.7,
+        "kind": "exterior"
+      },
+      {
+        "id": "ext_s",
+        "a": {
+          "x": 11,
+          "y": 9
+        },
+        "b": {
+          "x": 0,
+          "y": 9
+        },
+        "thickness": 0.25,
+        "height": 2.7,
+        "kind": "exterior"
+      },
+      {
+        "id": "ext_w",
+        "a": {
+          "x": 0,
+          "y": 9
+        },
+        "b": {
+          "x": 0,
+          "y": 0
+        },
+        "thickness": 0.25,
+        "height": 2.7,
+        "kind": "exterior"
+      },
+      {
+        "id": "int_bed1_bath",
+        "a": {
+          "x": 4,
+          "y": 0
+        },
+        "b": {
+          "x": 4,
+          "y": 3.6
+        },
+        "thickness": 0.12,
+        "height": 2.7,
+        "kind": "interior"
+      },
+      {
+        "id": "int_bath_bed2",
+        "a": {
+          "x": 6.5,
+          "y": 0
+        },
+        "b": {
+          "x": 6.5,
+          "y": 3.6
+        },
+        "thickness": 0.12,
+        "height": 2.7,
+        "kind": "interior"
+      },
+      {
+        "id": "int_row",
+        "a": {
+          "x": 0,
+          "y": 3.6
+        },
+        "b": {
+          "x": 11,
+          "y": 3.6
+        },
+        "thickness": 0.12,
+        "height": 2.7,
+        "kind": "interior"
+      },
+      {
+        "id": "int_salon_hall",
+        "a": {
+          "x": 2.5,
+          "y": 3.6
+        },
+        "b": {
+          "x": 2.5,
+          "y": 5
+        },
+        "thickness": 0.12,
+        "height": 2.7,
+        "kind": "interior"
+      },
+      {
+        "id": "int_hall_south",
+        "a": {
+          "x": 2.5,
+          "y": 5
+        },
+        "b": {
+          "x": 11,
+          "y": 5
+        },
+        "thickness": 0.12,
+        "height": 2.7,
+        "kind": "interior"
+      },
+      {
+        "id": "int_salon_kitchen",
+        "a": {
+          "x": 6.5,
+          "y": 5
+        },
+        "b": {
+          "x": 6.5,
+          "y": 9
+        },
+        "thickness": 0.12,
+        "height": 2.7,
+        "kind": "interior"
+      }
+    ],
+    "openings": [
+      {
+        "id": "d_entrance",
+        "wallId": "ext_e",
+        "type": "door",
+        "offset": 4.3,
+        "width": 1,
+        "height": 2.1,
+        "sill": 0,
+        "swing": "left",
+        "swingSide": "front"
+      },
+      {
+        "id": "d_bed1",
+        "wallId": "int_row",
+        "type": "door",
+        "offset": 3.25,
+        "width": 0.9,
+        "height": 2.1,
+        "sill": 0,
+        "swing": "left",
+        "swingSide": "front"
+      },
+      {
+        "id": "d_bath",
+        "wallId": "int_row",
+        "type": "door",
+        "offset": 5.25,
+        "width": 0.8,
+        "height": 2.1,
+        "sill": 0,
+        "swing": "left",
+        "swingSide": "front"
+      },
+      {
+        "id": "d_bed2",
+        "wallId": "int_row",
+        "type": "door",
+        "offset": 7.2,
+        "width": 0.9,
+        "height": 2.1,
+        "sill": 0,
+        "swing": "left",
+        "swingSide": "front"
+      },
+      {
+        "id": "p_salon",
+        "wallId": "int_salon_hall",
+        "type": "passage",
+        "offset": 0.7,
+        "width": 1,
+        "height": 2.1,
+        "sill": 0
+      },
+      {
+        "id": "d_kitchen",
+        "wallId": "int_hall_south",
+        "type": "door",
+        "offset": 4.8,
+        "width": 0.9,
+        "height": 2.1,
+        "sill": 0,
+        "swing": "left",
+        "swingSide": "front"
+      },
+      {
+        "id": "w_bed1",
+        "wallId": "ext_n",
+        "type": "window",
+        "offset": 2,
+        "width": 1.4,
+        "height": 1.3,
+        "sill": 0.9
+      },
+      {
+        "id": "w_bath",
+        "wallId": "ext_n",
+        "type": "window",
+        "offset": 5.25,
+        "width": 0.6,
+        "height": 0.6,
+        "sill": 1.5
+      },
+      {
+        "id": "w_bed2_n",
+        "wallId": "ext_n",
+        "type": "window",
+        "offset": 8.75,
+        "width": 1.6,
+        "height": 1.3,
+        "sill": 0.9
+      },
+      {
+        "id": "w_bed2_e",
+        "wallId": "ext_e",
+        "type": "window",
+        "offset": 1.8,
+        "width": 1.2,
+        "height": 1.3,
+        "sill": 0.9
+      },
+      {
+        "id": "w_salon_balcony",
+        "wallId": "ext_s",
+        "type": "balcony_door",
+        "offset": 7.75,
+        "width": 2,
+        "height": 2.2,
+        "sill": 0
+      },
+      {
+        "id": "w_salon_w",
+        "wallId": "ext_w",
+        "type": "window",
+        "offset": 2.5,
+        "width": 1.4,
+        "height": 1.3,
+        "sill": 0.9
+      },
+      {
+        "id": "w_kitchen_s",
+        "wallId": "ext_s",
+        "type": "window",
+        "offset": 2.25,
+        "width": 1.4,
+        "height": 1.3,
+        "sill": 0.9
+      },
+      {
+        "id": "w_kitchen_e",
+        "wallId": "ext_e",
+        "type": "window",
+        "offset": 7,
+        "width": 1.2,
+        "height": 1.3,
+        "sill": 0.9
+      }
+    ],
+    "rooms": [
+      {
+        "id": "bed1",
+        "name": "Yatak Odası 1",
+        "type": "bedroom",
+        "polygon": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 3.6
+          },
+          {
+            "x": 0,
+            "y": 3.6
+          }
+        ]
+      },
+      {
+        "id": "bath",
+        "name": "Banyo",
+        "type": "bathroom",
+        "polygon": [
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 6.5,
+            "y": 0
+          },
+          {
+            "x": 6.5,
+            "y": 3.6
+          },
+          {
+            "x": 4,
+            "y": 3.6
+          }
+        ]
+      },
+      {
+        "id": "bed2",
+        "name": "Yatak Odası 2",
+        "type": "bedroom",
+        "polygon": [
+          {
+            "x": 6.5,
+            "y": 0
+          },
+          {
+            "x": 11,
+            "y": 0
+          },
+          {
+            "x": 11,
+            "y": 3.6
+          },
+          {
+            "x": 6.5,
+            "y": 3.6
+          }
+        ]
+      },
+      {
+        "id": "hall",
+        "name": "Hol",
+        "type": "hall",
+        "polygon": [
+          {
+            "x": 2.5,
+            "y": 3.6
+          },
+          {
+            "x": 11,
+            "y": 3.6
+          },
+          {
+            "x": 11,
+            "y": 5
+          },
+          {
+            "x": 2.5,
+            "y": 5
+          }
+        ]
+      },
+      {
+        "id": "salon",
+        "name": "Salon",
+        "type": "living",
+        "polygon": [
+          {
+            "x": 0,
+            "y": 3.6
+          },
+          {
+            "x": 2.5,
+            "y": 3.6
+          },
+          {
+            "x": 2.5,
+            "y": 5
+          },
+          {
+            "x": 6.5,
+            "y": 5
+          },
+          {
+            "x": 6.5,
+            "y": 9
+          },
+          {
+            "x": 0,
+            "y": 9
+          }
+        ]
+      },
+      {
+        "id": "kitchen",
+        "name": "Mutfak",
+        "type": "kitchen",
+        "polygon": [
+          {
+            "x": 6.5,
+            "y": 5
+          },
+          {
+            "x": 11,
+            "y": 5
+          },
+          {
+            "x": 11,
+            "y": 9
+          },
+          {
+            "x": 6.5,
+            "y": 9
+          }
+        ]
+      }
+    ],
+    "furniture": [
+      {
+        "kind": "bed_double",
+        "x": 1.45,
+        "y": 2.52,
+        "rotation": 180,
+        "w": 1.6,
+        "d": 2
+      },
+      {
+        "kind": "nightstand",
+        "x": 0.39,
+        "y": 3.32,
+        "rotation": 180,
+        "w": 0.45,
+        "d": 0.4
+      },
+      {
+        "kind": "nightstand",
+        "x": 2.5,
+        "y": 3.32,
+        "rotation": 180,
+        "w": 0.45,
+        "d": 0.4
+      },
+      {
+        "kind": "wardrobe",
+        "x": 3.62,
+        "y": 1.2,
+        "rotation": -90,
+        "w": 1.8,
+        "d": 0.6
+      },
+      {
+        "kind": "shower",
+        "x": 5.97,
+        "y": 0.595,
+        "rotation": 0,
+        "w": 0.9,
+        "d": 0.9
+      },
+      {
+        "kind": "toilet",
+        "x": 4.5,
+        "y": 0.475,
+        "rotation": 0,
+        "w": 0.38,
+        "d": 0.66
+      },
+      {
+        "kind": "basin",
+        "x": 4.31,
+        "y": 1.6,
+        "rotation": 90,
+        "w": 0.55,
+        "d": 0.46
+      },
+      {
+        "kind": "washer",
+        "x": 6.12,
+        "y": 2,
+        "rotation": -90,
+        "w": 0.6,
+        "d": 0.6
+      },
+      {
+        "kind": "bed_single",
+        "x": 7.58,
+        "y": 0.62,
+        "rotation": 90,
+        "w": 0.95,
+        "d": 2
+      },
+      {
+        "kind": "nightstand",
+        "x": 6.78,
+        "y": 1.35,
+        "rotation": 90,
+        "w": 0.45,
+        "d": 0.4
+      },
+      {
+        "kind": "desk",
+        "x": 9.6,
+        "y": 0.445,
+        "rotation": 0,
+        "w": 1.2,
+        "d": 0.6
+      },
+      {
+        "kind": "chair",
+        "x": 9.6,
+        "y": 0.9,
+        "rotation": 180,
+        "w": 0.45,
+        "d": 0.45
+      },
+      {
+        "kind": "wardrobe",
+        "x": 9.4,
+        "y": 3.22,
+        "rotation": 180,
+        "w": 2,
+        "d": 0.6
+      },
+      {
+        "kind": "rug",
+        "x": 9.1,
+        "y": 1.95,
+        "rotation": 0,
+        "w": 1.8,
+        "d": 1.2
+      },
+      {
+        "kind": "wardrobe",
+        "x": 5.2,
+        "y": 4.67,
+        "rotation": 180,
+        "w": 1.6,
+        "d": 0.5
+      },
+      {
+        "kind": "plant",
+        "x": 9.5,
+        "y": 4.6,
+        "rotation": 0,
+        "w": 0.5,
+        "d": 0.5
+      },
+      {
+        "kind": "sofa",
+        "x": 0.595,
+        "y": 6.5,
+        "rotation": 90,
+        "w": 2.2,
+        "d": 0.9
+      },
+      {
+        "kind": "rug",
+        "x": 1.9,
+        "y": 6.5,
+        "rotation": 90,
+        "w": 2.4,
+        "d": 1.8
+      },
+      {
+        "kind": "coffee_table",
+        "x": 1.9,
+        "y": 6.5,
+        "rotation": 0,
+        "w": 0.8,
+        "d": 0.8
+      },
+      {
+        "kind": "tv_unit",
+        "x": 6.22,
+        "y": 6.5,
+        "rotation": -90,
+        "w": 1.8,
+        "d": 0.4
+      },
+      {
+        "kind": "armchair",
+        "x": 1.9,
+        "y": 8.35,
+        "rotation": 180,
+        "w": 0.85,
+        "d": 0.85
+      },
+      {
+        "kind": "plant",
+        "x": 0.5,
+        "y": 4.1,
+        "rotation": 0,
+        "w": 0.5,
+        "d": 0.5
+      },
+      {
+        "kind": "dining_table",
+        "x": 4.6,
+        "y": 7.6,
+        "rotation": 0,
+        "w": 1.6,
+        "d": 0.9
+      },
+      {
+        "kind": "chair",
+        "x": 4.2,
+        "y": 7,
+        "rotation": 0,
+        "w": 0.45,
+        "d": 0.45
+      },
+      {
+        "kind": "chair",
+        "x": 5,
+        "y": 7,
+        "rotation": 0,
+        "w": 0.45,
+        "d": 0.45
+      },
+      {
+        "kind": "chair",
+        "x": 4.2,
+        "y": 8.2,
+        "rotation": 180,
+        "w": 0.45,
+        "d": 0.45
+      },
+      {
+        "kind": "chair",
+        "x": 5,
+        "y": 8.2,
+        "rotation": 180,
+        "w": 0.45,
+        "d": 0.45
+      },
+      {
+        "kind": "fridge",
+        "x": 10.53,
+        "y": 5.4,
+        "rotation": -90,
+        "w": 0.6,
+        "d": 0.65
+      },
+      {
+        "kind": "counter",
+        "x": 10.555,
+        "y": 7.3,
+        "rotation": -90,
+        "w": 3.1,
+        "d": 0.6
+      },
+      {
+        "kind": "sink",
+        "x": 10.555,
+        "y": 7,
+        "rotation": -90,
+        "w": 0.8,
+        "d": 0.45
+      },
+      {
+        "kind": "hob",
+        "x": 10.555,
+        "y": 8.2,
+        "rotation": -90,
+        "w": 0.6,
+        "d": 0.5
+      },
+      {
+        "kind": "dining_table",
+        "x": 8.2,
+        "y": 7.4,
+        "rotation": 90,
+        "w": 1.4,
+        "d": 0.8
+      },
+      {
+        "kind": "chair",
+        "x": 7.65,
+        "y": 7.05,
+        "rotation": 90,
+        "w": 0.45,
+        "d": 0.45
+      },
+      {
+        "kind": "chair",
+        "x": 7.65,
+        "y": 7.75,
+        "rotation": 90,
+        "w": 0.45,
+        "d": 0.45
+      },
+      {
+        "kind": "chair",
+        "x": 8.75,
+        "y": 7.05,
+        "rotation": -90,
+        "w": 0.45,
+        "d": 0.45
+      },
+      {
+        "kind": "chair",
+        "x": 8.75,
+        "y": 7.75,
+        "rotation": -90,
+        "w": 0.45,
+        "d": 0.45
+      }
+    ]
+  }
+}

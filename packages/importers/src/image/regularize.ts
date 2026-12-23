@@ -38,10 +38,19 @@ export function axisOf(s: PxSegment, tolDeg = 10): Axis {
   return null;
 }
 
+/** The centre line of a short thick wall wanders inside the wall: its slant says nothing. */
+function wobblyAxis(s: PxSegment): Axis {
+  const dx = Math.abs(s.b.x - s.a.x);
+  const dy = Math.abs(s.b.y - s.a.y);
+  const [along, across] = dx > dy ? [dx, dy] : [dy, dx];
+  if (across > 0.35 * s.thickness || along < s.thickness) return null;
+  return axisOf(s, 20);
+}
+
 /** Makes near-axis segments exactly horizontal/vertical, ordered so a < b along the axis. */
 export function snapAxes(segs: readonly PxSegment[]): PxSegment[] {
   return segs.map((s) => {
-    const ax = axisOf(s);
+    const ax = axisOf(s) ?? wobblyAxis(s);
     if (ax === "h") {
       const y = (s.a.y + s.b.y) / 2;
       const [x0, x1] = [s.a.x, s.b.x].sort((p, q) => p - q);

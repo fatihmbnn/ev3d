@@ -166,3 +166,13 @@ Hedef: kullanıcının gösterdiği örnekteki gibi, broşür tarzı bir kat pla
 - **Çizim modelin altında kâğıt olarak duruyor** (`PlanPaper.tsx`), "Modelin altında çizim" ile kapatılıyor.
 - **Kalibrasyon eşyaları da taşıyor:** `scalePlan` konumları ölçekliyor, eşyanın boyu değişmiyor.
 - **Broşür fixture'ı özgün:** gönderideki plan telifli olduğu için repoya alınmadı; aynı çizim tarzında kendi planımız üretildi (`10-brosur-3-1`).
+
+## 2026-12-23 — Başka çizim tarzlarında eşya tanıma
+- **Üç yeni eşyalı test planı** (sentetik, kendi çizimimiz): renkli ilan görseli (`11`), el çizimi (`12`), hafif eğik ve gürültülü tarama (`13`). Her tarzın sembolleri farklı çiziliyor. Kurallar yalnız bu planlara uymasın diye, repoya alınmayan 8 ayrı tarz/plan karışımında da ölçüldü.
+- **Yazı için ayrı katman** (`ocr/textLayer.ts`): eşyalı planlarda Tesseract oda adlarının çoğunu kaçırıyordu. Duvar, uzun çizgi ve sembol silinip yalnız harf dizileri okutuluyor, ham görselin okuması yanına ekleniyor. Plan başına ~1 sn ek süre.
+- **Oda adının altındaki sayı alandır**, "²" okunamasa bile ("10,0 m"). Önceden uzunluk sanılıp ölçeği %3 kaydırabiliyordu.
+- **Koyu dolgulu duvar varsa çizim "renkli CAD" sayılmıyor** (`hasSolidWalls`): renkli eşya ve odalar planı yanlış hatta düşürüyordu.
+- **Duvar maskesi yalnız mürekkebin içinden büyüyor:** duvara yapışık çizilen küvet, duş ve yatak kenarları duvar kalınlığına katılıp sahte duvar üretiyordu.
+- **Yalnız modelin gördüğü duvarlar**, dolgulu duvarlı çizimde ancak duvardan duvara uzanıyorsa ekleniyor; koltuk ve yatak sırtları duvar sanılıyordu.
+- **Koridor boşlukları en son değerlendiriliyor:** çevredeki kapıların yayı koridorun ortasında da kapı gibi görünüyordu.
+- **Parke çizgileri eşit aralıklarından tanınıp siliniyor;** üstüne denk gelen eşya kenarları köşelerinden tanınıp korunuyor.

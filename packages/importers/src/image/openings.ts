@@ -247,6 +247,24 @@ export function findOpenings(lines: Line[], inkRaw: Raster, opts: OpeningOptions
         o.runs.some((r) => r.s <= line.c + T && r.e >= line.c - T),
     );
 
+  /** Wall mask covers the gap on the line (or right beside it) nearly everywhere. */
+  const drawnThrough = (axis: "h" | "v", c: number, s: number, e: number) => {
+    if (!opts.wallMask) return false;
+    let hit = 0;
+    let n = 0;
+    for (let u = s; u <= e; u++) {
+      n++;
+      if (
+        [0, -2, 2].some((off) => {
+          const p = at(axis, c, u, off);
+          return inkAt(opts.wallMask!, p.x, p.y);
+        })
+      )
+        hit++;
+    }
+    return hit > 0.9 * n;
+  };
+
   const classify = (
     axis: "h" | "v",
     c: number,
@@ -267,8 +285,25 @@ export function findOpenings(lines: Line[], inkRaw: Raster, opts: OpeningOptions
     return { type: "passage" as const, score: 0.3, hingeAtStart: true, frontSide: true };
   };
 
-  for (const line of lines) {
-    // 1) Gaps between consecutive runs.
+  /** A bump on a crossing wall (an outline touching it), not a wall that starts there. */
+  const isBump = (line: Line, r: Line["runs"][number]) =>
+    lines.some(
+      (o) =>
+        o.axis !== line.axis &&
+        o.c >= r.s - 2 &&
+        o.c <= r.e + 2 &&
+        o.runs.some(
+          (q) =>
+            q.s <= line.c &&
+            q.e >= line.c &&
+            Math.max(r.e - o.c, o.c - r.s) <= Math.min(q.t, T) / 2 + 0.25 * T,
+        ),
+    );
+
+  // 1) Gaps between consecutive runs. Gaps from one crossing wall to the next (corridors) come
+  //    last: the arcs of the doors around a corridor also look like a door across it.
+  const gaps = [false, true].flatMap((corridor) => lines.map((line) => ({ line, corridor })));
+  for (const { line, corridor } of gaps) {
     for (let i = 0; i + 1 < line.runs.length; i++) {
       const r0 = line.runs[i]!;
       const r1 = line.runs[i + 1]!;
@@ -277,7 +312,18 @@ export function findOpenings(lines: Line[], inkRaw: Raster, opts: OpeningOptions
       const gap = g1 - g0;
       if (gap < minGap || gap > maxGap) continue;
       if (crosses(line.axis, line.c, g0, g1)) continue;
+      const between = endsAtWall(line, g0) && endsAtWall(line, g1);
+      if (between !== corridor) continue;
       const t = (r0.t + r1.t) / 2;
+      // The wall is drawn right through: its centre line was only interrupted (furniture against
+      // the wall changes the stroke's width there). Coloured outlines are filled over glass.
+      if (!opts.solidGlass && drawnThrough(line.axis, line.c, g0, g1)) {
+        r0.e = r1.e;
+        r0.t = Math.max(r0.t, r1.t);
+        line.runs.splice(i + 1, 1);
+        i--;
+        continue;
+      }
       const cls = classify(line.axis, line.c, g0, g1, t, opts.solidGlass);
       // Plain gaps wider than a double door are left open (open-plan spaces), and so is a gap
       // closed by perpendicular walls at both ends: that is a corridor crossing, not a doorway.
@@ -286,11 +332,18 @@ export function findOpenings(lines: Line[], inkRaw: Raster, opts: OpeningOptions
       const exterior = Math.min(r0.t, r1.t) >= 0.7 * T;
       if (
         cls.type === "passage" &&
-        ((!exterior && gap > 7 * T) || (endsAtWall(line, g0) && endsAtWall(line, g1)))
+        ((!exterior && gap > 7 * T) || between || isBump(line, r0) || isBump(line, r1))
       ) {
         continue;
       }
-      out.push({ axis: line.axis, c: line.c, s: g0, e: g1, ...cls });
+      const found: PxOpening = { axis: line.axis, c: line.c, s: g0, e: g1, ...cls };
+      if (
+        between &&
+        found.type === "door" &&
+        out.some((o) => o.type === "door" && sameSwing(o, found))
+      )
+        continue;
+      out.push(found);
       r0.e = r1.e;
       r0.t = (r0.t * (g0 - r0.s) + r1.t * (r1.e - r1.s)) / Math.max(1, g0 - r0.s + (r1.e - r1.s));
       line.runs.splice(i + 1, 1);
@@ -301,6 +354,7 @@ export function findOpenings(lines: Line[], inkRaw: Raster, opts: OpeningOptions
   // 2) Run ends that stop short of a perpendicular wall with a door/window in between.
   for (const line of lines) {
     for (const r of line.runs) {
+      if (isBump(line, r)) continue;
       for (const end of ["s", "e"] as const) {
         const p = r[end];
         let target: number | null = null;
@@ -343,5 +397,18 @@ export function findOpenings(lines: Line[], inkRaw: Raster, opts: OpeningOptions
       }
     }
   }
-  return out;
+  // Two strokes of one wall (its faces, split by scan noise) both find the same gap.
+  const strength = (o: PxOpening) => (o.type === "passage" ? 0 : 1) + o.score;
+  return out.filter(
+    (o) =>
+      !out.some((k) => {
+        if (k === o || k.axis !== o.axis || Math.abs(k.c - o.c) > T * 0.9) return false;
+        const shared = Math.min(k.e, o.e) - Math.max(k.s, o.s);
+        if (shared < 0.5 * Math.min(k.e - k.s, o.e - o.s)) return false;
+        return (
+          strength(k) > strength(o) ||
+          (strength(k) === strength(o) && out.indexOf(k) < out.indexOf(o))
+        );
+      }),
+  );
 }

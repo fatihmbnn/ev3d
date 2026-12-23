@@ -10,7 +10,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..");
 const outDir = join(root, "tests", "fixtures", "plans");
 
-import { bases, plans } from "./plans.mjs";
+import { bases, planOf } from "./plans.mjs";
 
 await mkdir(outDir, { recursive: true });
 const browser = await chromium.launch();
@@ -26,8 +26,15 @@ for (const v of bases.variants) {
     seed++;
     continue;
   }
-  const plan = plans[v.base];
-  const spec = { plan, style: v.style, dims: !!v.dims, labels: v.labels !== false, seed: seed++ };
+  const plan = planOf(v);
+  const spec = {
+    plan,
+    style: v.style,
+    dims: !!v.dims,
+    labels: v.labels !== false,
+    symbols: v.symbols,
+    seed: seed++,
+  };
   const res = await page.evaluate((s) => window.renderFixture(s), spec);
   const bytes = Buffer.from(res.dataUrl.split(",")[1], "base64");
   const file = `${v.file}.${res.ext}`;

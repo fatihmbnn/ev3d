@@ -107,9 +107,9 @@ export function parseDimension(text: string): number | null {
   return null;
 }
 
-/** "16,0 m²", also as OCR reads it: "16,0 mi", "16,0 m2", "16 m?". */
+/** "16,0 m²", also as OCR reads it: "16,0 mi", "16,0 m2", "16 m?", "8,1 m*". */
 export const isAreaText = (text: string) =>
-  /\d\s*([.,]\s*\d+)?\s*(m\s*[²2i?]|m\^2)\s*$/i.test(text.trim());
+  /\d\s*([.,]\s*\d+)?\s*(m\s*[²2i?*t]|m\^2)\s*$/i.test(text.trim());
 
 /** Joins words on the same text line ("Yatak" + "Odası" + "1") into phrases. */
 export function groupWords(words: readonly OcrText[]): OcrText[] {
@@ -151,8 +151,18 @@ export interface DimensionLabel {
 export function dimensionLabels(texts: readonly OcrText[]): DimensionLabel[] {
   const out: DimensionLabel[] = [];
   // Group first: the area unit is often a separate word ("16,0" + "mi").
-  for (const t of groupWords(texts)) {
-    if (t.confidence < 50 || isAreaText(t.text)) continue;
+  const phrases = groupWords(texts);
+  const names = phrases.filter((t) => roomFromText(t.text));
+  /** The number under a room's name is its area, even when the "²" was lost ("10,0 m"). */
+  const underName = (t: OcrText) =>
+    names.some((n) => {
+      const h = Math.max(n.y1 - n.y0, t.y1 - t.y0);
+      return (
+        (t.y0 + t.y1) / 2 > (n.y0 + n.y1) / 2 && t.y0 - n.y1 < 1.5 * h && t.x1 > n.x0 && t.x0 < n.x1
+      );
+    });
+  for (const t of phrases) {
+    if (t.confidence < 50 || isAreaText(t.text) || underName(t)) continue;
     const m = parseDimension(t.text);
     if (m === null) continue;
     out.push({

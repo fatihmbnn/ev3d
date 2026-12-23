@@ -94,6 +94,33 @@ describe("CAD-style symbols", () => {
     expect(basin.front.y).toBeGreaterThan(0.9);
   });
 
+  it("sees the round front of a toilet drawn with a thick pen", () => {
+    const s = scene("bathroom", 2.6, 2.2);
+    for (const d of [0, 0.0125, 0.025, 0.0375])
+      s.dShape(0.9 + d, 0.66 + d, 0.42 - 2 * d, 0.45 - 2 * d);
+    const items = s.run().items;
+    expect(items.map((i) => i.kind)).toEqual(["toilet"]);
+    expect(items[0]!.front.y).toBeGreaterThan(0.9);
+  });
+
+  it("takes an empty box in a bathroom corner for the washer", () => {
+    const s = scene("bathroom", 2.6, 2.2);
+    s.line(2.45, 2.05, 3, 2.05);
+    s.line(2.45, 2.05, 2.45, 2.6);
+    expect(s.run().items.map((i) => i.kind)).toContain("washer");
+  });
+
+  it("keeps the furniture when floor boards are drawn under it", () => {
+    const s = scene("bedroom", 4, 3.5, "Yatak Odası");
+    for (let x = 0.75; x < 4.5; x += 0.2) {
+      s.line(x, 0.6, x, 0.62);
+      s.line(x, x > 2.4 ? 0.6 : 1.2, x, 3.9);
+    }
+    s.rect(0.62, 0.62, 2.4, 1.2);
+    s.line(0.62, 0.62, 2.4, 1.2);
+    expect(s.run().items.map((i) => i.kind)).toEqual(["wardrobe"]);
+  });
+
   it("names a small room with only a basin as a washroom", () => {
     const s = scene("other", 1.7, 1.4, "Oda 7");
     s.dShape(1.1, 0.66, 0.5, 0.42);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   dropSolidBlocks,
+  hasSolidWalls,
   hueBucket,
   isOutlinePlot,
   outlineWallMask,
@@ -55,6 +56,23 @@ function cadPlan() {
   for (let x = 120; x < 180; x += 6) c.fill(x, 200, x + 3, 207, [30, 30, 150]);
   return c.img;
 }
+
+describe("solid walls", () => {
+  it("are told from colour plots, whatever colour the furniture has", () => {
+    const c = canvas(520, 420);
+    for (const [x0, y0, x1, y1] of [
+      [40, 40, 480, 54],
+      [40, 366, 480, 380],
+      [40, 40, 54, 380],
+      [466, 40, 480, 380],
+    ] as const)
+      c.fill(x0, y0, x1, y1, [40, 40, 40]);
+    c.frame(100, 100, 200, 160, RED);
+    c.frame(300, 200, 380, 260, CYAN);
+    expect(hasSolidWalls(c.img)).toBe(true);
+    expect(hasSolidWalls(cadPlan())).toBe(false);
+  });
+});
 
 describe("colour outline walls (CAD plots)", () => {
   it("fills hatched columns but leaves an empty shaft open", () => {

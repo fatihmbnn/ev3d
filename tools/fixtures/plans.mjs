@@ -12,6 +12,20 @@ const sample = JSON.parse(
   await readFile(join(root, "apps", "web", "public", "samples", "daire-2-1.json"), "utf8"),
 );
 
+const layouts = JSON.parse(await readFile(join(here, "layouts.json"), "utf8"));
+
+/** [kind, x, y, front direction (deg, 0 = +y, 90 = +x), width, depth], centre in metres. */
+const items = (list) =>
+  list.map(([kind, x, y, rotation, w, d]) => ({ kind, x, y, rotation, w, d }));
+
+/** The base plan of a variant, furnished from layouts.json when the variant draws symbols. */
+export function planOf(variant) {
+  const plan = plans[variant.base];
+  if (!variant.symbols) return plan;
+  const { furniture, labels } = layouts[variant.base];
+  return { ...plan, furniture: items(furniture), labelSpots: labels };
+}
+
 const THICK = { exterior: 0.25, interior: 0.12, railing: 0.06 };
 
 function fromCompact(key, b) {
@@ -39,16 +53,7 @@ function fromCompact(key, b) {
     for (let k = 0; k < flat.length; k += 2) polygon.push({ x: flat[k], y: flat[k + 1] });
     return { id: `r${i}`, name, type, polygon };
   });
-  // [kind, x, y, front direction (deg, 0 = +y, 90 = +x), width, depth], centre in metres.
-  const furniture = (b.furniture ?? []).map(([kind, x, y, rotation, w, d]) => ({
-    kind,
-    x,
-    y,
-    rotation,
-    w,
-    d,
-  }));
-  return { id: key, name: b.name, walls, openings, rooms, furniture };
+  return { id: key, name: b.name, walls, openings, rooms, furniture: items(b.furniture ?? []) };
 }
 
 function fromSample() {

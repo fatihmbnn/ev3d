@@ -112,6 +112,14 @@ export function vectorizeWalls(
   const touches = (s: PxSegment) =>
     segs.some((o) => o !== s && [s.a, s.b].some((p) => nearSegment(p, o, T * 0.6)));
   segs = segs.filter((s) => Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y) >= T * 1.2 || touches(s));
+  // Bumps on a wall (a bed or a cabinet drawn against it, an unsteady pen): shorter than the wall
+  // is thick and leading nowhere.
+  const joined = (p: { x: number; y: number }, s: PxSegment) =>
+    segs.some((o) => o !== s && nearSegment(p, o, T * 0.3));
+  segs = segs.filter(
+    (s) =>
+      Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y) >= T * 0.8 || (joined(s.a, s) && joined(s.b, s)),
+  );
   return { segments: segs, openings, deskew, wallThickness: T };
 }
 

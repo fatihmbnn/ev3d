@@ -2,6 +2,7 @@ import {
   labelPoint,
   pointInPolygon,
   polygonArea,
+  type DrawnFurniture,
   type Opening,
   type Room,
   type Vec2,
@@ -131,7 +132,8 @@ const median = (xs: number[]) => {
 };
 
 export function alignPrediction(expected: readonly Wall[], predicted: PredictedPlan) {
-  if (!predicted.walls.length || !expected.length) return { plan: predicted, scale: 1 };
+  if (!predicted.walls.length || !expected.length)
+    return { plan: predicted, scale: 1, map: (p: Vec2) => p };
   // The house itself, not its balconies: a missed railing must not shift every wall.
   const be = bounds(houseWalls(expected));
   const bp = bounds(houseWalls(predicted.walls));
@@ -167,6 +169,7 @@ export function alignPrediction(expected: readonly Wall[], predicted: PredictedP
   const tx = (p: Vec2) => map(p);
   return {
     scale: s,
+    map: tx,
     plan: {
       walls,
       openings: predicted.openings,
@@ -303,5 +306,57 @@ export function scorePlan(
     },
     rooms: { expected: expected.rooms.length, found: roomsFound, namesCorrect },
     scaleErrorPct: (1 / scale - 1) * 100,
+  };
+}
+
+/** A symbol of the true plan. */
+export interface ExpectedItem {
+  kind: DrawnFurniture["kind"];
+  x: number;
+  y: number;
+  /** Degrees; 0 faces +y, 90 faces +x. */
+  rotation: number;
+  w: number;
+  d: number;
+}
+
+export interface FurnitureScore {
+  expected: number;
+  /** Right kind, within 25 cm and facing the right way. */
+  found: number;
+  missing: string[];
+  extra: string[];
+}
+
+/** Recognised symbols against the drawn ones, in the frame of the true plan. */
+export function scoreFurniture(
+  expected: ExpectedPlan & { furniture?: readonly ExpectedItem[] },
+  predicted: PredictedPlan,
+  items: readonly DrawnFurniture[],
+): FurnitureScore {
+  const { map } = alignPrediction(expected.walls, predicted);
+  const free = items.map((i) => ({ ...i, ...map(i) }));
+  const label = (i: { kind: string; x: number; y: number }) =>
+    `${i.kind} (${i.x.toFixed(2)}, ${i.y.toFixed(2)})`;
+  const missing: string[] = [];
+  const truth = expected.furniture ?? [];
+  for (const t of truth) {
+    const a = (t.rotation * Math.PI) / 180;
+    // Tables, rugs and plants look the same from both sides.
+    const symmetric = /table|rug|plant|shower/.test(t.kind);
+    const i = free.findIndex(
+      (f) =>
+        f.kind === t.kind &&
+        Math.hypot(f.x - t.x, f.y - t.y) < 0.25 &&
+        (symmetric || f.front.x * Math.sin(a) + f.front.y * Math.cos(a) > 0.9),
+    );
+    if (i < 0) missing.push(label(t));
+    else free.splice(i, 1);
+  }
+  return {
+    expected: truth.length,
+    found: truth.length - missing.length,
+    missing,
+    extra: free.map(label),
   };
 }

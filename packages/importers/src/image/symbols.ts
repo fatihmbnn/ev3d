@@ -62,6 +62,8 @@ interface Rect extends Box {
   contact: Record<Side, boolean>;
   /** Sides with a line of their own (the others are the wall face). */
   drawn: number;
+  /** Cover of the weakest of those lines: true outlines run from corner to corner. */
+  cover: number;
 }
 
 /** Area enclosed by lines (m). */
@@ -81,7 +83,7 @@ interface DShape extends Box {
 
 interface Hypothesis {
   kind: SymbolKind;
-  box: Box & { drawn?: number };
+  box: Box & { drawn?: number; cover?: number };
   front: Side;
   score: number;
   /** Items that belong to it (chairs of a table, sink and hob of a counter). */
@@ -121,6 +123,10 @@ const gapTo = (c: Box, b: Box, s: Side) =>
 
 /** Everything the scoring rules can look at in one room. */
 interface Scene {
+  /** Floor boards were drawn (and wiped) here: a lone line may be what is left of one. */
+  boards: boolean;
+  /** Further cells that only close when gaps of a pixel or two are bridged. */
+  seats: Cell[];
   room: Room;
   rects: Rect[];
   /** Outlines whose front line stops short of the room corner: second legs of L counters. */
@@ -155,6 +161,15 @@ function furnitureLines(input: SymbolInput): Raster {
     for (let y = Math.floor(b.y0); y <= Math.ceil(b.y1); y++)
       for (let x = Math.floor(b.x0); x <= Math.ceil(b.x1); x++) clear(x, y);
   };
+  // Scan dust: specks that touch nothing (the corners of thin curves touch diagonally).
+  for (const c of components(lines, 1)) {
+    if (c.pixels.length > 4) continue;
+    const own = new Set(c.pixels);
+    const touches = c.pixels.some((i) =>
+      [-w - 1, -w + 1, w - 1, w + 1].some((d) => lines.data[i + d] === 1 && !own.has(i + d)),
+    );
+    if (!touches) for (const i of c.pixels) out.data[i] = 0;
+  }
   for (const wall of floor.walls) {
     const pad = wall.thickness / 2 + 0.03;
     clearBox({
@@ -229,7 +244,7 @@ function furnitureLines(input: SymbolInput): Raster {
  * are wiped inside the room so the symbols drawn over them stand free. Pixels that belong to a
  * crossing stroke are kept.
  */
-function wipeHatching(ink: Raster, ppm: number) {
+function wipeHatching(ink: Raster, ppm: number): boolean {
   let wiped = false;
   const { width: w, height: h, data } = ink;
   const minRun = 0.12 * ppm;
@@ -259,31 +274,151 @@ function wipeHatching(ink: Raster, ppm: number) {
     const onLine = (i: number) => cover[i]! > 0.2;
     const lines: number[] = [];
     for (let i = 0; i < n; i++) if (onLine(i) && !(i > 0 && onLine(i - 1))) lines.push(i);
-    // Hatching runs across the room; the edges of furniture do not.
-    const long = lines.filter((i) => Math.max(cover[i]!, cover[i + 1] ?? 0) > 0.45).length;
-    if (lines.length < 5 || long < 3) continue;
-    const steps = lines.slice(1).map((v, k) => v - lines[k]!);
-    const even = (pitch: number) =>
-      steps.filter((d) => {
-        const k = Math.max(1, Math.round(d / pitch));
-        return k <= 3 && Math.abs(d - k * pitch) <= Math.max(1.5, 0.12 * pitch);
-      }).length >=
-      0.8 * steps.length;
-    if (!steps.some((d) => d >= 0.07 * ppm && d <= 0.5 * ppm && even(d))) continue;
+    // Hatching runs across the room at one pitch; the edges of furniture lie anywhere.
+    const weight = (i: number) =>
+      Math.min(1, Math.max(cover[i]!, cover[i + 1] ?? 0, cover[i + 2] ?? 0) / 0.45);
+    const grid = lines.length >= 5 ? latticeOf(lines, weight, 0.07 * ppm, 0.5 * ppm) : null;
+    if (!grid || grid.lines.length < 5 || grid.lines.filter((i) => weight(i) >= 1).length < 3)
+      continue;
+    // Boards fill the room: a few edges that happen to fit a fine grid leave most of it empty.
+    const places = (grid.lines[grid.lines.length - 1]! - grid.lines[0]!) / grid.pitch + 1;
+    if (grid.lines.length < 0.4 * places) continue;
+    const hatch = new Uint8Array(n);
+    for (const i of grid.lines) for (let k = i; k < n && onLine(k); k++) hatch[k] = 1;
+    /**
+     * An edge of furniture may lie on a board line: two strokes that end at the line on the same
+     * side are the corners of an outline, and the line between them is its edge.
+     */
+    const markEdges = (line: number) => {
+      const near = Math.max(4, Math.round(0.09 * ppm));
+      const far = Math.max(near + 5, Math.round(0.2 * ppm));
+      const reach = (j: number, dir: 1 | -1) => {
+        let hit = 0;
+        for (let d = near; d <= far; d++) {
+          const i = line + dir * d;
+          if (i < 0 || i >= n) return 0;
+          if ([j - 1, j, j + 1].some((q) => q >= 0 && q < m && data[idx(i, q)])) hit++;
+        }
+        return hit / (far - near + 1);
+      };
+      for (const side of [1, -1] as const) {
+        /** Rows where a stroke meets the line; `open` when it ends there. */
+        const meets: { j: number; open: boolean }[] = [];
+        for (let j = 0; j < m; j++) {
+          if (reach(j, side) <= 0.9) continue;
+          const open = reach(j, (side * -1) as 1 | -1) < 0.3;
+          const last = meets[meets.length - 1];
+          if (last && last.open === open && j - last.j <= 4) last.j = j;
+          else meets.push({ j, open });
+        }
+        for (let k = 0; k + 1 < meets.length; k++) {
+          const [a, b] = [meets[k]!, meets[k + 1]!];
+          // A chair ends at its table: a corner at one end, the table's edge at the other.
+          if (!(a.open && b.open) && !((a.open || b.open) && b.j - a.j < 0.7 * ppm)) continue;
+          let hit = 0;
+          for (let j = a.j; j <= b.j; j++)
+            if ([-1, 0, 1, 2].some((d) => line + d >= 0 && line + d < n && data[idx(line + d, j)]))
+              hit++;
+          if (hit < 0.85 * (b.j - a.j)) continue;
+          for (let j = Math.max(0, a.j - 3); j <= Math.min(m - 1, b.j + 3); j++)
+            for (const d of [-1, 0, 1, 2])
+              if (line + d >= 0 && line + d < n) edges[idx(line + d, j)] = 1;
+        }
+      }
+    };
     wiped = true;
+    const edges = new Uint8Array(w * h);
+    for (const i of grid.lines) markEdges(i);
     for (const r of runs) {
       // The darkest row of the line only: the edge of a chair may run right beside it.
       const best = Math.max(cover[r.i - 1] ?? 0, cover[r.i]!, cover[r.i + 1] ?? 0);
-      if (!onLine(r.i) || cover[r.i]! < 0.8 * best) continue;
+      if (!hatch[r.i] || cover[r.i]! < 0.8 * best) continue;
       for (let j = Math.max(0, r.s - 1); j <= Math.min(m - 1, r.e + 1); j++) {
         const crossing =
           r.i > 2 && r.i < n - 3 && data[idx(r.i - 3, j)] === 1 && data[idx(r.i + 3, j)] === 1;
-        if (!crossing) data[idx(r.i, j)] = 0;
+        if (!crossing && !edges[idx(r.i, j)]) data[idx(r.i, j)] = 0;
+      }
+    }
+    // Small holes left in the edges that were kept.
+    const hole = Math.max(3, Math.round(0.06 * ppm));
+    for (let i = 0; i < n; i++) {
+      if (!hatch[i]) continue;
+      let last = -1;
+      for (let j = 0; j < m; j++) {
+        if (!data[idx(i, j)]) continue;
+        if (
+          last >= 0 &&
+          j - last > 1 &&
+          j - last <= hole &&
+          edges[idx(i, last)] &&
+          edges[idx(i, j)]
+        )
+          for (let k = last + 1; k < j; k++) data[idx(i, k)] = 1;
+        last = j;
       }
     }
   }
   // Close the nicks the wiping left in the outlines that crossed the lines.
   if (wiped) data.set(erode(dilate(ink, 1), 1).data);
+  return wiped;
+}
+
+/**
+ * The evenly spaced lines among `lines` (sorted positions, px): the pitch and offset that explain
+ * the most line weight beyond what would fall on such a grid by chance. Boards may be missing.
+ */
+function latticeOf(
+  lines: readonly number[],
+  weight: (i: number) => number,
+  least: number,
+  most: number,
+): { pitch: number; lines: number[] } | null {
+  const span = lines[lines.length - 1]! - lines[0]!;
+  const total = lines.reduce((s, i) => s + weight(i), 0);
+  let best: { pitch: number; lines: number[]; gain: number } | null = null;
+  for (let pitch = Math.max(5, least); pitch <= most; pitch *= 1 + 0.6 / Math.max(50, span)) {
+    const tol = Math.max(1.3, 0.05 * pitch);
+    const chance = (2 * tol + 1) / pitch;
+    if (chance > 0.6) continue;
+    for (const from of lines) {
+      const off = (i: number) => Math.abs(i - from - Math.round((i - from) / pitch) * pitch);
+      let sum = 0;
+      for (const i of lines) if (off(i) <= tol) sum += weight(i);
+      const gain = sum - chance * total;
+      if (sum < 0.55 * total || gain < 2.2 || (best && gain <= best.gain)) continue;
+      best = { pitch, gain, lines: lines.filter((i) => off(i) <= tol) };
+    }
+  }
+  return best;
+}
+
+/** Drawn by hand: long strokes exist only when neighbouring rows are taken together. */
+function isUnsteady(ink: Raster, thick: Raster, least: number): boolean {
+  const { width: w, height: h } = ink;
+  /** Pixels on straight runs, counted once per stroke (rows of a thick stroke are averaged out). */
+  const onRuns = (r: Raster) => {
+    const hit = new Uint8Array(w * h);
+    const scan = (n: number, m: number, idx: (i: number, j: number) => number) => {
+      for (let i = 0; i < n; i++) {
+        let run = 0;
+        for (let j = 0; j <= m; j++) {
+          if (j < m && r.data[idx(i, j)]) run++;
+          else {
+            if (run >= least) for (let k = j - run; k < j; k++) hit[idx(i, k)] = 1;
+            run = 0;
+          }
+        }
+      }
+    };
+    scan(h, w, (i, j) => i * w + j);
+    scan(w, h, (i, j) => j * w + i);
+    let n = 0;
+    for (let i = 0; i < w * h; i++) if (hit[i] && ink.data[i]) n++;
+    return n;
+  };
+  const steady = onRuns(ink);
+  const all = onRuns(thick);
+  return all > 4 * least && steady < 0.6 * all;
 }
 
 /** Axis-aligned inner faces of a room: the lines furniture stands against. */
@@ -332,13 +467,16 @@ function buildScene(room: Room, input: SymbolInput, mask: Raster): Scene {
   const ink = createRaster(w, h);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) ink.data[y * w + x] = mask.data[(y + oy) * mask.width + x + ox]!;
-  wipeHatching(ink, ppm);
+  const boards = wipeHatching(ink, ppm);
   const px = (v: number, o: number) => v * ppm - o;
   const mx = (v: number) => (v + ox) / ppm;
   const my = (v: number) => (v + oy) / ppm;
 
   // Running sums of the slightly thickened lines along rows and columns: side cover in O(1).
-  const r = Math.max(1, Math.round(0.018 * ppm));
+  const thick = dilate(ink, 1);
+  const unsteady = isUnsteady(ink, thick, Math.round(0.35 * ppm));
+  const r = Math.max(1, Math.round((unsteady ? 0.035 : 0.018) * ppm));
+  const pen = dilate(ink, Math.max(1, Math.round(0.018 * ppm)));
   const fat = dilate(ink, r);
   const rows = new Int32Array((w + 1) * h);
   const cols = new Int32Array((h + 1) * w);
@@ -379,11 +517,11 @@ function buildScene(room: Room, input: SymbolInput, mask: Raster): Scene {
 
   // Positions of straight strokes (≥ 20 cm), and the wall faces themselves.
   const minRun = Math.max(6, Math.round(0.2 * ppm));
-  const positions = (axis: "h" | "v"): number[] => {
+  const strokes = (axis: "h" | "v", src: Raster): number[] => {
     const n = axis === "h" ? h : w;
     const m = axis === "h" ? w : h;
     const at = (i: number, j: number) =>
-      axis === "h" ? ink.data[i * w + j]! : ink.data[j * w + i]!;
+      axis === "h" ? src.data[i * w + j]! : src.data[j * w + i]!;
     const strength = new Int32Array(n);
     for (let i = 0; i < n; i++) {
       let run = 0;
@@ -412,8 +550,22 @@ function buildScene(room: Room, input: SymbolInput, mask: Raster): Scene {
         acc += strength[k]! * k;
       }
       out.push(acc / sum);
+      // Lines a few pixels apart run together: each of them is a position of its own.
+      if (k - i > 5)
+        for (let q = i; q < k; q++) {
+          const v = strength[q]!;
+          if (v < (strength[q - 1] ?? 0) || v < (strength[q + 1] ?? 0) || v < 2 * minRun) continue;
+          if (!out.some((o) => Math.abs(o - q) < 2)) out.push(q);
+        }
       i = k;
     }
+    return out;
+  };
+  const positions = (axis: "h" | "v"): number[] => {
+    const out = strokes(axis, ink);
+    // Strokes that wander over a few rows (a pen, a noisy scan) show when neighbouring rows are
+    // taken together.
+    for (const v of strokes(axis, thick)) if (!out.some((q) => Math.abs(q - v) < 2.5)) out.push(v);
     for (const f of faces)
       if (f.axis === axis) {
         const c = px(f.c, axis === "h" ? oy : ox);
@@ -437,20 +589,30 @@ function buildScene(room: Room, input: SymbolInput, mask: Raster): Scene {
   const legV = (x: number, y0: number, y1: number) =>
     y1 - y0 > 1.9 * cornerS &&
     (coverV(x, y0 + cornerS, y1) >= 0.9 || coverV(x, y0, y1 - cornerS) >= 0.9);
-  const vSide = (x: number, y0: number, y1: number) => ({
-    drawn: coverV(x, y0, y1) >= SIDE_COVER,
+  const vSide = (x: number, y0: number, y1: number, cover = coverV(x, y0, y1)) => ({
+    cover,
+    drawn: cover >= SIDE_COVER,
     wall: onFace("v", mx(x), my(y0), my(y1), 0.05),
   });
-  const hSide = (y: number, x0: number, x1: number) => ({
-    drawn: coverH(y, x0, x1) >= SIDE_COVER,
+  const hSide = (y: number, x0: number, x1: number, cover = coverH(y, x0, x1)) => ({
+    cover,
+    drawn: cover >= SIDE_COVER,
     wall: onFace("h", my(y), mx(x0), mx(x1), 0.05),
   });
   const kitchen = room.type === "kitchen";
-  const rectOf = (x0: number, y0: number, x1: number, y1: number, drawn: number): Rect => {
+  const rectOf = (
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    drawn: number,
+    cover = 1,
+  ): Rect => {
     const box = { x0: mx(x0), x1: mx(x1), y0: my(y0), y1: my(y1) };
     return {
       ...box,
       drawn,
+      cover,
       contact: {
         left: onFace("v", box.x0, box.y0, box.y1, 0.12),
         right: onFace("v", box.x1, box.y0, box.y1, 0.12),
@@ -481,34 +643,57 @@ function buildScene(room: Room, input: SymbolInput, mask: Raster): Scene {
               legs.push(rectOf(x0, y0, x1, y1, 2));
             continue;
           }
-          const drawn = [sides[i]!, sides[j]!, top, bottom].filter((v) => v.drawn).length;
+          const lines = [sides[i]!, sides[j]!, top, bottom].filter((v) => v.drawn);
+          const drawn = lines.length;
           // Two drawn sides at least: a corner of the room alone is no furniture. One line is
           // enough across a niche, where walls close the other three sides.
           const walls = [sides[i]!, sides[j]!, top, bottom].filter((v) => v.wall).length;
           if (drawn < 2 && !(drawn === 1 && walls === 3)) continue;
-          rects.push(rectOf(x0, y0, x1, y1, drawn));
+          const mid = { x: mx((x0 + x1) / 2), y: my((y0 + y1) / 2) };
+          if (!pointInPolygon(mid, room.polygon)) continue;
+          rects.push(rectOf(x0, y0, x1, y1, drawn, Math.min(1, ...lines.map((v) => v.cover))));
         }
       }
     }
   }
 
   // White areas closed off by lines; the open floor is the one that is not furniture.
+  // What stands against a wall is closed by it: the strip wiped along the wall is no way out.
   const blank = createRaster(w, h);
+  // Seats: a chair's sides may stop a pixel or two short of the table they are pushed under.
+  const closed = erode(dilate(ink, 1), 1);
+  const seatBlank = createRaster(w, h);
+  const atFace = (x: number, y: number) =>
+    faces.some((f) => {
+      const [c, t] = f.axis === "v" ? [mx(x), my(y)] : [my(y), mx(x)];
+      return Math.abs(c - f.c) < 0.055 && t > f.s - 0.01 && t < f.e + 0.01;
+    });
   for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++)
-      if (!ink.data[y * w + x] && pointInPolygon({ x: mx(x), y: my(y) }, inner))
-        blank.data[y * w + x] = 1;
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (ink.data[i] || !pointInPolygon({ x: mx(x), y: my(y) }, inner) || atFace(x, y)) continue;
+      blank.data[i] = 1;
+      if (!closed.data[i]) seatBlank.data[i] = 1;
+    }
   const roomArea = blank.data.reduce((s, v) => s + v, 0) / ppm ** 2;
-  const cells: Cell[] = components(blank, Math.max(12, 0.0012 * ppm * ppm)).map((c) => {
-    const box = {
-      x0: mx(c.box.x0 - 1),
-      y0: my(c.box.y0 - 1),
-      x1: mx(c.box.x1 + 1),
-      y1: my(c.box.y1 + 1),
-    };
-    const a = c.pixels.length / ppm ** 2;
-    return { ...box, area: a, fill: a / Math.max(1e-6, area(box)), oval: false };
-  });
+  const cellsOf = (area0: Raster) =>
+    components(area0, Math.max(12, 0.0012 * ppm * ppm)).map((c): Cell => {
+      const box = {
+        x0: mx(c.box.x0 - 1),
+        y0: my(c.box.y0 - 1),
+        x1: mx(c.box.x1 + 1),
+        y1: my(c.box.y1 + 1),
+      };
+      const a = c.pixels.length / ppm ** 2;
+      return { ...box, area: a, fill: a / Math.max(1e-6, area(box)), oval: false };
+    });
+  const cells = cellsOf(blank);
+  const seats = cellsOf(seatBlank).filter(
+    (c) =>
+      between(area(c), 0.06, 0.4) &&
+      c.fill > 0.75 &&
+      !cells.some((o) => overlap(o, c) > 0.8 * Math.max(area(o), area(c))),
+  );
   for (const c of cells) {
     // Oval: lines all along the ellipse of the bounding box, and nothing in its corners.
     const m = centre(c);
@@ -530,26 +715,38 @@ function buildScene(room: Room, input: SymbolInput, mask: Raster): Scene {
     if (!between(W(c), 0.28, 0.62) || !between(H(c), 0.28, 0.62)) continue;
     if (!between(c.fill, 0.7, 0.96)) continue;
     const m = centre(c);
+    const pixel = (sx: number, sy: number, t: number) => {
+      const x = Math.round(px(m.x + (sx * W(c) * (1 - t)) / 2, ox));
+      const y = Math.round(px(m.y + (sy * H(c) * (1 - t)) / 2, oy));
+      return x >= 0 && y >= 0 && x < w && y < h ? y * w + x : -1;
+    };
     /** Share of the way from a corner to the middle at which the outline is met. */
-    const depth = (sx: number, sy: number) => {
+    const outer = (sx: number, sy: number) => {
       for (let t = 0; t < 0.6; t += 0.02) {
-        const x = Math.round(px(m.x + (sx * W(c) * (1 - t)) / 2, ox));
-        const y = Math.round(px(m.y + (sy * H(c) * (1 - t)) / 2, oy));
-        if (x >= 0 && y >= 0 && x < w && y < h && fat.data[y * w + x]) return t;
+        const i = pixel(sx, sy, t);
+        if (i >= 0 && fat.data[i]) return t;
       }
       return 1;
     };
-    const tl = depth(-1, -1);
-    const tr = depth(1, -1);
-    const bl = depth(-1, 1);
-    const br = depth(1, 1);
-    const ends: [Side, number, number][] = [
-      ["top", Math.max(tl, tr), Math.min(bl, br)],
-      ["bottom", Math.max(bl, br), Math.min(tl, tr)],
-      ["left", Math.max(tl, bl), Math.min(tr, br)],
-      ["right", Math.max(tr, br), Math.min(tl, bl)],
-    ];
-    const back = ends.find(([, b, f]) => f >= 0.1 && f < 0.4 && b <= f - 0.055)?.[0];
+    /** The same from the inside: thick outlines cover the corner whether it is round or not. */
+    const inner = (sx: number, sy: number) => {
+      for (let t = 0.6; t > 0; t -= 0.02) {
+        const i = pixel(sx, sy, t);
+        if (i < 0 || ink.data[i]) return t;
+      }
+      return 0;
+    };
+    const backOf = (depth: (sx: number, sy: number) => number, round: number, apart: number) => {
+      const [tl, tr, bl, br] = [depth(-1, -1), depth(1, -1), depth(-1, 1), depth(1, 1)];
+      const ends: [Side, number, number][] = [
+        ["top", Math.max(tl, tr), Math.min(bl, br)],
+        ["bottom", Math.max(bl, br), Math.min(tl, tr)],
+        ["left", Math.max(tl, bl), Math.min(tr, br)],
+        ["right", Math.max(tr, br), Math.min(tl, bl)],
+      ];
+      return ends.find(([, b, f]) => f >= round && f < 0.45 && b <= f - apart)?.[0];
+    };
+    const back = backOf(outer, 0.1, 0.055) ?? backOf(inner, 0.16, 0.1);
     if (!back) continue;
     // Ink well inside the outline that the fill does not reach.
     let dots = 0;
@@ -587,7 +784,7 @@ function buildScene(room: Room, input: SymbolInput, mask: Raster): Scene {
     for (let k = 0; k <= n; k++) {
       const x = Math.round(px(a.x + ((b.x - a.x) * k) / n, ox));
       const y = Math.round(px(a.y + ((b.y - a.y) * k) / n, oy));
-      if (x >= 0 && y >= 0 && x < w && y < h && fat.data[y * w + x]) hit++;
+      if (x >= 0 && y >= 0 && x < w && y < h && pen.data[y * w + x]) hit++;
     }
     return hit / (n + 1);
   };
@@ -638,7 +835,19 @@ function buildScene(room: Room, input: SymbolInput, mask: Raster): Scene {
             if ((t.drawn || t.wall) && (u.drawn || u.wall)) legs.push(rectOf(x0, y0, x1, y1, 2));
           }
       }
-  return { room, rects, legs, tangles, dShapes, cells: parts, ink: inkOf, stroke, wallGap };
+  return {
+    room,
+    boards,
+    rects,
+    legs,
+    tangles,
+    dShapes,
+    cells: parts,
+    seats,
+    ink: inkOf,
+    stroke,
+    wallGap,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -757,6 +966,8 @@ function sofaRules(sc: Scene, r: Rect): Hypothesis[] {
   if (!between(share, 0.35, 0.9)) return out;
   const chair = between(S, 0.6, 1.1) && L < 1.15 && seats.length === 1;
   if (!chair && !(between(S, 0.65, 1.2) && between(L, 1.3, 3.5))) return out;
+  // An armchair has arms; a box with a strip along one side is a cabinet or a fridge.
+  if (chair && SIDES.filter((s) => gapTo(block, r, s) > 0.05).length < 3) return out;
   const backs: Side[] = chair ? SIDES : horizontal ? ["top", "bottom"] : ["left", "right"];
   for (const back of backs) {
     const depth = gapTo(block, r, back);
@@ -778,8 +989,8 @@ function chairsAround(sc: Scene, t: Box): Hypothesis[] {
   for (const side of SIDES) {
     const horizontal = side === "top" || side === "bottom";
     const groups: Box[] = [];
-    for (const c of sc.cells) {
-      if (overlap(c, t) > 0.15 * area(c)) continue;
+    for (const c of [...sc.cells, ...sc.seats]) {
+      if (overlap(c, t) > 0.3 * area(c)) continue;
       const a0 = horizontal ? c.x0 : c.y0;
       const a1 = horizontal ? c.x1 : c.y1;
       const t0 = horizontal ? t.x0 : t.y0;
@@ -829,7 +1040,7 @@ function tableRules(sc: Scene, r: Rect): Hypothesis[] {
   const S = Math.min(W(r), H(r));
   const horizontal = W(r) >= H(r);
   const out: Hypothesis[] = [];
-  const calm = sc.ink(r) < 0.05;
+  const calm = sc.ink(r) < 0.06;
   if (!calm || !between(S, 0.4, 1.4) || L > 3.2) return out;
   const chairs = chairsAround(sc, r);
   const contacts = SIDES.filter((s) => r.contact[s]).length;
@@ -879,13 +1090,29 @@ function storageRules(sc: Scene, r: Rect): Hypothesis[] {
   const dense = sc.ink(r);
   if (between(S, 0.42, 0.8) && between(L, 0.8, 4.6)) {
     // Hangers on a rail, or shelves: strokes all along the inside.
-    const hangers = dense > 0.07 && midline > 0.6;
-    out.push({
-      kind: "wardrobe",
-      box: r,
-      front,
-      score: 0.4 + (hangers ? 0.35 : dense > 0.06 ? 0.12 : 0),
-    });
+    const part = (from: number, to: number) =>
+      sc.ink(
+        horizontal
+          ? { ...r, x0: r.x0 + from * L, x1: r.x0 + to * L }
+          : { ...r, y0: r.y0 + from * L, y1: r.y0 + to * L },
+      );
+    const allAlong = [0, 1, 2].every((k) => part(k / 3, (k + 1) / 3) > 0.4 * dense);
+    /** The rail runs on past an end: this is only a piece of the wardrobe. */
+    const runsOn = (from: number, to: number) =>
+      (horizontal
+        ? sc.stroke({ x: from, y: m.y }, { x: to, y: m.y })
+        : sc.stroke({ x: m.x, y: from }, { x: m.x, y: to })) > 0.8;
+    const [e0, e1] = horizontal ? [r.x0, r.x1] : [r.y0, r.y1];
+    const whole = !runsOn(e0 - 0.16, e0 - 0.06) && !runsOn(e1 + 0.06, e1 + 0.16);
+    const hangers = dense > 0.07 && midline > 0.6 && allAlong && whole;
+    const stray = sc.boards && r.drawn === 1 && !hangers;
+    if (!stray)
+      out.push({
+        kind: "wardrobe",
+        box: r,
+        front,
+        score: 0.4 + (hangers ? 0.35 : dense > 0.06 ? 0.12 : 0),
+      });
   }
   if (between(S, 0.25, 0.62) && between(L, 1.0, 3.0)) {
     // A television: a narrow bar in front of the back edge.
@@ -918,25 +1145,54 @@ function kitchenRules(sc: Scene, r: Rect): Hypothesis[] {
       const p = centre(c);
       if (!spots.some((q) => Math.hypot(p.x - q.x, p.y - q.y) < 0.08)) spots.push(p);
     }
-    if (spots.length >= 3) out.push({ kind: "hob", box: r, front, score: 0.8 });
+    if (spots.length >= 3) {
+      // The outline of the hob itself, not of the worktop around it.
+      const margin = Math.max(
+        Math.min(...rings.map((c) => c.x0)) - r.x0,
+        Math.min(...rings.map((c) => c.y0)) - r.y0,
+        r.x1 - Math.max(...rings.map((c) => c.x1)),
+        r.y1 - Math.max(...rings.map((c) => c.y1)),
+      );
+      out.push({ kind: "hob", box: r, front, score: 0.8 - Math.max(0, margin - 0.14) });
+    }
     // Small plots: the burners run together into a dark square.
     else if (between(L, 0.45, 0.8) && between(S, 0.42, 0.68) && sc.ink(r, 0.02) > 0.35)
       out.push({ kind: "hob", box: r, front, score: 0.5 + 0.2 * Math.min(1, area(r) / 0.36) });
   }
   if (between(L, 0.4, 1.35) && between(S, 0.32, 0.66) && depthOk) {
-    const bowl = kids.find(
+    const bowls = kids.filter(
       (c) =>
         between(Math.min(W(c), H(c)), 0.24, 0.5) &&
         between(Math.max(W(c), H(c)), 0.26, 0.6) &&
         c.fill > 0.7,
     );
+    const bowl = bowls[0];
     const drains = kids.filter(
       (c) => Math.min(W(c), H(c)) < 0.12 && Math.max(W(c), H(c)) > 0.15,
     ).length;
     if (bowl && area(bowl) < 0.75 * area(r))
-      out.push({ kind: "sink", box: r, front, score: 0.5 + (drains ? 0.2 : 0) });
+      out.push({
+        kind: "sink",
+        box: r,
+        front,
+        score: 0.5 + (drains || bowls.length === 2 ? 0.2 : 0),
+      });
   }
-  if (between(S, 0.48, 0.92) && L < 1.0 && L / S < 1.3 && back && crossed(sc, r))
+  // A fridge: its door is a strip along the front, nothing else is drawn inside.
+  const strip = (c: Box, s: Side) =>
+    across(c, s) < 0.13 && along(c, s) > 0.85 * along(r, s) && gapTo(c, r, s) < 0.04;
+  const door = SIDES.find(
+    (s) =>
+      r.contact[OPPOSITE[s]] &&
+      kids.some((c) => strip(c, s)) &&
+      kids.every((c) => strip(c, s) || area(c) > 0.6 * area(r)) &&
+      sc.ink(r, 0.14) < 0.03,
+  );
+  if (door && between(S, 0.5, 0.8) && L < 0.85 && L / S < 1.3)
+    out.push({ kind: "fridge", box: r, front: door, score: 0.7 });
+  // Lines from corner to corner run through burners as well.
+  const burners = kids.filter((c) => c.oval).length >= 2;
+  if (between(S, 0.48, 0.92) && L < 1.0 && L / S < 1.3 && back && !burners && crossed(sc, r))
     out.push({ kind: "fridge", box: r, front, score: 0.7 });
   else if (
     sc.room.type === "kitchen" &&
@@ -989,8 +1245,12 @@ function bathRules(sc: Scene, r: Rect): Hypothesis[] {
       (c) => c.oval && between(Math.min(W(c), H(c)), 0.2, 0.5) && Math.max(W(c), H(c)) < 0.68,
     );
     const tap = kids.some((c) => Math.max(W(c), H(c)) < 0.09);
-    if (bowl && L < 1.45) {
-      const b = longBack ?? back;
+    const b = longBack ?? back;
+    // The bowl of a toilet is as wide as the whole symbol; a basin has a rim around its bowl.
+    const rim = bowl
+      ? Math.min(...SIDES.filter((q) => q !== b && q !== OPPOSITE[b]).map((q) => gapTo(bowl, r, q)))
+      : 0;
+    if (bowl && L < 1.45 && rim > 0.025) {
       out.push({ kind: "basin", box: r, front: OPPOSITE[b], score: 0.6 + (tap ? 0.12 : 0) });
     }
   }
@@ -1005,7 +1265,7 @@ function bathRules(sc: Scene, r: Rect): Hypothesis[] {
       sc.room.type === "bathroom" &&
       L / S < 1.25 &&
       SIDES.filter((s) => r.contact[s]).length >= 2 &&
-      !kids.some((c) => area(c) > 0.05 && area(c) < 0.8 * area(r))
+      !kids.some((c) => area(c) > 0.05 && area(c) < 0.65 * area(r))
     )
       out.push({ kind: "washer", box: r, front: OPPOSITE[back], score: 0.46 });
   }
@@ -1018,7 +1278,7 @@ function bedsideRules(sc: Scene, r: Rect): Hypothesis[] {
   if (!between(S, 0.28, 0.65) || L > 0.7 || L / S > 1.6) return [];
   const back = backSide(r, false);
   if (!back) return [];
-  const lamp = cellsIn(sc, r).some((c) => c.oval && between(W(c), 0.1, 0.36));
+  const lamp = lampIn(sc, r);
   if (!lamp && !isEmptyBox(sc, r)) return [];
   return [{ kind: "nightstand", box: r, front: OPPOSITE[back], score: 0.42 + (lamp ? 0.15 : 0) }];
 }
@@ -1072,7 +1332,7 @@ function ovalRules(sc: Scene): Hypothesis[] {
           out.push({ kind: "toilet", box, front: OPPOSITE[back], score: 0.6 + (tank ? 0.2 : 0) });
       }
     }
-    if (L / S < 1.6 && between(S, 0.4, 1.8)) {
+    if (L / S < (sc.room.type === "living" ? 2.3 : 1.6) && between(S, 0.4, 1.8)) {
       const chairs = chairsAround(sc, c);
       const free = SIDES.every((s) => sc.wallGap(c, s) > 0.08);
       if (chairs.length >= 2)
@@ -1160,6 +1420,34 @@ function showerFallback(sc: Scene, chosen: readonly Hypothesis[]): Hypothesis | 
   return null;
 }
 
+/** Ink all along the ellipse of a box: a circle, whatever is drawn inside it. */
+const ringed = (sc: Scene, b: Box) => {
+  const m = centre(b);
+  const N = 32;
+  let hit = 0;
+  for (let k = 0; k < N; k++) {
+    const at = (t: number): Vec2 => ({
+      x: m.x + (W(b) / 2) * Math.cos(t),
+      y: m.y + (H(b) / 2) * Math.sin(t),
+    });
+    const t = ((k + 0.5) / N) * 2 * Math.PI;
+    if (sc.stroke(at(t - 0.05), at(t + 0.05)) > 0.5) hit++;
+  }
+  return hit >= 0.85 * N;
+};
+
+/** A small circle in the middle of a box of bedside size, plain or crossed: its lamp. */
+const lampIn = (sc: Scene, r: Box) => {
+  const m = centre(r);
+  for (let d = 0.1; d <= Math.min(0.36, 0.8 * Math.min(W(r), H(r))); d += 0.03)
+    for (const dx of [0, -0.04, 0.04])
+      for (const dy of [0, -0.04, 0.04]) {
+        const [x, y] = [m.x + dx, m.y + dy];
+        if (ringed(sc, { x0: x - d / 2, y0: y - d / 2, x1: x + d / 2, y1: y + d / 2 })) return true;
+      }
+  return false;
+};
+
 /** Leafy stars: a small dense tangle of lines that is neither a box nor an oval. */
 function plantRules(sc: Scene): Hypothesis[] {
   const out: Hypothesis[] = [];
@@ -1168,6 +1456,9 @@ function plantRules(sc: Scene): Hypothesis[] {
     const S = Math.min(W(b), H(b));
     if (!between(L, 0.28, 0.95) || L / S > 1.3) continue;
     if (!pointInPolygon(centre(b), sc.room.polygon)) continue;
+    // The lamp of a bedside table is a star in a box.
+    if (sc.rects.some((r) => Math.max(W(r), H(r)) < 0.75 && inside(b, r) && lampIn(sc, r)))
+      continue;
     // Small leaves: several small cells around the middle, dense lines, empty corners.
     const leaves = sc.cells.filter((k) => inside(k, b) && Math.max(W(k), H(k)) < 0.45 * L);
     const m = centre(b);
@@ -1180,7 +1471,11 @@ function plantRules(sc: Scene): Hypothesis[] {
     ].reduce((s, k) => s + sc.ink(k, 0), 0);
     const c = 0.25 * L;
     const core = sc.ink({ x0: m.x - c, y0: m.y - c, x1: m.x + c, y1: m.y + c }, 0);
-    if (leaves.length >= 4 && cornerInk < 0.25 && core > 0.18)
+    // Leaves drawn as spokes in a pot: lines that meet in the middle of a circle.
+    const hub = sc.ink({ x0: m.x - q / 2, y0: m.y - q / 2, x1: m.x + q / 2, y1: m.y + q / 2 }, 0);
+    if (L < 0.8 && hub > 0.6 && core > 0.14 && core < hub && ringed(sc, b))
+      out.push({ kind: "plant", box: b, front: "bottom", score: 0.7 });
+    else if (leaves.length >= 4 && cornerInk < 0.25 && core > 0.18)
       out.push({ kind: "plant", box: b, front: "bottom", score: 0.6 });
   }
   return out;
@@ -1230,9 +1525,12 @@ function counterRules(sc: Scene, modules: Hypothesis[]): Hypothesis[] {
       score:
         0.45 +
         0.2 * held.length -
-        (modules.some((m) => m.kind === "fridge" && overlap(m.box, r) > 0.7 * area(m.box))
-          ? 0.15
-          : 0),
+        Math.max(
+          0,
+          ...modules
+            .filter((m) => m.kind === "fridge" && overlap(m.box, r) > 0.7 * area(m.box))
+            .map((m) => (m.score >= 0.7 ? 0.3 : 0.15)),
+        ),
       parts: held.map((m) => ({ ...m, front: OPPOSITE[back] })),
     });
   }
@@ -1276,7 +1574,8 @@ function recogniseRoom(sc: Scene): Hypothesis[] {
       const prior = PRIOR[h.kind][sc.room.type];
       if (prior === undefined) return [];
       // Outlines with lines of their own are more certain than ones closed by the wall.
-      return [{ ...h, score: h.score + prior + 0.04 * (Math.max(2, h.box.drawn ?? 3) - 3) }];
+      const lines = 0.04 * (Math.max(2, h.box.drawn ?? 3) - 3) + 0.3 * ((h.box.cover ?? 1) - 1);
+      return [{ ...h, score: h.score + prior + lines }];
     })
     .filter((h) => h.score >= MIN_SCORE)
     .sort((a, b) => b.score + sizeBonus(b.box) - (a.score + sizeBonus(a.box)));
