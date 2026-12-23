@@ -1,4 +1,5 @@
 import { DoubleSide, MeshPhysicalMaterial, MeshStandardMaterial, Vector2 } from "three";
+import { WALL_PAINTS } from "./finishes";
 import { loadTextureSet } from "./textureLibrary";
 
 /**
@@ -41,6 +42,15 @@ const FLOORS: Record<string, FloorSpec> = {
     clearcoat: 0.2,
     normalScale: 0.8,
   },
+  /** The white tiles in charcoal; the stone of tile_grey is too rustic for a bathroom. */
+  tile_dark: {
+    textures: "tile_white",
+    color: "#5d6064",
+    roughness: 1,
+    clearcoat: 0.2,
+    normalScale: 0.8,
+    tint: "#6c7075",
+  },
   tile_grey: {
     textures: "tile_grey",
     color: "#a9a8a4",
@@ -65,14 +75,6 @@ const FLOORS: Record<string, FloorSpec> = {
     normalScale: 1,
   },
   carpet: { color: "#8c8f94", roughness: 0.95, clearcoat: 0, normalScale: 1 },
-};
-
-/** Wall paints share the plaster normal/roughness maps; only the colour differs (doc §8.4). */
-export const WALL_PAINTS: Record<string, string> = {
-  paint_white: "#f2efe9",
-  paint_offwhite: "#ece4d6",
-  paint_beige: "#dccbb0",
-  paint_grey: "#b9bbbd",
 };
 
 type Listener = () => void;

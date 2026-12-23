@@ -51,6 +51,23 @@ describe("furniture store", () => {
     expect(s().selectedId).toBeNull();
   });
 
+  it("undoes a decor style with its room finishes, and keeps them through later edits", () => {
+    const dark = { r1: { floorMaterial: "parquet_walnut", wallMaterial: "paint_grey" } };
+    s().restyle([{ ...item("a"), materialOverrides: { ana: "kumas_lacivert" } }], dark);
+    expect(s().finishes).toBe(dark);
+    expect(saved).toHaveBeenLastCalledWith(s().history.present, dark);
+    s().add(item("b", 3));
+    expect(s().finishes).toBe(dark);
+    s().undo();
+    expect(s().finishes).toBe(dark);
+    s().undo();
+    expect(s().finishes).toBeNull();
+    expect(saved).toHaveBeenLastCalledWith([item("a")], null);
+    s().redo();
+    expect(s().finishes).toBe(dark);
+    expect(s().history.present[0]!.materialOverrides).toEqual({ ana: "kumas_lacivert" });
+  });
+
   it("does not record no-op updates or locked moves", () => {
     s().update("a", { locked: true });
     s().update("a", { position: { x: 9, y: 0, z: 9 } });

@@ -1,6 +1,7 @@
 import { distance, polygonArea, type RoomType } from "@ev3d/plan-core";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { FLOOR_NAMES, WALL_NAMES } from "@/features/viewer/house/finishes";
 import { useEditorStore, usePlanDoc } from "./editorStore";
 import {
   confirmAll,
@@ -37,16 +38,8 @@ const WALL_KIND_LABELS: Record<WallKind, string> = {
   railing: "Korkuluk",
 };
 
-const FLOORS = [
-  { id: "parquet_herringbone", label: "Balıksırtı meşe parke" },
-  { id: "parquet_oak", label: "Meşe parke" },
-  { id: "deck", label: "Ahşap deck" },
-  { id: "parquet_walnut", label: "Ceviz parke" },
-  { id: "tile_white", label: "Beyaz fayans" },
-  { id: "tile_grey", label: "Gri taş" },
-  { id: "marble", label: "Mermer" },
-  { id: "carpet", label: "Halı" },
-];
+const options = (names: Record<string, string>) =>
+  Object.entries(names).map(([value, label]) => ({ value, label }));
 
 /** Sensible floor for a room type (used when the type changes). */
 const FLOOR_FOR_TYPE: Partial<Record<RoomType, string>> = {
@@ -305,8 +298,14 @@ export function PropertiesPanel() {
           <Select
             label="Zemin"
             value={room.floorMaterial}
-            options={FLOORS.map((f) => ({ value: f.id, label: f.label }))}
+            options={options(FLOOR_NAMES)}
             onChange={(v) => apply(updateRoom(plan, room.id, { floorMaterial: v }))}
+          />
+          <Select
+            label="Duvar"
+            value={room.wallMaterial}
+            options={options(WALL_NAMES)}
+            onChange={(v) => apply(updateRoom(plan, room.id, { wallMaterial: v }))}
           />
           <p className="text-xs text-muted-foreground">
             Alan: {formatArea(Math.abs(polygonArea(room.polygon)))}

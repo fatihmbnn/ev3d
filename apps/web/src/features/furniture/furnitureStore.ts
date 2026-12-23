@@ -7,6 +7,7 @@ import {
   type FurniturePatch,
 } from "@ev3d/plan-core";
 import { create } from "zustand";
+import type { Finishes } from "../decor/decor";
 import {
   canRedo,
   canUndo,
@@ -27,20 +28,29 @@ export interface Preview {
   colliding: boolean;
 }
 
+type OnCommit = (items: FurnitureInstance[], finishes: Finishes | null) => void;
+
+/** The finishes that belong to each state of the furniture in the undo history. */
+const finishesOf = new WeakMap<FurnitureInstance[], Finishes>();
+
 interface FurnitureState {
   history: History<FurnitureInstance[]>;
   selectedId: string | null;
   preview: Preview | null;
   catalogOpen: boolean;
+  /** Room finishes of a decor style; null = those of the plan. Undone with the furniture. */
+  finishes: Finishes | null;
   /** Called after every committed change (persistence). */
-  onCommit: ((items: FurnitureInstance[]) => void) | null;
-  load: (items: FurnitureInstance[], onCommit?: (items: FurnitureInstance[]) => void) => void;
+  onCommit: OnCommit | null;
+  load: (items: FurnitureInstance[], onCommit?: OnCommit) => void;
   select: (id: string | null) => void;
   setPreview: (p: Preview | null) => void;
   setCatalogOpen: (open: boolean) => void;
   add: (item: FurnitureInstance) => void;
   /** Several items as one undo step. */
   addAll: (items: readonly FurnitureInstance[]) => void;
+  /** Furniture and room finishes of a decor style as one undo step. */
+  restyle: (items: readonly FurnitureInstance[], finishes: Finishes) => void;
   update: (id: string, patch: FurniturePatch) => void;
   remove: (id: string) => void;
   duplicate: (id: string, width: number) => string | null;
@@ -52,23 +62,30 @@ let counter = 0;
 export const newFurnitureId = () => `f-${Date.now().toString(36)}-${(counter++).toString(36)}`;
 
 export const useFurnitureStore = create<FurnitureState>()((set, get) => {
-  const commit = (next: FurnitureInstance[], selectedId = get().selectedId) => {
+  const commit = (
+    next: FurnitureInstance[],
+    selectedId = get().selectedId,
+    finishes = get().finishes,
+  ) => {
     const history = push(get().history, next);
     if (history === get().history) return;
-    set({ history, selectedId, preview: null });
-    get().onCommit?.(history.present);
+    if (finishes) finishesOf.set(next, finishes);
+    set({ history, selectedId, preview: null, finishes });
+    get().onCommit?.(history.present, finishes);
   };
   return {
     history: initHistory<FurnitureInstance[]>([]),
     selectedId: null,
     preview: null,
     catalogOpen: false,
+    finishes: null,
     onCommit: null,
     load: (items, onCommit) =>
       set({
         history: initHistory(items),
         selectedId: null,
         preview: null,
+        finishes: null,
         onCommit: onCommit ?? null,
       }),
     select: (selectedId) => set({ selectedId }),
@@ -76,6 +93,7 @@ export const useFurnitureStore = create<FurnitureState>()((set, get) => {
     setCatalogOpen: (catalogOpen) => set({ catalogOpen }),
     add: (item) => commit(addFurniture(get().history.present, item), item.id),
     addAll: (items) => commit([...get().history.present, ...items], null),
+    restyle: (items, finishes) => commit([...items], null, finishes),
     update: (id, patch) => {
       const list = get().history.present;
       const next = updateFurniture(list, id, patch);
@@ -99,19 +117,22 @@ export const useFurnitureStore = create<FurnitureState>()((set, get) => {
       if (!canUndo(h)) return;
       const history = undo(h);
       const sel = get().selectedId;
+      const finishes = finishesOf.get(history.present) ?? null;
       set({
         history,
+        finishes,
         preview: null,
         selectedId: sel && history.present.some((f) => f.id === sel) ? sel : null,
       });
-      get().onCommit?.(history.present);
+      get().onCommit?.(history.present, finishes);
     },
     redo: () => {
       const h = get().history;
       if (!canRedo(h)) return;
       const history = redo(h);
-      set({ history, preview: null });
-      get().onCommit?.(history.present);
+      const finishes = finishesOf.get(history.present) ?? null;
+      set({ history, finishes, preview: null });
+      get().onCommit?.(history.present, finishes);
     },
   };
 });

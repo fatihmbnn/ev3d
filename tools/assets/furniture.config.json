@@ -782,8 +782,8 @@
     "ortu": "none",
     "yastik": "none",
     "ahsap": "none",
-    "govde_ahsap": "none",
-    "kapi": "none",
+    "govde_ahsap": "wood",
+    "kapi": "body",
     "ayak": "none",
     "firin": "none",
     "ocak": "none",
@@ -819,7 +819,7 @@
     },
     "kumas_lacivert": {
       "name": "Lacivert kumaş",
-      "color": "#3b4a6b",
+      "color": "#28334d",
       "tint": true
     },
     "kumas_yesil": {
@@ -907,7 +907,7 @@
     },
     "hali_kiremit": {
       "name": "Kiremit",
-      "color": "#8e4f3a",
+      "color": "#74392a",
       "roughness": 0.95
     },
     "hali_gri": {

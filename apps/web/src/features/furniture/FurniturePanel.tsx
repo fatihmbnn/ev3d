@@ -148,6 +148,8 @@ const SLOT_LABELS: Record<string, string> = {
   govde: "Gövde",
   nevresim: "Nevresim",
   kulp: "Kulp",
+  govde_ahsap: "Ahşap gövde",
+  kapi: "Kapaklar",
   batarya: "Batarya",
   hali: "Renk",
   kumas: "Kumaş",

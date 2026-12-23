@@ -3,6 +3,7 @@ import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
 import { lazy, Suspense, useEffect, useMemo } from "react";
 import { AgXToneMapping } from "three";
+import { withFinishes } from "@/features/decor/decor";
 import { CaptureHook } from "@/features/export/screenshot";
 import { FurnitureLayer } from "@/features/furniture/FurnitureLayer";
 import { useFurnitureStore } from "@/features/furniture/furnitureStore";
@@ -66,6 +67,9 @@ export function Viewer({ plan, cameraPreset, initialPose }: ViewerProps) {
     [floor, cameraPreset, initialPose],
   );
   const height = plan.settings.defaultWallHeight;
+  // Only the house is rebuilt in another decor style: the camera must not start over.
+  const finishes = useFurnitureStore((s) => s.finishes);
+  const dressed = useMemo(() => withFinishes(floor, finishes), [floor, finishes]);
 
   return (
     <Canvas
@@ -106,7 +110,7 @@ export function Viewer({ plan, cameraPreset, initialPose }: ViewerProps) {
         {plan.source.model ? (
           <ModelHouse info={plan.source.model} />
         ) : (
-          <House floor={floor} wallHeight={height} showCeiling={mode === "walk" && walkReady} />
+          <House floor={dressed} wallHeight={height} showCeiling={mode === "walk" && walkReady} />
         )}
         <FurnitureLayer
           floor={floor}

@@ -24,7 +24,7 @@
     },
     "kumas_lacivert": {
       "name": "Lacivert kumaş",
-      "color": "#3b4a6b",
+      "color": "#28334d",
       "tint": true
     },
     "kumas_yesil": {
@@ -112,7 +112,7 @@
     },
     "hali_kiremit": {
       "name": "Kiremit",
-      "color": "#8e4f3a",
+      "color": "#74392a",
       "roughness": 0.95
     },
     "hali_gri": {
@@ -1760,9 +1760,23 @@
       },
       "placement": "floor",
       "snapToWall": true,
-      "materialSlots": {},
+      "materialSlots": {
+        "govde_ahsap": [
+          "ahsap_ceviz",
+          "ahsap_acik",
+          "lake_beyaz",
+          "lake_siyah"
+        ],
+        "kapi": [
+          "lake_adacayi",
+          "lake_beyaz",
+          "renk_mese",
+          "renk_ceviz",
+          "lake_antrasit"
+        ]
+      },
       "triangles": 864,
-      "bytes": 48368,
+      "bytes": 48504,
       "license": "CC0",
       "source": "ev3d (tools/blender/procedural_furniture.py)",
       "authors": [
@@ -1786,9 +1800,23 @@
       },
       "placement": "floor",
       "snapToWall": true,
-      "materialSlots": {},
+      "materialSlots": {
+        "govde_ahsap": [
+          "ahsap_ceviz",
+          "ahsap_acik",
+          "lake_beyaz",
+          "lake_siyah"
+        ],
+        "kapi": [
+          "lake_adacayi",
+          "lake_beyaz",
+          "renk_mese",
+          "renk_ceviz",
+          "lake_antrasit"
+        ]
+      },
       "triangles": 756,
-      "bytes": 47148,
+      "bytes": 47288,
       "license": "CC0",
       "source": "ev3d (tools/blender/procedural_furniture.py)",
       "authors": [
@@ -1813,9 +1841,23 @@
       },
       "placement": "floor",
       "snapToWall": true,
-      "materialSlots": {},
+      "materialSlots": {
+        "govde_ahsap": [
+          "ahsap_ceviz",
+          "ahsap_acik",
+          "lake_beyaz",
+          "lake_siyah"
+        ],
+        "kapi": [
+          "lake_adacayi",
+          "lake_beyaz",
+          "renk_mese",
+          "renk_ceviz",
+          "lake_antrasit"
+        ]
+      },
       "triangles": 432,
-      "bytes": 42176,
+      "bytes": 41212,
       "license": "CC0",
       "source": "ev3d (tools/blender/procedural_furniture.py)",
       "authors": [
@@ -1875,7 +1917,14 @@
       },
       "placement": "floor",
       "snapToWall": true,
-      "materialSlots": {},
+      "materialSlots": {
+        "govde_ahsap": [
+          "ahsap_ceviz",
+          "ahsap_acik",
+          "lake_beyaz",
+          "lake_siyah"
+        ]
+      },
       "triangles": 648,
       "bytes": 44932,
       "license": "CC0",

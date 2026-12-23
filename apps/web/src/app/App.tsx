@@ -6,6 +6,8 @@ import { FurniturePanel } from "@/features/furniture/FurniturePanel";
 import { useFurnitureStore } from "@/features/furniture/furnitureStore";
 import { CATALOG_DRAG_TYPE, placeFromCatalog } from "@/features/furniture/placement";
 import { useFurnitureShortcuts } from "@/features/furniture/useFurnitureShortcuts";
+import { withFinishes, type Finishes } from "@/features/decor/decor";
+import { DecorMenu } from "@/features/decor/DecorMenu";
 import { ExportMenu } from "@/features/export/ExportMenu";
 import { PhotoPanel } from "@/features/photo/PhotoPanel";
 import { captureThumbnail, currentView } from "@/features/projects/capture";
@@ -291,9 +293,14 @@ function restoreView(view: ViewState | null) {
   if (view && view.timeOfDay !== null && !initialParams.has("time")) s.setTimeOfDay(view.timeOfDay);
 }
 
-const withFurniture = (plan: Plan, furniture: FurnitureInstance[]): Plan => ({
+/** The plan with the furniture and the decor style as edited in 3D. */
+const withEdits = (
+  plan: Plan,
+  furniture: FurnitureInstance[],
+  finishes: Finishes | null,
+): Plan => ({
   ...plan,
-  floors: plan.floors.map((f, i) => (i === 0 ? { ...f, furniture } : f)),
+  floors: plan.floors.map((f, i) => (i === 0 ? { ...withFinishes(f, finishes), furniture } : f)),
 });
 
 function ViewerScreen({
@@ -345,8 +352,8 @@ function ViewerScreen({
   useEffect(() => {
     if (!plan) return;
     latest.current = plan;
-    useFurnitureStore.getState().load(plan.floors[0]!.furniture, (furniture) => {
-      latest.current = withFurniture(plan, furniture);
+    useFurnitureStore.getState().load(plan.floors[0]!.furniture, (furniture, finishes) => {
+      latest.current = withEdits(plan, furniture, finishes);
       saver.current?.schedule({ plan: latest.current, thumbnail });
     });
   }, [plan]);
@@ -428,6 +435,9 @@ function ViewerScreen({
             >
               Eşyalar
             </Button>
+          )}
+          {ready && editing && !state.plan.source.model && (
+            <DecorMenu floor={state.plan.floors[0]!} />
           )}
           {ready && !photo && !show && <ModeSwitcher />}
           {ready && !qa && mode !== "walk" && !photo && !show && (
