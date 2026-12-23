@@ -18,6 +18,7 @@ import { FpsMeter } from "./FpsMeter";
 import { groundMaterial, onTexturesLoaded } from "./house/materials";
 import { initTextureLibrary } from "./house/textureLibrary";
 import { Lighting } from "./lighting/Lighting";
+import { Precompile } from "./Precompile";
 import { fpsBounds, QUALITY_PROFILES } from "./quality/qualityProfiles";
 
 // Rapier (WASM) is loaded only when the user starts walking.
@@ -97,6 +98,7 @@ export function Viewer({ plan, cameraPreset, initialPose }: ViewerProps) {
       )}
       {stats && <FpsMeter />}
       <TextureInvalidator />
+      <Precompile />
       {/* Everything under "ev3d-export" is the house: GLB export and photo mode use it. */}
       <group name="ev3d-export">
         {plan.source.model ? (

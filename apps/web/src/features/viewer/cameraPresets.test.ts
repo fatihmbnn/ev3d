@@ -57,6 +57,22 @@ describe("walkSpawn", () => {
     expect(walkSpawn(floor, { x: 8.75, z: 7 }, { x: -1, z: 0 }).yaw).toBeCloseTo(Math.PI / 2, 9);
   });
 
+  it("does not start in front of a wall or inside furniture", () => {
+    const hall = floor.rooms.find((r) => r.type === "hall")!;
+    const s = walkSpawn(floor, { x: 6.7, z: 4.3 }, { x: 0, z: -1 });
+    expect(pointInPolygon({ x: s.x, y: s.z }, hall.polygon)).toBe(true);
+    // Along the hall (it runs east-west), not at its long wall 0.7 m away.
+    expect(Math.abs(Math.sin(s.yaw))).toBeGreaterThan(0.9);
+    const table = [
+      { x: 7.7, y: 6 },
+      { x: 9.8, y: 6 },
+      { x: 9.8, y: 8 },
+      { x: 7.7, y: 8 },
+    ];
+    const k = walkSpawn(floor, { x: 8.75, z: 7 }, { x: 0, z: -1 }, [table]);
+    expect(pointInPolygon({ x: k.x, y: k.z }, table)).toBe(false);
+  });
+
   it("falls back to the living room when the target is outside", () => {
     const s = walkSpawn(floor, { x: -20, z: -20 }, { x: 0, z: -1 });
     const salon = floor.rooms.find((r) => r.type === "living")!;

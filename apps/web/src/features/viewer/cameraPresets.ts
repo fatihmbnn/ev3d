@@ -1,11 +1,17 @@
 import {
+  dot,
   insetRoomPolygon,
+  lineIntersection,
   labelPoint,
   lerp,
   pointInPolygon,
+  pointSegmentDistance,
+  sub,
   floorBounds,
+  standingSpot,
   type Floor,
   type RoomType,
+  type Vec2,
 } from "@ev3d/plan-core";
 
 export const EYE_HEIGHT = 1.65;
@@ -73,14 +79,45 @@ export function walkSpawn(
   floor: Floor,
   target: { x: number; z: number },
   viewDir: { x: number; z: number },
+  /** Footprints of the furniture in the way. */
+  obstacles: readonly (readonly Vec2[])[] = [],
 ): { x: number; z: number; yaw: number } {
   const p = { x: target.x, y: target.z };
   const room =
     floor.rooms.find((r) => pointInPolygon(p, r.polygon)) ??
     floor.rooms.find((r) => r.type === "living") ??
     floor.rooms[0];
-  const spot = room ? labelPoint(insetRoomPolygon(room.polygon, floor.walls)) : p;
+  const inside = room && insetRoomPolygon(room.polygon, floor.walls);
+  const spot = inside ? standingSpot(inside, obstacles, labelPoint(inside)) : p;
   const len = Math.hypot(viewDir.x, viewDir.z);
   const yaw = len < 1e-6 ? 0 : Math.atan2(-viewDir.x / len, -viewDir.z / len);
-  return { x: spot.x, z: spot.y, yaw };
+  return { x: spot.x, z: spot.y, yaw: inside ? openYaw(inside, spot, yaw) : yaw };
+}
+
+/** Nobody wants to start with a wall right in front of them. */
+const MIN_VIEW = 1.9;
+
+/** The wanted heading, or the most open one close to it when that faces a near wall. */
+function openYaw(room: readonly Vec2[], from: Vec2, wanted: number): number {
+  const view = (yaw: number) => {
+    const dir = { x: -Math.sin(yaw), y: -Math.cos(yaw) };
+    let near = Infinity;
+    room.forEach((a, i) => {
+      const b = room[(i + 1) % room.length]!;
+      const hit = lineIntersection(from, dir, a, sub(b, a));
+      if (!hit || pointSegmentDistance(hit, a, b).dist > 1e-6) return;
+      const d = dot(sub(hit, from), dir);
+      if (d > 0) near = Math.min(near, d);
+    });
+    return near;
+  };
+  if (view(wanted) >= MIN_VIEW) return wanted;
+  let best = wanted;
+  let bestScore = -Infinity;
+  for (let i = 0; i < 24; i++) {
+    const yaw = wanted + (i * Math.PI) / 12;
+    const score = Math.min(view(yaw), 5) + Math.cos(yaw - wanted);
+    if (score > bestScore) [best, bestScore] = [yaw, score];
+  }
+  return Math.atan2(Math.sin(best), Math.cos(best));
 }

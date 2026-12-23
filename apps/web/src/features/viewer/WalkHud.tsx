@@ -26,6 +26,7 @@ export function WalkHud() {
           onClick={toggleNearDoor}
           className={`absolute top-[58%] left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-3 py-1.5 text-sm text-white shadow ${touch ? "pointer-events-auto" : ""}`}
           data-testid="door-hint"
+          data-door={door.id}
         >
           {!touch && <kbd className="mr-1.5 rounded bg-white/25 px-1.5 font-sans text-xs">E</kbd>}
           {door.open ? "Kapıyı kapat" : "Kapıyı aç"}

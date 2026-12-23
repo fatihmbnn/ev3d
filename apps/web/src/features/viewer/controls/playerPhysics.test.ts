@@ -6,9 +6,13 @@ import {
   CAPSULE_CENTER,
   CAPSULE_HALF_HEIGHT,
   configureController,
+  easeVelocity,
+  headBob,
   moveDelta,
   PLAYER,
   stepCharacter,
+  stridePhase,
+  walkFrame,
   yQuat,
 } from "./playerPhysics";
 
@@ -82,6 +86,47 @@ describe("walking through the sample house (Rapier)", () => {
     return p;
   }
 
+  it("moves evenly on a 144 Hz screen and stops at furniture", () => {
+    const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+    world.createCollider(RAPIER.ColliderDesc.cuboid(50, 0.05, 50).setTranslation(0, -0.05, 0));
+    // A sofa across the way, 4 m ahead.
+    world.createCollider(RAPIER.ColliderDesc.cuboid(1, 0.4, 0.45).setTranslation(0, 0.4, -4));
+    const position = { x: 0, y: CAPSULE_CENTER + 0.01, z: 0 };
+    const body = world.createRigidBody(
+      RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, position.y, 0),
+    );
+    const collider = world.createCollider(
+      RAPIER.ColliderDesc.capsule(CAPSULE_HALF_HEIGHT, PLAYER.radius),
+      body,
+    );
+    const controller = configureController(world.createCharacterController(PLAYER.skin));
+    world.step();
+    const dt = 1 / 144;
+    const state = { vy: 0 };
+    const steps: number[] = [];
+    let clock = 0;
+    for (let t = 0; t < 4; t += dt) {
+      // Physics runs at its own 60 Hz.
+      for (clock += dt; clock >= 1 / 60; clock -= 1 / 60) world.step();
+      const m = walkFrame(
+        world,
+        controller,
+        body,
+        collider,
+        position,
+        moveDelta({ forward: 1, right: 0 }, 0, dt),
+        state,
+        dt,
+      );
+      if (t > 0.1 && t < 1.8) steps.push(-m.z);
+      expect(body.translation().z).toBeCloseTo(position.z, 4);
+    }
+    world.free();
+    expect(Math.max(...steps) - Math.min(...steps)).toBeLessThan(PLAYER.walkSpeed * dt * 0.05);
+    expect(position.z).toBeGreaterThan(-4 + 0.45 + PLAYER.radius - 0.01);
+    expect(position.z).toBeLessThan(-3.1);
+  });
+
   const NORTH = 0; // −Z
   const WEST = Math.PI / 2; // −X
 
@@ -127,5 +172,30 @@ describe("walking through the sample house (Rapier)", () => {
     const p = walk(3, 7, NORTH, 1);
     expect(p.y).toBeGreaterThan(CAPSULE_CENTER - 0.05);
     expect(p.y).toBeLessThan(CAPSULE_CENTER + 0.05);
+  });
+});
+
+describe("getting going and stopping", () => {
+  const run = (hz: number, seconds: number, from: number, to: number) => {
+    let v = { x: from, z: 0 };
+    for (let i = 0; i < Math.round(seconds * hz); i++) v = easeVelocity(v, { x: to, z: 0 }, 1 / hz);
+    return v.x;
+  };
+
+  it("reaches walking speed quickly but not at once, whatever the frame rate", () => {
+    expect(run(60, 0.05, 0, 1.6)).toBeLessThan(0.8);
+    expect(run(60, 0.4, 0, 1.6)).toBeGreaterThan(1.5);
+    expect(run(144, 0.25, 0, 1.6)).toBeCloseTo(run(60, 0.25, 0, 1.6), 1);
+  });
+
+  it("comes to a full stop", () => {
+    expect(run(60, 0.6, 1.6, 0)).toBe(0);
+  });
+
+  it("nods twice per stride and is still when standing", () => {
+    for (const v of Object.values(headBob(1.234, 0))) expect(v).toBeCloseTo(0, 12);
+    expect(headBob(0, 1).up).toBeCloseTo(headBob(Math.PI, 1).up, 9);
+    expect(headBob(0, 1).up).toBeLessThan(headBob(Math.PI / 2, 1).up);
+    expect(stridePhase(0, 1.45, 1.6)).toBeCloseTo(2 * Math.PI, 9);
   });
 });

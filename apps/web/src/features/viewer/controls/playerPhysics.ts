@@ -1,4 +1,9 @@
-import type { Collider, KinematicCharacterController } from "@dimforge/rapier3d-compat";
+import type {
+  Collider,
+  KinematicCharacterController,
+  RigidBody,
+  World,
+} from "@dimforge/rapier3d-compat";
 
 /** Player capsule and movement tuning (meters, seconds). */
 export const PLAYER = {
@@ -82,6 +87,62 @@ export function stepCharacter(
   const m = controller.computedMovement();
   if (controller.computedGrounded()) state.vy = 0;
   return { x: m.x, y: m.y, z: m.z };
+}
+
+/**
+ * One frame of walking. The position is ours, not the physics clock's: the body follows at once,
+ * so the camera moves evenly on screens faster than the 60 Hz physics steps.
+ */
+export function walkFrame(
+  world: Pick<World, "propagateModifiedBodyPositionsToColliders">,
+  controller: KinematicCharacterController,
+  body: RigidBody,
+  collider: Collider,
+  position: { x: number; y: number; z: number },
+  horizontal: { x: number; z: number },
+  state: CharacterState,
+  dt: number,
+): { x: number; y: number; z: number } {
+  const m = stepCharacter(controller, collider, horizontal, state, dt);
+  position.x += m.x;
+  position.y += m.y;
+  position.z += m.z;
+  body.setTranslation(position, true);
+  world.propagateModifiedBodyPositionsToColliders();
+  return m;
+}
+
+/** Seconds to get going and to stop (time constants). */
+const SPEED_UP = 0.1;
+const SLOW_DOWN = 0.07;
+
+/** Eases the velocity towards the wanted one; the result does not depend on the frame rate. */
+export function easeVelocity(
+  v: { x: number; z: number },
+  want: { x: number; z: number },
+  dt: number,
+): { x: number; z: number } {
+  const slower = Math.hypot(want.x, want.z) < Math.hypot(v.x, v.z);
+  const k = 1 - Math.exp(-dt / (slower ? SLOW_DOWN : SPEED_UP));
+  const next = { x: v.x + (want.x - v.x) * k, z: v.z + (want.z - v.z) * k };
+  return Math.hypot(next.x, next.z) < 0.005 && !want.x && !want.z ? { x: 0, z: 0 } : next;
+}
+
+/** Metres covered by a left and a right step. */
+const STRIDE = 1.45;
+
+/** Phase of the walk after covering `metres`; longer strides while running. */
+export const stridePhase = (phase: number, metres: number, speed: number) =>
+  (phase + (metres / (STRIDE * (speed > 2.2 ? 1.35 : 1))) * 2 * Math.PI) % (4 * Math.PI);
+
+/** Movement of the head while walking (metres; roll in radians). `amount` 0 = standing. */
+export function headBob(phase: number, amount: number) {
+  return {
+    // Two footfalls per stride, one swing from side to side.
+    up: -Math.cos(2 * phase) * 0.014 * amount,
+    side: Math.sin(phase) * 0.011 * amount,
+    roll: -Math.sin(phase) * 0.0022 * amount,
+  };
 }
 
 /** Configures a character controller the way the walk mode uses it. */

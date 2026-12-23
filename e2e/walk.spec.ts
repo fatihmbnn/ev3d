@@ -10,8 +10,8 @@ const player = (page: Page) =>
 const teleport = (page: Page, x: number, z: number, yaw: number) =>
   page.evaluate(([x, z, yaw]) => window.__ev3d!.teleport(x!, z!, yaw!), [x, z, yaw]);
 
-async function enterWalk(page: Page) {
-  await page.goto("/?sample=2+1");
+async function enterWalk(page: Page, sample = "2+1") {
+  await page.goto(`/?sample=${sample}`);
   await page.getByRole("button", { name: "Gez" }).click();
   await expect(page.locator('[data-walk-ready="true"]')).toBeAttached({ timeout: 15_000 });
   await expect.poll(() => player(page), { timeout: 20_000 }).not.toBeNull();
@@ -67,6 +67,7 @@ test.describe("walk mode (desktop)", () => {
     await expect.poll(door, { timeout: 10_000 }).toBe(0);
 
     await teleport(page, 7.3, 6.4, 0);
+    await expect(page.getByTestId("door-hint")).toHaveAttribute("data-door", id);
     await expect(page.getByTestId("door-hint")).toContainText("Kapıyı aç");
     await page.keyboard.press("KeyE");
     await expect(page.getByTestId("door-hint")).toContainText("Kapıyı kapat");
@@ -80,6 +81,19 @@ test.describe("walk mode (desktop)", () => {
     expect(await door()).toBeGreaterThan(0.4);
     await teleport(page, 9, 6.5, 0);
     await expect.poll(door, { timeout: 10_000 }).toBe(0);
+  });
+
+  test("furniture stands in the way, but no room is closed off", async ({ page }) => {
+    await enterWalk(page, "2+1-esyali");
+    // The bed of the first bedroom reaches from x = 0.13 to 2.24 at z = 1.6.
+    await teleport(page, 3, 1.6, Math.PI / 2);
+    await page.waitForTimeout(500);
+    await page.keyboard.down("KeyW");
+    await page.waitForTimeout(1500);
+    await page.keyboard.up("KeyW");
+    const p = (await player(page))!;
+    expect(p.x).toBeGreaterThan(2.35);
+    expect(p.x).toBeLessThan(2.7);
   });
 
   test("switches to the top view", async ({ page }) => {

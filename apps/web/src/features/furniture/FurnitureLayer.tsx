@@ -11,7 +11,6 @@ import {
   wrapAngle,
   type Floor,
   type FurnitureInstance,
-  type PlacedItem,
   type PlacementContext,
 } from "@ev3d/plan-core";
 import { Html, Line } from "@react-three/drei";
@@ -31,6 +30,7 @@ import {
 import { buildupLoading } from "../viewer/buildup/buildup";
 import { loadCatalog, type Catalog, type CatalogItem } from "./catalog";
 import { useFurnitureStore, type Preview } from "./furnitureStore";
+import { toPlaced } from "./placed";
 import { itemMotion } from "./itemMotion";
 import { collidingMaterial, loadModel, variantMaterial, type Model } from "./models";
 import {
@@ -451,22 +451,6 @@ function Selection({
 // ---------------------------------------------------------------------------
 // Dragging and rotating
 // ---------------------------------------------------------------------------
-
-function toPlaced(items: readonly FurnitureInstance[], byId: Map<string, CatalogItem>) {
-  const out: PlacedItem[] = [];
-  for (const f of items) {
-    const spec = byId.get(f.catalogId);
-    if (spec)
-      out.push({
-        id: f.id,
-        position: f.position,
-        rotationY: f.rotationY,
-        scale: f.scale,
-        spec: stretchedSpec(spec, f.stretch),
-      });
-  }
-  return out;
-}
 
 function useDrag({
   catalog,

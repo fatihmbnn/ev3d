@@ -11,7 +11,6 @@ import {
   doorTarget,
   doorValue,
   moveDoor,
-  resetDoors,
   useDoorHint,
   type Door,
   type Walker,
@@ -43,20 +42,14 @@ export function WalkDoors({
   const waiting = useRef(new Set<string>());
 
   useEffect(() => {
-    if (!active) return;
     const [opened, pending] = [auto.current, waiting.current];
-    for (const d of doors)
-      if (!walkerRef.current || canClose(d, walkerRef.current)) moveDoor(d.id, 0);
-      else opened.add(d.id);
     return () => {
       opened.clear();
       pending.clear();
       toggles.clear();
       useDoorHint.setState({ near: null });
-      // The maket shows the doors as drawn.
-      resetDoors();
     };
-  }, [doors, active, walkerRef]);
+  }, []);
 
   useFrame(() => {
     const w = walkerRef.current;

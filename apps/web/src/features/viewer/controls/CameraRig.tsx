@@ -3,6 +3,7 @@ import { CameraControls, CameraControlsImpl } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import { Vector3, type PerspectiveCamera } from "three";
+import { occupiedPlaces } from "@/features/furniture/obstacles";
 import { useViewerStore, type ViewMode } from "@/store/viewerStore";
 import {
   cameraPose,
@@ -12,8 +13,12 @@ import {
   walkSpawn,
   type CameraPose,
 } from "../cameraPresets";
+import { listDoors, moveDoor } from "../house/doors";
+import { walkInput } from "./walkInput";
 
 const { ACTION } = CameraControlsImpl;
+/** Degrees the lens opens while running. */
+const SPRINT_FOV = 5;
 
 interface CameraRigProps {
   floor: Floor;
@@ -106,6 +111,11 @@ export function CameraRig({ floor, initialPose, span }: CameraRigProps) {
     }
     configure(c, mode, span);
 
+    // Walking starts with the doors shut. They close while the camera flies in, so that no leaf
+    // swings past the eyes on arrival; the maket shows them as drawn again.
+    if (mode === "walk" || prev === "walk")
+      for (const d of listDoors(floor)) moveDoor(d.id, mode === "walk" ? 0 : 1);
+
     if (mode === "orbit") {
       const pose = cameraPose(floor, "maket-kd");
       void c.setLookAt(...pose.position, ...pose.target, true);
@@ -117,7 +127,12 @@ export function CameraRig({ floor, initialPose, span }: CameraRigProps) {
     } else {
       const target = c.getTarget(new Vector3());
       const dir = camera.getWorldDirection(new Vector3());
-      const spawn = walkSpawn(floor, { x: target.x, z: target.z }, { x: dir.x, z: dir.z });
+      const spawn = walkSpawn(
+        floor,
+        { x: target.x, z: target.z },
+        { x: dir.x, z: dir.z },
+        occupiedPlaces(floor),
+      );
       useViewerStore.getState().setSpawn(spawn);
       const ahead = { x: spawn.x - Math.sin(spawn.yaw), z: spawn.z - Math.cos(spawn.yaw) };
       walkTarget.current = new Vector3(spawn.x, EYE_HEIGHT, spawn.z);
@@ -150,7 +165,7 @@ export function CameraRig({ floor, initialPose, span }: CameraRigProps) {
       useViewerStore.getState().setWalkReady(true);
     }
     if (mode !== "walk") walkTarget.current = null;
-    const target = MODE_FOV[mode];
+    const target = MODE_FOV[mode] + (mode === "walk" ? walkInput.sprint * SPRINT_FOV : 0);
     let changed = false;
     if (Math.abs(cam.fov - target) > 0.01) {
       cam.fov += (target - cam.fov) * Math.min(1, dt * 5);

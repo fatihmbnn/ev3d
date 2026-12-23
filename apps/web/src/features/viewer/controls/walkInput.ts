@@ -10,6 +10,8 @@ export const walkInput = {
   /** Accumulated look deltas in radians since the last frame. */
   lookYaw: 0,
   lookPitch: 0,
+  /** 0 … 1: how much the player is running; opens the lens a little. */
+  sprint: 0,
 };
 
 export const MOUSE_SENSITIVITY = 0.0022;
@@ -42,10 +44,11 @@ export function addLook(dxPixels: number, dyPixels: number, sensitivity: number)
   walkInput.lookPitch -= dyPixels * sensitivity;
 }
 
-export function consumeLook(): { yaw: number; pitch: number } {
-  const out = { yaw: walkInput.lookYaw, pitch: walkInput.lookPitch };
-  walkInput.lookYaw = 0;
-  walkInput.lookPitch = 0;
+/** Takes a share of the waiting look movement: all of it for a mouse, a part per frame for touch. */
+export function consumeLook(share = 1): { yaw: number; pitch: number } {
+  const out = { yaw: walkInput.lookYaw * share, pitch: walkInput.lookPitch * share };
+  walkInput.lookYaw -= out.yaw;
+  walkInput.lookPitch -= out.pitch;
   return out;
 }
 
@@ -55,6 +58,7 @@ export function resetWalkInput() {
   walkInput.joyRight = 0;
   walkInput.lookYaw = 0;
   walkInput.lookPitch = 0;
+  walkInput.sprint = 0;
 }
 
 /** Joystick vector (math convention, y up) → forward/right axes, scaled by force. */

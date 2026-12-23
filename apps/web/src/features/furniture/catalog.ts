@@ -38,12 +38,17 @@ export interface Catalog {
 export const CATALOG_URL = "/assets/catalog.json";
 
 let catalog: Promise<Catalog> | null = null;
+let loaded: Catalog | null = null;
+
+/** The catalog if it has been loaded already. */
+export const catalogNow = () => loaded;
 
 export function loadCatalog(): Promise<Catalog> {
   catalog ??= fetch(CATALOG_URL).then((r) => {
     if (!r.ok) throw new Error(`Katalog yüklenemedi (${r.status})`);
     return r.json() as Promise<Catalog>;
   });
+  void catalog.then((c) => (loaded = c)).catch(() => undefined);
   return catalog;
 }
 

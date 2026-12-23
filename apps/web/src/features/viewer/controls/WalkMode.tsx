@@ -1,4 +1,4 @@
-import { wallColliderBoxes, type Floor } from "@ev3d/plan-core";
+import { wallColliderBoxes, type Floor, type WalkObstacle } from "@ev3d/plan-core";
 import { useFrame, useThree } from "@react-three/fiber";
 import {
   CapsuleCollider,
@@ -12,6 +12,8 @@ import {
 } from "@react-three/rapier";
 import type { KinematicCharacterController } from "@dimforge/rapier3d-compat";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { loadCatalog } from "@/features/furniture/catalog";
+import { walkingObstacles } from "@/features/furniture/obstacles";
 import { loadPlanModel, type LoadedModel, type ModelInfo } from "@/features/model/sceneModel";
 import { isTouchDevice, useViewerStore, type WalkSpawn } from "@/store/viewerStore";
 import { doorValue, listDoors, type Walker } from "../house/doors";
@@ -21,10 +23,13 @@ import {
   CAPSULE_CENTER,
   CAPSULE_HALF_HEIGHT,
   configureController,
+  easeVelocity,
   EYE_OFFSET,
+  headBob,
   moveDelta,
   PLAYER,
-  stepCharacter,
+  stridePhase,
+  walkFrame,
 } from "./playerPhysics";
 import {
   addLook,
@@ -50,6 +55,17 @@ export default function WalkMode({ floor, spawn, active, model }: WalkModeProps)
   const boxes = useMemo(() => wallColliderBoxes(floor.walls, floor.openings), [floor]);
   const doors = useMemo(() => (model ? [] : listDoors(floor)), [floor, model]);
   const walkerRef = useRef<Walker | null>(null);
+  // Nothing is moved while walking, so the furniture is read once.
+  const [furniture, setFurniture] = useState<WalkObstacle[]>([]);
+  useEffect(() => {
+    let live = true;
+    loadCatalog()
+      .then(() => live && setFurniture(walkingObstacles(floor)))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [floor]);
   const [mesh, setMesh] = useState<LoadedModel["collider"] | null>(null);
   useEffect(() => {
     if (!model) return;
@@ -69,6 +85,14 @@ export default function WalkMode({ floor, spawn, active, model }: WalkModeProps)
             args={[b.halfExtents.x, b.halfExtents.y, b.halfExtents.z]}
             position={[b.center.x, b.center.y + floor.elevation, b.center.z]}
             rotation={[0, b.rotationY, 0]}
+          />
+        ))}
+        {furniture.map(({ id, box }) => (
+          <CuboidCollider
+            key={id}
+            args={[box.halfExtents.x, box.halfExtents.y, box.halfExtents.z]}
+            position={[box.center.x, box.center.y + floor.elevation, box.center.z]}
+            rotation={[0, box.rotationY, 0]}
           />
         ))}
         {mesh && <TrimeshCollider args={[mesh.vertices, mesh.indices]} />}
@@ -110,6 +134,9 @@ function Player({
   const camera = useThree((s) => s.camera);
   const look = useRef({ yaw: spawn.yaw, pitch: 0 });
   const vertical = useRef({ vy: 0 });
+  const position = useRef({ x: spawn.x, y: elevation + CAPSULE_CENTER + PLAYER.skin, z: spawn.z });
+  const velocity = useRef({ x: 0, z: 0 });
+  const gait = useRef({ phase: 0, amount: 0 });
   const frames = useRef(0);
 
   // Created in an effect (not useMemo) so StrictMode's mount/unmount/mount gets a live one.
@@ -175,11 +202,14 @@ function Player({
     if (!import.meta.env.DEV) return;
     window.__ev3d = {
       player: () => {
-        const p = body.current?.translation();
-        return p ? { x: p.x, y: p.y, z: p.z, yaw: look.current.yaw } : null;
+        const p = position.current;
+        return body.current ? { x: p.x, y: p.y, z: p.z, yaw: look.current.yaw } : null;
       },
       teleport: (x, z, yaw) => {
-        body.current?.setTranslation({ x, y: elevation + CAPSULE_CENTER + 0.01, z }, true);
+        position.current = { x, y: elevation + CAPSULE_CENTER + PLAYER.skin, z };
+        body.current?.setTranslation(position.current, true);
+        world.propagateModifiedBodyPositionsToColliders();
+        velocity.current = { x: 0, z: 0 };
         look.current = { yaw, pitch: 0 };
         vertical.current.vy = 0;
       },
@@ -190,8 +220,10 @@ function Player({
     return () => {
       delete window.__ev3d;
     };
-  }, [elevation]);
+  }, [elevation, world]);
 
+  const calm = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)").matches, []);
+  const touch = useMemo(() => isTouchDevice(), []);
   useFrame((_, delta) => {
     const b = body.current;
     const col = collider.current;
@@ -199,24 +231,37 @@ function Player({
     if (!b || !col || !ctrl || !active) return;
     frames.current++;
     const dt = Math.min(delta, 0.05);
-    const l = consumeLook();
+    const l = consumeLook(touch ? 1 - Math.exp(-dt / 0.045) : 1);
     look.current.yaw += l.yaw;
     look.current.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, look.current.pitch + l.pitch));
     const axes = inputAxes(walkInput.keys, walkInput.joyForward, walkInput.joyRight);
     // The wanted speed, not the achieved one: a closed door in the way must still open.
-    const want = moveDelta(axes, look.current.yaw, dt);
-    const m = stepCharacter(ctrl, col, want, vertical.current, dt);
-    const p = b.translation();
-    walkerRef.current = {
-      x: p.x + m.x,
-      z: p.z + m.z,
-      vx: want.x / Math.max(dt, 1e-3),
-      vz: want.z / Math.max(dt, 1e-3),
-      yaw: look.current.yaw,
-    };
-    b.setNextKinematicTranslation({ x: p.x + m.x, y: p.y + m.y, z: p.z + m.z });
-    camera.position.set(p.x + m.x, p.y + m.y + EYE_OFFSET, p.z + m.z);
-    camera.rotation.set(look.current.pitch, look.current.yaw, 0, "YXZ");
+    const yaw = look.current.yaw;
+    const want = moveDelta(axes, yaw, 1);
+    const v = easeVelocity(velocity.current, want, dt);
+    const p = position.current;
+    const m = walkFrame(world, ctrl, b, col, p, { x: v.x * dt, z: v.z * dt }, vertical.current, dt);
+    walkerRef.current = { x: p.x, z: p.z, vx: want.x, vz: want.z, yaw };
+
+    // Speed lost at a wall is gone; walking on from there starts gently again.
+    const moved = Math.hypot(m.x, m.z);
+    const speed = moved / Math.max(dt, 1e-3);
+    const blocked = speed < Math.hypot(v.x, v.z) * 0.7;
+    velocity.current = blocked ? { x: m.x / dt, z: m.z / dt } : v;
+
+    const g = gait.current;
+    const ease = 1 - Math.exp(-dt / 0.15);
+    g.amount += ((calm ? 0 : Math.min(speed / PLAYER.walkSpeed, 1.6)) - g.amount) * ease;
+    g.phase = stridePhase(g.phase, moved, speed);
+    const run = Math.max(0, (speed - PLAYER.walkSpeed) / (PLAYER.runSpeed - PLAYER.walkSpeed));
+    walkInput.sprint += ((calm ? 0 : Math.min(run, 1)) - walkInput.sprint) * ease;
+    const bob = headBob(g.phase, g.amount);
+    camera.position.set(
+      p.x + Math.cos(yaw) * bob.side,
+      p.y + EYE_OFFSET + bob.up,
+      p.z - Math.sin(yaw) * bob.side,
+    );
+    camera.rotation.set(look.current.pitch, yaw, bob.roll, "YXZ");
   });
 
   return (
@@ -224,7 +269,7 @@ function Player({
       ref={body}
       type="kinematicPosition"
       colliders={false}
-      position={[spawn.x, elevation + CAPSULE_CENTER + 0.01, spawn.z]}
+      position={[spawn.x, elevation + CAPSULE_CENTER + PLAYER.skin, spawn.z]}
       enabledRotations={[false, false, false]}
     >
       <CapsuleCollider ref={collider} args={[CAPSULE_HALF_HEIGHT, PLAYER.radius]} />
