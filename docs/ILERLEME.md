@@ -118,6 +118,7 @@ Her özellik ayrı commit, tek başına geri alınabilir.
 - **2D editörde eşya** (`c9e96db`): sembol olarak görünüyor; taşıma, döndürme, silme ve geri alma var. Yeni eşya hâlâ 3D'de ekleniyor.
 - **Dekor stilleri** (`4bf5b0d`): "Stil" tüm evi tek adımda giydiriyor, Ctrl+Z ile geri alınıyor.
 - **Başka çizim tarzlarında eşya tanıma:** ilan görseli, el çizimi ve tarama (`baccece`). Uygulamada broşürle birlikte dört eşyalı planda 134 çizilmiş eşyanın 133'ü tanınıyor, fazladan eşya yok. Ayrıntı `tests/fixtures/plans/RAPOR.md`.
+- **Kullanıcının gerçek planı** gece sonundaki kodla yeniden ölçüldü (uygulama yolu, yerel model açık, 197 sn): 14/14 oda, 15/15 kapı, 4/4 pencere.
 - **Telefon düzeni:** 3D ekranın bütün düğmeleri dik ve yatay telefonda erişilebilir.
 - **Görsel QA:** 4 kamera + gece, onaylı baseline ile aynı (en fazla %0,01 fark).
 
