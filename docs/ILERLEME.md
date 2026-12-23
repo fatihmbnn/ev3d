@@ -106,7 +106,7 @@
 - Broşür planı (`10-brosur-3-1`, sentetik): 13/13 duvar, 13/13 kapı/pencere, 8/8 oda, 39/39 eşya; tarayıcıda uçtan uca test ediliyor (`e2e/import.spec.ts`).
 - Kullanıcının gerçek planı (uygulama yolu, yerel model açık, ~3 dk): **14/14 oda** (ad + alan + kaplama), **15/15 kapı, 4/4 pencere**, 14 eşya sembolü. Rapor `tests/fixtures/real/RAPOR.md`.
 - Sentetik set: temiz planlarda 53/53 duvar, fazla duvar yok. 50 eşyalı sahne orta profilde 60 FPS, 144 çizim çağrısı.
-- Görsel QA: 4 kamera + gece incelendi, hata yok. Görünüm bilerek değişti (%8–30 piksel farkı); `tests/visual/baseline/` kullanıcı onayı bekliyor.
+- Görsel QA: 4 kamera + gece incelendi, hata yok. Görünüm bilerek değişti (%8–30 piksel farkı); `tests/visual/baseline/` 2026-12-23'te kullanıcı onayıyla yenilendi.
 
 ## Açık sorunlar
 - Eşya tanıma yalnız sentetik broşür planında ve bir gerçek CAD planında ölçüldü. Başka çizim tarzlarında (ilan görselleri, elle çizim) bazı semboller kaçabilir; kaçan oda "Boş odaları döşe" ile doldurulur ama eşyalar çizimdeki yerinde olmaz.
