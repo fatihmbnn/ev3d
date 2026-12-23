@@ -6,6 +6,7 @@ import {
   CAPSULE_CENTER,
   CAPSULE_HALF_HEIGHT,
   configureController,
+  easeHeight,
   easeVelocity,
   headBob,
   moveDelta,
@@ -127,6 +128,41 @@ describe("walking through the sample house (Rapier)", () => {
     expect(position.z).toBeLessThan(-3.1);
   });
 
+  it("never lifts the walker on a level floor, whatever stands in the way", () => {
+    const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+    world.createCollider(RAPIER.ColliderDesc.cuboid(50, 0.05, 50).setTranslation(0, -0.05, 0));
+    // A low pouf, a box to step on and a cupboard around the start.
+    for (const [x, z, h] of [
+      [0, -1.2, 0.27],
+      [1.2, 0, 0.1],
+      [-1.2, 0, 2],
+    ] as const)
+      world.createCollider(RAPIER.ColliderDesc.cuboid(0.4, h / 2, 0.4).setTranslation(x, h / 2, z));
+    const y = CAPSULE_CENTER + PLAYER.skin;
+    const position = { x: 0, y, z: 0 };
+    const body = world.createRigidBody(
+      RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, y, 0),
+    );
+    const collider = world.createCollider(
+      RAPIER.ColliderDesc.capsule(CAPSULE_HALF_HEIGHT, PLAYER.radius),
+      body,
+    );
+    const controller = configureController(world.createCharacterController(PLAYER.skin), true);
+    world.step();
+    const dt = 1 / 180;
+    const state = { vy: 0, flat: true };
+    let longest = 0;
+    for (let i = 0; i < 12 / dt; i++) {
+      const d = moveDelta({ forward: 1, right: 0 }, Math.floor(i * dt) * 1.3, dt);
+      const m = walkFrame(world, controller, body, collider, position, d, state, dt);
+      longest = Math.max(longest, Math.hypot(m.x, m.z));
+      expect(position.y).toBe(y);
+    }
+    world.free();
+    // No push sideways either: never further than one step per frame.
+    expect(longest).toBeLessThan(PLAYER.walkSpeed * dt * 1.05);
+  });
+
   const NORTH = 0; // −Z
   const WEST = Math.PI / 2; // −X
 
@@ -197,5 +233,16 @@ describe("getting going and stopping", () => {
     expect(headBob(0, 1).up).toBeCloseTo(headBob(Math.PI, 1).up, 9);
     expect(headBob(0, 1).up).toBeLessThan(headBob(Math.PI / 2, 1).up);
     expect(stridePhase(0, 1.45, 1.6)).toBeCloseTo(2 * Math.PI, 9);
+  });
+});
+
+describe("easeHeight", () => {
+  it("climbs a step over several frames and follows a fall at once", () => {
+    const first = easeHeight(1, 1.12, 1 / 60);
+    expect(first - 1).toBeLessThan(0.03);
+    let h = 1;
+    for (let i = 0; i < 30; i++) h = easeHeight(h, 1.12, 1 / 60);
+    expect(h).toBeCloseTo(1.12, 2);
+    expect(easeHeight(3, 1, 1 / 60)).toBe(1);
   });
 });

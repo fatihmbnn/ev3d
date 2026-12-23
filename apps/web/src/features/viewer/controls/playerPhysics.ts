@@ -65,6 +65,11 @@ export const yQuat = (theta: number) => ({
 export interface CharacterState {
   /** Vertical speed in m/s (negative = falling). */
   vy: number;
+  /**
+   * The floor is level everywhere, as in every drawn house: the body never goes up or down.
+   * Otherwise the controller lifts it for a few frames at walls and furniture.
+   */
+  flat?: boolean;
 }
 
 /**
@@ -78,6 +83,11 @@ export function stepCharacter(
   state: CharacterState,
   dt: number,
 ): { x: number; y: number; z: number } {
+  if (state.flat) {
+    controller.computeColliderMovement(collider, { x: horizontal.x, y: 0, z: horizontal.z });
+    const { x, z } = controller.computedMovement();
+    return { x, y: 0, z };
+  }
   state.vy = Math.max(state.vy - PLAYER.gravity * dt, -20);
   controller.computeColliderMovement(collider, {
     x: horizontal.x,
@@ -145,10 +155,18 @@ export function headBob(phase: number, amount: number) {
   };
 }
 
+/** Seconds the eyes take to follow a step or a slope in an imported model. */
+const STEP_EASE = 0.08;
+
+/** Eye height above uneven ground: steps are climbed smoothly, falls and teleports followed at once. */
+export const easeHeight = (eye: number, body: number, dt: number) =>
+  Math.abs(body - eye) > 0.5 ? body : eye + (body - eye) * (1 - Math.exp(-dt / STEP_EASE));
+
 /** Configures a character controller the way the walk mode uses it. */
-export function configureController(controller: KinematicCharacterController) {
+export function configureController(controller: KinematicCharacterController, flat = false) {
   controller.setUp({ x: 0, y: 1, z: 0 });
   controller.setSlideEnabled(true);
+  if (flat) return controller;
   controller.enableSnapToGround(0.1);
   controller.enableAutostep(0.12, 0.2, false);
   controller.setMaxSlopeClimbAngle((45 * Math.PI) / 180);

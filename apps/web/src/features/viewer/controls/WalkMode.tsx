@@ -23,6 +23,7 @@ import {
   CAPSULE_CENTER,
   CAPSULE_HALF_HEIGHT,
   configureController,
+  easeHeight,
   easeVelocity,
   EYE_OFFSET,
   headBob,
@@ -35,9 +36,13 @@ import {
   addLook,
   consumeLook,
   inputAxes,
+  lockPointer,
+  LookFilter,
   MAX_PITCH,
+  MOUSE_EASE,
   MOUSE_SENSITIVITY,
   resetWalkInput,
+  TOUCH_EASE,
   walkInput,
 } from "./walkInput";
 
@@ -98,7 +103,13 @@ export default function WalkMode({ floor, spawn, active, model }: WalkModeProps)
         {mesh && <TrimeshCollider args={[mesh.vertices, mesh.indices]} />}
       </RigidBody>
       <WalkDoors doors={doors} elevation={floor.elevation} walkerRef={walkerRef} active={active} />
-      <Player spawn={spawn} elevation={floor.elevation} active={active} walkerRef={walkerRef} />
+      <Player
+        spawn={spawn}
+        elevation={floor.elevation}
+        flat={!model}
+        active={active}
+        walkerRef={walkerRef}
+      />
     </Physics>
   );
 }
@@ -119,11 +130,14 @@ declare global {
 function Player({
   spawn,
   elevation,
+  flat,
   active,
   walkerRef,
 }: {
   spawn: WalkSpawn;
   elevation: number;
+  /** A drawn house has one level floor; an imported model may have steps and slopes. */
+  flat: boolean;
   active: boolean;
   /** Position and speed for the doors. */
   walkerRef: RefObject<Walker | null>;
@@ -133,8 +147,9 @@ function Player({
   const { world } = useRapier();
   const camera = useThree((s) => s.camera);
   const look = useRef({ yaw: spawn.yaw, pitch: 0 });
-  const vertical = useRef({ vy: 0 });
+  const vertical = useRef({ vy: 0, flat });
   const position = useRef({ x: spawn.x, y: elevation + CAPSULE_CENTER + PLAYER.skin, z: spawn.z });
+  const height = useRef(elevation + CAPSULE_CENTER + PLAYER.skin);
   const velocity = useRef({ x: 0, z: 0 });
   const gait = useRef({ phase: 0, amount: 0 });
   const frames = useRef(0);
@@ -142,19 +157,20 @@ function Player({
   // Created in an effect (not useMemo) so StrictMode's mount/unmount/mount gets a live one.
   const controller = useRef<KinematicCharacterController | null>(null);
   useEffect(() => {
-    const c = configureController(world.createCharacterController(PLAYER.skin));
+    const c = configureController(world.createCharacterController(PLAYER.skin), flat);
     controller.current = c;
     return () => {
       controller.current = null;
       world.removeCharacterController(c);
     };
-  }, [world]);
+  }, [world, flat]);
 
   // Keyboard, pointer-lock mouse look and ESC.
   useEffect(() => {
     resetWalkInput();
     const canvas = useViewerStore.getState().canvas;
     let locked = false;
+    const filter = new LookFilter();
     const down = (e: KeyboardEvent) => {
       if (e.code === "Escape") {
         useViewerStore.getState().setMode("orbit");
@@ -165,9 +181,9 @@ function Player({
     };
     const up = (e: KeyboardEvent) => walkInput.keys.delete(e.code);
     const move = (e: MouseEvent) => {
-      if (document.pointerLockElement === canvas) {
+      if (document.pointerLockElement !== canvas) return;
+      if (filter.accept(e.movementX, e.movementY, e.timeStamp))
         addLook(e.movementX, e.movementY, MOUSE_SENSITIVITY);
-      }
     };
     const lockChange = () => {
       if (document.pointerLockElement === canvas) locked = true;
@@ -176,7 +192,7 @@ function Player({
     const click = () => {
       if (isTouchDevice()) return;
       if (document.pointerLockElement === canvas) toggleNearDoor();
-      else canvas?.requestPointerLock()?.catch?.(() => undefined);
+      else if (canvas) lockPointer(canvas);
     };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
@@ -228,10 +244,14 @@ function Player({
     const b = body.current;
     const col = collider.current;
     const ctrl = controller.current;
-    if (!b || !col || !ctrl || !active) return;
+    if (!b || !col || !ctrl || !active) {
+      // Moving the mouse while the camera flies in must not turn the view on arrival.
+      consumeLook();
+      return;
+    }
     frames.current++;
     const dt = Math.min(delta, 0.05);
-    const l = consumeLook(touch ? 1 - Math.exp(-dt / 0.045) : 1);
+    const l = consumeLook(1 - Math.exp(-dt / (touch ? TOUCH_EASE : MOUSE_EASE)));
     look.current.yaw += l.yaw;
     look.current.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, look.current.pitch + l.pitch));
     const axes = inputAxes(walkInput.keys, walkInput.joyForward, walkInput.joyRight);
@@ -255,10 +275,11 @@ function Player({
     g.phase = stridePhase(g.phase, moved, speed);
     const run = Math.max(0, (speed - PLAYER.walkSpeed) / (PLAYER.runSpeed - PLAYER.walkSpeed));
     walkInput.sprint += ((calm ? 0 : Math.min(run, 1)) - walkInput.sprint) * ease;
+    height.current = flat ? p.y : easeHeight(height.current, p.y, dt);
     const bob = headBob(g.phase, g.amount);
     camera.position.set(
       p.x + Math.cos(yaw) * bob.side,
-      p.y + EYE_OFFSET + bob.up,
+      height.current + EYE_OFFSET + bob.up,
       p.z - Math.sin(yaw) * bob.side,
     );
     camera.rotation.set(look.current.pitch, yaw, bob.roll, "YXZ");

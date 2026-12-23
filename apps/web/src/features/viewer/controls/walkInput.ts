@@ -44,7 +44,46 @@ export function addLook(dxPixels: number, dyPixels: number, sensitivity: number)
   walkInput.lookPitch -= dyPixels * sensitivity;
 }
 
-/** Takes a share of the waiting look movement: all of it for a mouse, a part per frame for touch. */
+/** Pixels of one mouse event that need no second look. */
+const PLAIN_MOVE = 120;
+/** A larger event is believed when the one before was at least this share of it. */
+const BUILD_UP = 1 / 6;
+/** Milliseconds after which the mouse counts as resting. */
+const REST = 100;
+
+/**
+ * Browsers now and then report one huge movement while the mouse is locked (the cursor being put
+ * back to the middle, the first event after locking). A hand speeds up over several events, so a
+ * large one out of nowhere, or against the way the mouse was going, is left out.
+ */
+export class LookFilter {
+  private last = { x: 0, y: 0, t: -Infinity };
+
+  accept(dx: number, dy: number, t: number): boolean {
+    const before = t - this.last.t < REST ? this.last : { x: 0, y: 0 };
+    this.last = { x: dx, y: dy, t };
+    const size = Math.hypot(dx, dy);
+    if (size <= PLAIN_MOVE) return true;
+    return before.x * dx + before.y * dy > 0 && Math.hypot(before.x, before.y) >= size * BUILD_UP;
+  }
+}
+
+/**
+ * Locks the mouse for looking around. Raw movement (no pointer acceleration) turns evenly;
+ * where it is not offered the usual lock is used.
+ */
+export function lockPointer(canvas: HTMLCanvasElement): void {
+  const plain = () => void canvas.requestPointerLock()?.catch?.(() => undefined);
+  canvas.requestPointerLock({ unadjustedMovement: true })?.catch?.((e: unknown) => {
+    if (e instanceof DOMException && e.name === "NotSupportedError") plain();
+  });
+}
+
+/** Seconds the view takes to follow. A mouse reports less often than a fast screen draws. */
+export const MOUSE_EASE = 0.012;
+export const TOUCH_EASE = 0.045;
+
+/** Takes a share of the waiting look movement; the rest follows in the next frames. */
 export function consumeLook(share = 1): { yaw: number; pitch: number } {
   const out = { yaw: walkInput.lookYaw * share, pitch: walkInput.lookPitch * share };
   walkInput.lookYaw -= out.yaw;

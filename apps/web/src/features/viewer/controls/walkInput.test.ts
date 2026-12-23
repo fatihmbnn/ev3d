@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { addLook, consumeLook, inputAxes, joystickAxes, resetWalkInput } from "./walkInput";
+import {
+  addLook,
+  consumeLook,
+  inputAxes,
+  joystickAxes,
+  LookFilter,
+  resetWalkInput,
+} from "./walkInput";
 
 describe("inputAxes", () => {
   it("maps WASD and arrows", () => {
@@ -33,5 +40,26 @@ describe("look accumulation", () => {
     addLook(100, -50, 0.01);
     expect(consumeLook()).toEqual({ yaw: -1, pitch: 0.5 });
     expect(consumeLook()).toEqual({ yaw: 0, pitch: 0 });
+  });
+});
+
+describe("LookFilter", () => {
+  /** Accepted events of a run with 8 ms between them. */
+  const run = (moves: [number, number][]) => {
+    const f = new LookFilter();
+    return moves.map(([x, y], i) => f.accept(x, y, i * 8));
+  };
+
+  it("drops a single huge jump and goes on with the movement", () => {
+    expect(run([[6, 0], [7, 1], [-640, 3], [7, 0], [8, 0]])).toEqual([true, true, false, true, true]); // prettier-ignore
+    expect(run([[6, 0], [900, 0], [6, 0]])).toEqual([true, false, true]); // prettier-ignore
+  });
+
+  it("drops a huge first event after locking", () => {
+    expect(run([[480, 200], [3, 0]])).toEqual([false, true]); // prettier-ignore
+  });
+
+  it("keeps a fast flick of the hand", () => {
+    expect(run([[15, 0], [60, 5], [180, 10], [400, 20], [350, 10], [90, 0]])).toEqual(Array(6).fill(true)); // prettier-ignore
   });
 });

@@ -83,6 +83,41 @@ test.describe("walk mode (desktop)", () => {
     await expect.poll(door, { timeout: 10_000 }).toBe(0);
   });
 
+  test("moving the mouse while the camera flies in does not turn the view", async ({ page }) => {
+    await page.goto("/?sample=2+1");
+    await page.waitForFunction(() => "__ev3dRig" in window);
+    // The mouse lock itself needs a real window: only its answer is put in place here.
+    await page.evaluate(() => {
+      interface Rig {
+        store: { getState(): { canvas: HTMLCanvasElement } };
+      }
+      const { canvas } = (window as unknown as { __ev3dRig: Rig }).__ev3dRig.store.getState();
+      Object.defineProperty(document, "pointerLockElement", { get: () => canvas });
+    });
+    /** Turns the mouse until the walk begins; degrees between the start and the first view. */
+    const turnedOnArrival = () =>
+      page.evaluate(async () => {
+        interface Rig {
+          store: { getState(): { walkReady: boolean; spawn: { yaw: number } | null } };
+        }
+        const { store } = (window as unknown as { __ev3dRig: Rig }).__ev3dRig;
+        while (!store.getState().walkReady) {
+          document.dispatchEvent(new MouseEvent("mousemove", { movementX: 10 }));
+          await new Promise((r) => setTimeout(r, 8));
+        }
+        await new Promise((r) => setTimeout(r, 200));
+        const yaw = window.__ev3d!.player()!.yaw;
+        return (Math.abs(yaw - store.getState().spawn!.yaw) * 180) / Math.PI;
+      });
+    await page.getByRole("button", { name: "Gez", exact: true }).click();
+    expect(await turnedOnArrival()).toBeLessThan(5);
+    // The second time the physics are loaded and the mouse is heard during the whole flight.
+    await page.getByRole("button", { name: "Maket" }).click();
+    await page.waitForTimeout(500);
+    await page.getByRole("button", { name: "Gez", exact: true }).click();
+    expect(await turnedOnArrival()).toBeLessThan(5);
+  });
+
   test("furniture stands in the way, but no room is closed off", async ({ page }) => {
     await enterWalk(page, "2+1-esyali");
     // The bed of the first bedroom reaches from x = 0.13 to 2.24 at z = 1.6.

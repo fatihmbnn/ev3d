@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { lockPointer } from "./controls/walkInput";
 import { isTouchDevice, useViewerStore, type ViewMode } from "@/store/viewerStore";
 
 const MODES: { mode: ViewMode; label: string }[] = [
@@ -15,9 +16,7 @@ export function ModeSwitcher() {
     setMode(next);
     // Pointer lock needs this click as its user gesture.
     const canvas = useViewerStore.getState().canvas;
-    if (next === "walk" && canvas && !isTouchDevice()) {
-      canvas.requestPointerLock()?.catch?.(() => undefined);
-    }
+    if (next === "walk" && canvas && !isTouchDevice()) lockPointer(canvas);
   };
 
   return (

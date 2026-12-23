@@ -173,6 +173,8 @@ Hedef: kullanıcının gösterdiği örnekteki gibi, broşür tarzı bir kat pla
 - **Video tarayıcıda kaydediliyor** (`MediaRecorder`), sunucuya bir şey gitmiyor. Sekme gizlenirse kayıt duraklıyor. MP4 yoksa WebM.
 - **Kapılar Gez moduna kapalı başlıyor**, yaklaşınca açılıyor. Kapalı kanat ve sabit cam çarpışma kutusu taşıyor.
 - **Oyuncu konumu fizik adımından bağımsız:** görüntü her karede güncelleniyor; önceden 60 Hz'lik adımı bekliyor ve hareket takılıyordu.
+- **Çizimden gelen evde yürüyen hiç yükselmiyor** (`flat`): zemin düz olduğu hâlde fizik motoru gövdeyi duvar ve eşya kenarında birkaç kare 5 cm kaldırıyordu. İçe aktarılan 3D modellerde basamak var; orada göz yüksekliği yumuşak takip ediyor.
+- **Fare:** kamera eve uçarken yapılan hareket atılıyor (birikip varışta görüntüyü tek karede döndürüyordu). Kilitliyken işletim sistemi ivmesi kapalı (`unadjustedMovement`), tek seferlik dev olaylar eleniyor (`LookFilter`), dönüş 12 ms yumuşatılıyor.
 - **Eşyalar yürüyeni durduruyor**, ama bir odayı kilitleyen parçalar (genellikle sandalye) engel sayılmıyor (`keepRoomsReachable`). Kapı önüne taşan eşya da engel değil.
 - **Alçalan duvar 0.9 m** (pencere denizliği). QA modunda, fotoğrafta ve GLB dışa aktarmada duvarlar hep tam boy.
 - **Dekor stili mevcut malzeme ve varyantlardan** kuruluyor, yeni dosya indirmiyor; tek geri alma adımı.
