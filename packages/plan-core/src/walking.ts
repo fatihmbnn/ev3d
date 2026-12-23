@@ -69,7 +69,8 @@ export function walkObstacles(
   return out;
 }
 
-function edgeDistance(p: Vec2, polygon: readonly Vec2[]): number {
+/** Distance from a point to the outline of a polygon. */
+export function edgeDistance(p: Vec2, polygon: readonly Vec2[]): number {
   let best = Infinity;
   for (let i = 0; i < polygon.length; i++)
     best = Math.min(
@@ -246,7 +247,8 @@ function blockersBetween(
   return crossed;
 }
 
-function heapPush(heap: [number, number][], item: [number, number]) {
+/** Smallest-first queue of [cost, value]. */
+export function heapPush(heap: [number, number][], item: [number, number]) {
   heap.push(item);
   for (let i = heap.length - 1; i > 0;) {
     const parent = (i - 1) >> 1;
@@ -256,7 +258,7 @@ function heapPush(heap: [number, number][], item: [number, number]) {
   }
 }
 
-function heapPop(heap: [number, number][]): [number, number] {
+export function heapPop(heap: [number, number][]): [number, number] {
   const top = heap[0]!;
   const last = heap.pop()!;
   if (heap.length) {

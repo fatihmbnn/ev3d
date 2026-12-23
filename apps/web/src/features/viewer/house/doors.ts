@@ -226,6 +226,44 @@ export function doorInSight(
   return best;
 }
 
+/** Doors that open by themselves close again once the walker is this far. */
+const CLOSE_BEHIND = 1.7;
+
+/**
+ * Opens doors for someone walking up to them and closes them behind. A door moved by hand stays
+ * as it was left.
+ */
+export class DoorKeeper {
+  private readonly auto = new Set<string>();
+  /** To be closed as soon as nobody stands in the way. */
+  private readonly waiting = new Set<string>();
+
+  constructor(private readonly doors: readonly Door[]) {}
+
+  /** One frame. `toggles` are doors moved by hand; handled ones are taken out. */
+  step(w: Walker, toggles?: Set<string>) {
+    const { auto, waiting } = this;
+    for (const d of this.doors) {
+      const open = doorTarget(d.id) > 0;
+      if (toggles?.delete(d.id)) {
+        auto.delete(d.id);
+        if (!open || waiting.delete(d.id)) moveDoor(d.id, d.wide);
+        else waiting.add(d.id);
+      } else if (!open && approaching(d, w)) {
+        auto.add(d.id);
+        moveDoor(d.id, d.wide);
+      } else if (auto.has(d.id) && doorDistance(d, w) > CLOSE_BEHIND) {
+        auto.delete(d.id);
+        waiting.add(d.id);
+      }
+      if (waiting.has(d.id) && canClose(d, w)) {
+        waiting.delete(d.id);
+        moveDoor(d.id, 0);
+      }
+    }
+  }
+}
+
 /** The door the walk HUD offers to open or close. */
 export const useDoorHint = create<{ near: { id: string; open: boolean } | null }>(() => ({
   near: null,

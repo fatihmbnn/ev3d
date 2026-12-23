@@ -1,13 +1,18 @@
+import type { Plan } from "@ev3d/plan-core";
+import { Footprints, Play } from "lucide-react";
 import { useEffect } from "react";
-import { Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useVideo } from "@/features/export/video";
 import { useViewerStore } from "@/store/viewerStore";
+import { playTour, useTourRoom } from "../tour/tour";
 import { playBuildup, stopShow } from "./buildup";
 
-/** Starts the build-up from the maket view, and ends a running show. */
-export function ShowBar({ model }: { model: boolean }) {
+/** Starts the build-up and the room tour from the maket view, and ends a running show. */
+export function ShowBar({ plan }: { plan: Plan }) {
   const mode = useViewerStore((s) => s.mode);
   const show = useViewerStore((s) => s.show);
+  const room = useTourRoom((s) => s.name);
+  const { progress, error } = useVideo();
 
   useEffect(() => {
     if (!show) return;
@@ -16,30 +21,67 @@ export function ShowBar({ model }: { model: boolean }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [show]);
 
-  if (mode === "walk") return null;
+  if (mode === "walk" && !show) return null;
   return (
     <div
-      className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-2"
+      className="absolute bottom-4 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2"
       data-testid="show-bar"
       data-show={show ?? "none"}
     >
-      {show ? (
-        <Button size="sm" variant="secondary" onClick={stopShow} data-testid="skip-show">
-          Geç
-        </Button>
-      ) : (
-        !model && (
-          <Button
-            size="sm"
-            variant="secondary"
-            className="shadow"
-            onClick={playBuildup}
-            data-testid="play-buildup"
-          >
-            <Play aria-hidden /> Kurulumu izle
-          </Button>
-        )
+      {show === "tour" && room && (
+        <p className="rounded-full bg-black/55 px-4 py-1.5 text-sm text-white" role="status">
+          {room}
+        </p>
       )}
+      {error && !show && (
+        <p
+          className="rounded bg-background px-3 py-1.5 text-xs text-destructive shadow"
+          role="alert"
+        >
+          {error}
+        </p>
+      )}
+      <div className="flex items-center gap-2">
+        {show ? (
+          <>
+            {progress !== null && (
+              <p
+                className="flex items-center gap-1.5 rounded-md bg-black/55 px-3 py-1.5 text-xs text-white tabular-nums"
+                data-testid="recording"
+              >
+                <span className="size-2 rounded-full bg-red-500" aria-hidden />
+                Kaydediliyor %{Math.round(progress * 100)}
+              </p>
+            )}
+            <Button size="sm" variant="secondary" onClick={stopShow} data-testid="skip-show">
+              {progress === null ? "Geç" : "Vazgeç"}
+            </Button>
+          </>
+        ) : (
+          !plan.source.model && (
+            <>
+              <Button
+                size="sm"
+                variant="secondary"
+                className="shadow"
+                onClick={playBuildup}
+                data-testid="play-buildup"
+              >
+                <Play aria-hidden /> Kurulumu izle
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                className="shadow"
+                onClick={() => void playTour(plan.floors[0]!)}
+                data-testid="play-tour"
+              >
+                <Footprints aria-hidden /> Evi gezdir
+              </Button>
+            </>
+          )
+        )}
+      </div>
     </div>
   );
 }

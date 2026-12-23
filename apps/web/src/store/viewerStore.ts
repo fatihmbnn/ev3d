@@ -53,6 +53,8 @@ interface ViewerState {
   /** The show that is playing; editing and the free camera are off meanwhile. */
   show: Show | null;
   setShow: (show: Show | null) => void;
+  /** Pixel ratio while a video is recorded; null = the one of the quality profile. */
+  videoDpr: number | null;
   /** The post-processing composer is mounted and draws each frame. */
   effects: boolean;
   setEffects: (effects: boolean) => void;
@@ -86,6 +88,7 @@ export const useViewerStore = create<ViewerState>()((set) => ({
   setPaper: (paper) => set({ paper }),
   show: null,
   setShow: (show) => set({ show }),
+  videoDpr: null,
   effects: false,
   setEffects: (effects) => set({ effects }),
   setRig: (rig) => set({ rig }),

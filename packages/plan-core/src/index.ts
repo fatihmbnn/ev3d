@@ -7,3 +7,4 @@ export * from "./colliders";
 export * from "./furniture";
 export * from "./furnish";
 export * from "./walking";
+export * from "./tour";

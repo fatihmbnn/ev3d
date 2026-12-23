@@ -6,7 +6,7 @@ import { loadCatalog } from "@/features/furniture/catalog";
 import { useFurnitureStore } from "@/features/furniture/furnitureStore";
 import { useViewerStore } from "@/store/viewerStore";
 import { cameraPose, type CameraPose } from "../cameraPresets";
-import { buildupLoading, setBuildup, stopShow } from "./buildup";
+import { buildupLoading, finishShow, setBuildup, showHold, showTime } from "./buildup";
 import { buildCamera, buildTimeline, type Timeline } from "./timeline";
 
 declare global {
@@ -75,13 +75,15 @@ export function BuildupDirector({ floor }: { floor: Floor }) {
     // A long frame must not skip part of the show.
     else c.t += Math.min(delta, 0.05);
     if (import.meta.env.DEV) c.t = window.__ev3dSeek ?? c.t;
-    const pose = buildCamera(c.t / r.timeline.total, r.final);
+    const pose = buildCamera(Math.min(c.t / r.timeline.total, 1), r.final);
     void useViewerStore
       .getState()
       .rig?.controls()
       ?.setLookAt(...pose.position, ...pose.target, false);
-    if (c.t >= r.timeline.total) stopShow();
-    else setBuildup(r.timeline, c.t);
+    const end = r.timeline.total + showHold();
+    if (c.t >= end) return finishShow();
+    setBuildup(r.timeline, Math.min(c.t, r.timeline.total));
+    if (c.t > 0) showTime(c.t / end);
   }, -2);
   return null;
 }

@@ -19,6 +19,7 @@ import { groundMaterial, onTexturesLoaded } from "./house/materials";
 import { initTextureLibrary } from "./house/textureLibrary";
 import { Lighting } from "./lighting/Lighting";
 import { Precompile } from "./Precompile";
+import { TourDirector } from "./tour/TourDirector";
 import { fpsBounds, QUALITY_PROFILES } from "./quality/qualityProfiles";
 
 // Rapier (WASM) is loaded only when the user starts walking.
@@ -49,6 +50,7 @@ export function Viewer({ plan, cameraPreset, initialPose }: ViewerProps) {
   const stats = useViewerStore((s) => s.stats);
   const photo = useViewerStore((s) => s.photo);
   const show = useViewerStore((s) => s.show);
+  const videoDpr = useViewerStore((s) => s.videoDpr);
 
   const { center, span, size } = useMemo(() => {
     const { min, max } = floorBounds(floor);
@@ -69,7 +71,7 @@ export function Viewer({ plan, cameraPreset, initialPose }: ViewerProps) {
     <Canvas
       shadows="percentage"
       frameloop={mode === "walk" || stats || photo || show ? "always" : "demand"}
-      dpr={[1, QUALITY_PROFILES[quality].dpr]}
+      dpr={videoDpr ?? [1, QUALITY_PROFILES[quality].dpr]}
       // SMAA in the composer replaces MSAA.
       gl={{ antialias: false, powerPreference: "high-performance" }}
       data-testid="scene-canvas"
@@ -125,8 +127,9 @@ export function Viewer({ plan, cameraPreset, initialPose }: ViewerProps) {
       <Suspense fallback={null}>{photo ? <PhotoTracer /> : <Effects />}</Suspense>
       <CameraRig floor={floor} initialPose={pose} span={span} />
       {show === "buildup" && <BuildupDirector floor={floor} />}
+      {show === "tour" && <TourDirector floor={floor} />}
       <CaptureHook />
-      {mode === "walk" && spawn && (
+      {mode === "walk" && spawn && !show && (
         <Suspense fallback={null}>
           <WalkMode floor={floor} spawn={spawn} active={walkReady} model={plan.source.model} />
         </Suspense>

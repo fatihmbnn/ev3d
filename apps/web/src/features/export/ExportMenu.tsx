@@ -6,16 +6,19 @@ import type { ViewState } from "@/features/projects/repo";
 import { downloadBlob } from "./download";
 import { exportGlb, projectFileBlob } from "./exporters";
 import { requestScreenshot } from "./captureFrame";
+import { recordShow } from "./video";
 
-type Job = "project" | "glb" | "png";
+type Job = "project" | "glb" | "png" | "buildup" | "tour";
 
 const LABEL: Record<Job, string> = {
   project: "Proje dosyası (.ev3d.json)",
   glb: "3D model (.glb)",
   png: "Ekran görüntüsü (.png, 2×)",
+  buildup: "Kurulum videosu",
+  tour: "Oda turu videosu",
 };
 
-/** "Dışa aktar": project file, GLB of the house with furniture, 2× screenshot (doc §10). */
+/** "Dışa aktar": project file, GLB of the house with furniture, 2× screenshot (doc §10), videos. */
 export function ExportMenu({
   plan,
   view,
@@ -37,6 +40,12 @@ export function ExportMenu({
     return () => window.removeEventListener("pointerdown", onDown);
   }, [open]);
 
+  // A 3D model plan has no rooms to build or walk through.
+  const shows = !plan()?.source.model;
+  const jobs = (Object.keys(LABEL) as Job[]).filter(
+    (j) => shows || (j !== "buildup" && j !== "tour"),
+  );
+
   const run = async (job: Job) => {
     const p = plan();
     if (!p) return;
@@ -47,6 +56,9 @@ export function ExportMenu({
         downloadBlob(await projectFileBlob(p, view()), projectFileName(p.name));
       } else if (job === "glb") {
         downloadBlob(await exportGlb(), projectFileName(p.name, ".glb"));
+      } else if (job === "buildup" || job === "tour") {
+        // The menu goes away while the show plays; the show bar has the progress and errors.
+        await recordShow(job, p);
       } else {
         const blob = await requestScreenshot();
         if (!blob) throw new Error("Ekran görüntüsü alınamadı.");
@@ -76,7 +88,7 @@ export function ExportMenu({
           className="absolute right-0 z-20 mt-1 w-64 rounded-md border bg-background p-1 shadow-lg"
           role="menu"
         >
-          {(Object.keys(LABEL) as Job[]).map((job) => (
+          {jobs.map((job) => (
             <button
               key={job}
               type="button"

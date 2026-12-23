@@ -472,7 +472,7 @@ function ViewerScreen({
               cameraPreset={isCameraPreset(cam) ? cam : undefined}
               initialPose={initialPose}
             />
-            {mode === "walk" && <WalkHud />}
+            {mode === "walk" && !show && <WalkHud />}
             {editing && catalogOpen && <CatalogPanel />}
             {editing && <FurniturePanel />}
             {photo && <PhotoPanel name={state.plan.name} />}
@@ -483,7 +483,7 @@ function ViewerScreen({
                 ))}
               </ul>
             )}
-            {!qa && !photo && <ShowBar model={!!state.plan.source.model} />}
+            {!qa && !photo && <ShowBar plan={state.plan} />}
             {mode !== "walk" && !qa && !photo && !show && (
               <SceneControls
                 planTimeOfDay={state.plan.settings.timeOfDay}

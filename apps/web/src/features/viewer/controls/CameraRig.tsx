@@ -127,13 +127,18 @@ export function CameraRig({ floor, initialPose, span }: CameraRigProps) {
     } else {
       const target = c.getTarget(new Vector3());
       const dir = camera.getWorldDirection(new Vector3());
-      const spawn = walkSpawn(
-        floor,
-        { x: target.x, z: target.z },
-        { x: dir.x, z: dir.z },
-        occupiedPlaces(floor),
-      );
-      useViewerStore.getState().setSpawn(spawn);
+      const store = useViewerStore.getState();
+      // A tour has its own starting point.
+      const spawn =
+        store.show === "tour" && store.spawn
+          ? store.spawn
+          : walkSpawn(
+              floor,
+              { x: target.x, z: target.z },
+              { x: dir.x, z: dir.z },
+              occupiedPlaces(floor),
+            );
+      store.setSpawn(spawn);
       const ahead = { x: spawn.x - Math.sin(spawn.yaw), z: spawn.z - Math.cos(spawn.yaw) };
       walkTarget.current = new Vector3(spawn.x, EYE_HEIGHT, spawn.z);
       void c.setLookAt(spawn.x, EYE_HEIGHT, spawn.z, ahead.x, EYE_HEIGHT, ahead.z, true);

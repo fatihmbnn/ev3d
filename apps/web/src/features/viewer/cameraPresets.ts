@@ -1,14 +1,11 @@
 import {
-  dot,
   insetRoomPolygon,
-  lineIntersection,
   labelPoint,
   lerp,
   pointInPolygon,
-  pointSegmentDistance,
-  sub,
   floorBounds,
   standingSpot,
+  viewDistance,
   type Floor,
   type RoomType,
   type Vec2,
@@ -99,18 +96,7 @@ const MIN_VIEW = 1.9;
 
 /** The wanted heading, or the most open one close to it when that faces a near wall. */
 function openYaw(room: readonly Vec2[], from: Vec2, wanted: number): number {
-  const view = (yaw: number) => {
-    const dir = { x: -Math.sin(yaw), y: -Math.cos(yaw) };
-    let near = Infinity;
-    room.forEach((a, i) => {
-      const b = room[(i + 1) % room.length]!;
-      const hit = lineIntersection(from, dir, a, sub(b, a));
-      if (!hit || pointSegmentDistance(hit, a, b).dist > 1e-6) return;
-      const d = dot(sub(hit, from), dir);
-      if (d > 0) near = Math.min(near, d);
-    });
-    return near;
-  };
+  const view = (yaw: number) => viewDistance(room, from, { x: -Math.sin(yaw), y: -Math.cos(yaw) });
   if (view(wanted) >= MIN_VIEW) return wanted;
   let best = wanted;
   let bestScore = -Infinity;

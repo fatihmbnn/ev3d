@@ -52,3 +52,64 @@ test("the house builds itself from the drawing and can be skipped", async ({ pag
   await expect(bar(page)).toHaveAttribute("data-show", "none", { timeout: 40_000 });
   expect(errors).toEqual([]);
 });
+
+const eye = (page: Page) =>
+  page.evaluate(() => {
+    const rig = (
+      window as unknown as {
+        __ev3dRig: { camera: { position: { x: number; y: number; z: number } } };
+      }
+    ).__ev3dRig;
+    const { x, y, z } = rig.camera.position;
+    return { x, y, z };
+  });
+
+test("the tour walks through the rooms and can be left", async ({ page }) => {
+  await page.goto("/?sample=2+1-esyali");
+  await expect(page.getByTestId("play-tour")).toBeVisible({ timeout: 20_000 });
+  await page.waitForTimeout(1500);
+  await page.getByTestId("play-tour").click();
+  await expect(bar(page)).toHaveAttribute("data-show", "tour");
+  await expect(page.getByTestId("toggle-catalog")).toBeHidden();
+  // The front door is in the east wall of the hall (z = 3.6 … 5).
+  await expect.poll(async () => (await eye(page)).y, { timeout: 15_000 }).toBeLessThan(1.8);
+  // First stop: the bedroom north of it.
+  await expect(bar(page)).toContainText("Yatak Odası 2", { timeout: 15_000 });
+  expect((await eye(page)).z).toBeLessThan(3.6);
+
+  // The last frames are in the living room.
+  await seek(page, 50);
+  await expect.poll(async () => (await eye(page)).x).toBeLessThan(6.5);
+  await expect.poll(async () => (await eye(page)).z).toBeGreaterThan(5);
+  await seek(page, null);
+
+  await page.keyboard.press("Escape");
+  await expect(bar(page)).toHaveAttribute("data-show", "none");
+  await expect(page.getByTestId("toggle-catalog")).toBeVisible();
+  await expect.poll(async () => (await eye(page)).y, { timeout: 15_000 }).toBeGreaterThan(5);
+});
+
+test("the build-up is downloaded as a video; giving up keeps no file", async ({ page }) => {
+  await page.goto("/?sample=2+1-esyali");
+  await expect(page.getByTestId("export-menu")).toBeVisible({ timeout: 20_000 });
+  await page.waitForTimeout(1500);
+  let files = 0;
+  page.on("download", () => files++);
+
+  await page.getByTestId("export-menu").click();
+  await page.getByTestId("export-tour").click();
+  await expect(page.getByTestId("recording")).toBeVisible();
+  await page.waitForTimeout(1500);
+  await page.getByTestId("skip-show").click();
+  await expect(bar(page)).toHaveAttribute("data-show", "none");
+  await expect(page.getByTestId("recording")).toBeHidden();
+  expect(files).toBe(0);
+
+  await page.getByTestId("export-menu").click();
+  const download = page.waitForEvent("download", { timeout: 60_000 });
+  await page.getByTestId("export-buildup").click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/kurulum\.(mp4|webm)$/);
+  const { statSync } = await import("node:fs");
+  expect(statSync(await file.path()).size).toBeGreaterThan(200_000);
+});

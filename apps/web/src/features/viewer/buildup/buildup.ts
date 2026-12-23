@@ -27,9 +27,40 @@ export function playBuildup() {
   s.setShow("buildup");
 }
 
-export function stopShow() {
-  useViewerStore.getState().setShow(null);
+/** Follows a running show, e.g. to record it. */
+export interface ShowWatcher {
+  /** The first picture of the show is on the screen. */
+  started: () => void;
+  /** Share of the show that has been played, 0 … 1. */
+  progress: (share: number) => void;
+  /** Over; `finished` is false when it was skipped. */
+  ended: (finished: boolean) => void;
 }
+let watcher: { w: ShowWatcher; frames: number } | null = null;
+export const watchShow = (w: ShowWatcher | null) => {
+  watcher = w && { w, frames: 0 };
+};
+/** Frames until a new canvas size has reached the screen. */
+const SETTLE_FRAMES = 3;
+/** Directors call this every frame that belongs to the show. */
+export function showTime(share: number) {
+  if (!watcher) return;
+  watcher.frames++;
+  if (watcher.frames === SETTLE_FRAMES) watcher.w.started();
+  else if (watcher.frames > SETTLE_FRAMES) watcher.w.progress(share);
+}
+/** Seconds the last picture stays at the end; longer in a video. */
+export const showHold = () => (watcher ? 1.2 : 0);
+
+function endShow(finished: boolean) {
+  const s = useViewerStore.getState();
+  if (!s.show) return;
+  watcher?.w.ended(finished);
+  if (s.show === "tour") s.setMode("orbit");
+  s.setShow(null);
+}
+export const stopShow = () => endShow(false);
+export const finishShow = () => endShow(true);
 
 /** Projects imported in this session whose first 3D view should build itself. */
 const fresh = new Set<string>();

@@ -1,16 +1,13 @@
 import { useFrame } from "@react-three/fiber";
 import { CuboidCollider, RigidBody, type RapierCollider } from "@react-three/rapier";
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { doorToggles as toggles } from "./doorToggle";
 import {
-  approaching,
-  canClose,
-  doorDistance,
+  DoorKeeper,
   doorInSight,
   doorPoint,
   doorTarget,
   doorValue,
-  moveDoor,
   useDoorHint,
   type Door,
   type Walker,
@@ -18,8 +15,6 @@ import {
 
 /** Below this opening the leaf blocks the way. */
 const BLOCKED_BELOW = 0.45;
-/** Doors that opened by themselves close again once the walker is this far. */
-const CLOSE_BEHIND = 1.7;
 
 /**
  * Doors while walking: closed at first, they open for someone walking up to them and close
@@ -37,40 +32,21 @@ export function WalkDoors({
   active: boolean;
 }) {
   const colliders = useRef(new Map<string, RapierCollider>());
-  const auto = useRef(new Set<string>());
-  /** Asked to close while somebody stood in the way. */
-  const waiting = useRef(new Set<string>());
+  const keeper = useMemo(() => new DoorKeeper(doors), [doors]);
 
-  useEffect(() => {
-    const [opened, pending] = [auto.current, waiting.current];
-    return () => {
-      opened.clear();
-      pending.clear();
+  useEffect(
+    () => () => {
       toggles.clear();
       useDoorHint.setState({ near: null });
-    };
-  }, []);
+    },
+    [],
+  );
 
   useFrame(() => {
     const w = walkerRef.current;
     if (!active || !w) return;
+    keeper.step(w, toggles);
     for (const d of doors) {
-      const open = doorTarget(d.id) > 0;
-      if (toggles.delete(d.id)) {
-        auto.current.delete(d.id);
-        if (!open || waiting.current.delete(d.id)) moveDoor(d.id, d.wide);
-        else waiting.current.add(d.id);
-      } else if (!open && approaching(d, w)) {
-        auto.current.add(d.id);
-        moveDoor(d.id, d.wide);
-      } else if (auto.current.has(d.id) && doorDistance(d, w) > CLOSE_BEHIND) {
-        auto.current.delete(d.id);
-        waiting.current.add(d.id);
-      }
-      if (waiting.current.has(d.id) && canClose(d, w)) {
-        waiting.current.delete(d.id);
-        moveDoor(d.id, 0);
-      }
       const c = colliders.current.get(d.id);
       const blocked = doorValue(d.id) < BLOCKED_BELOW;
       if (c && c.isEnabled() !== blocked) c.setEnabled(blocked);
