@@ -29,24 +29,24 @@ export function ShowBar({ plan }: { plan: Plan }) {
       data-show={show ?? "none"}
     >
       {show === "tour" && room && (
-        <p className="rounded-full bg-black/55 px-4 py-1.5 text-sm text-white" role="status">
+        <p
+          className="rounded-md bg-mat/90 px-4 py-2 font-display text-2xl leading-none font-bold text-white"
+          role="status"
+        >
           {room}
         </p>
       )}
       {error && !show && (
-        <p
-          className="rounded bg-background px-3 py-1.5 text-xs text-destructive shadow"
-          role="alert"
-        >
+        <p className="rounded bg-background px-3 py-1.5 text-xs text-destructive" role="alert">
           {error}
         </p>
       )}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-3">
         {show ? (
           <>
             {progress !== null && (
               <p
-                className="flex items-center gap-1.5 rounded-md bg-black/55 px-3 py-1.5 text-xs text-white tabular-nums"
+                className="flex items-center gap-1.5 rounded-md bg-mat/90 px-3 py-1.5 text-xs text-white tabular-nums"
                 data-testid="recording"
               >
                 <span className="size-2 rounded-full bg-red-500" aria-hidden />
@@ -63,7 +63,7 @@ export function ShowBar({ plan }: { plan: Plan }) {
               <Button
                 size="sm"
                 variant="secondary"
-                className="shadow"
+                className="bg-background px-4 shadow-[0_3px_0_var(--edge)]"
                 onClick={playBuildup}
                 data-testid="play-buildup"
               >
@@ -72,7 +72,7 @@ export function ShowBar({ plan }: { plan: Plan }) {
               <Button
                 size="sm"
                 variant="secondary"
-                className="shadow"
+                className="bg-background px-4 shadow-[0_3px_0_var(--edge)]"
                 onClick={() => void playTour(plan.floors[0]!)}
                 data-testid="play-tour"
               >

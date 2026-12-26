@@ -23,13 +23,16 @@ export function FurniturePanel() {
 
   return (
     <aside
-      className="absolute top-2 right-2 flex max-h-[calc(100%-13rem)] w-64 flex-col gap-3 overflow-y-auto rounded-md border bg-background/95 p-3 text-xs shadow backdrop-blur"
+      className="board-panel absolute top-3 right-3 flex max-h-[calc(100%-17rem)] w-72 flex-col gap-4 overflow-y-auto p-3 text-xs"
       aria-label="Eşya özellikleri"
       data-testid="furniture-panel"
     >
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold" data-testid="furniture-name">
+          <h2
+            className="font-display text-2xl leading-none font-extrabold"
+            data-testid="furniture-name"
+          >
             {spec.name}
           </h2>
           <p className="text-muted-foreground">
@@ -44,8 +47,8 @@ export function FurniturePanel() {
 
       {Object.entries(spec.materialSlots).map(([slot, ids]) => (
         <fieldset key={slot} className="flex flex-col gap-1">
-          <legend className="mb-1 font-medium">{SLOT_LABELS[slot] ?? "Malzeme"}</legend>
-          <div className="flex flex-wrap gap-1.5">
+          <legend className="mb-1 text-sm font-semibold">{SLOT_LABELS[slot] ?? "Malzeme"}</legend>
+          <div className="flex flex-wrap gap-2">
             <Swatch
               label="Orijinal"
               color={null}
@@ -113,7 +116,7 @@ export function FurniturePanel() {
         </Button>
         <Button
           size="sm"
-          variant={locked ? "default" : "outline"}
+          variant={locked ? "on" : "outline"}
           className="h-8 px-1 text-xs"
           onClick={() => update(item.id, { locked: !locked })}
           aria-pressed={locked}
@@ -132,10 +135,10 @@ export function FurniturePanel() {
           Sil
         </Button>
       </div>
-      <p className="text-[11px] leading-snug text-muted-foreground">
+      <p className="text-xs leading-snug text-muted-foreground">
         Sürükle: taşı · Halka: döndür (Shift: serbest) · R: 90° · Alt: snap kapalı · Ctrl+Z: geri al
       </p>
-      <p className="text-[10px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Model: {spec.license}
         {spec.source.startsWith("http") ? " · Poly Haven" : ""}
       </p>
@@ -178,7 +181,7 @@ function Swatch({
       aria-pressed={active}
       onClick={onClick}
       data-testid={testId}
-      className={`size-6 rounded-full border-2 ${active ? "border-foreground" : "border-transparent ring-1 ring-border"}`}
+      className={`size-8 rounded-sm ${active ? "ring-3 ring-foreground ring-offset-2" : "ring-1 ring-input"}`}
       style={
         color
           ? { background: color }
@@ -223,7 +226,7 @@ function NumberField({
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => e.key === "Enter" && commit()}
-        className="h-7 w-full rounded border bg-background px-1 tabular-nums disabled:opacity-50"
+        className="h-8 w-full rounded-md border border-input bg-background px-1.5 tabular-nums disabled:opacity-50"
         data-testid={testId}
       />
     </label>

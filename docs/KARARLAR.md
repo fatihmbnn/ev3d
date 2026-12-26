@@ -194,3 +194,13 @@ Hedef: kullanıcının gösterdiği örnekteki gibi, broşür tarzı bir kat pla
 - **Yalnız modelin gördüğü duvarlar**, dolgulu duvarlı çizimde ancak duvardan duvara uzanıyorsa ekleniyor; koltuk ve yatak sırtları duvar sanılıyordu.
 - **Koridor boşlukları en son değerlendiriliyor:** çevredeki kapıların yayı koridorun ortasında da kapı gibi görünüyordu.
 - **Parke çizgileri eşit aralıklarından tanınıp siliniyor;** üstüne denk gelen eşya kenarları köşelerinden tanınıp korunuyor.
+
+## 2026-12-26: Arayüz tasarımı "maket masası"
+
+- **Fikir:** Uygulama çizimden maket kurar; arayüz de mimarın maket masasıdır. Yeşil kesim matı çerçevedir (`.mat`), paneller beyaz maket kartonundan kesilmiştir (`.board-panel`: gölge yerine kalınlık), eskiz kâğıdı sarısı yalnızca sıradaki asıl işi gösterir. Kaydırıcılar cetveldir (`.ruler`).
+- **Kural:** Açık/seçili durum sarı değil, `variant="on"`. Bir ekranda sarı düğme en fazla bir tane olur. Bulanık gölge, büyük harfli etiket ve hap biçimli düğme kullanılmaz.
+- **Renkler tek yerde:** `apps/web/src/index.css`. `.mat` ve `.board` aynı değişken adlarını yeniden tanımlar; bileşenlere ikinci bir sınıf seti gerekmez. Yeşil başlıktan açılan menüler `.board` alır.
+- **Yazı tipi:** Sofia Sans ve Sofia Sans Condensed (OFL-1.1). Teknik çizim yazısına yakın, Türkçe harfleri tam, uygulamayla birlikte gelir (internetsiz çalışır).
+- **Ana sayfadaki ev** uygulamanın gerçek kurulma animasyonudur: `tools/home/capture-frames.mjs` ve `compose-frames.py` ile saydam 40 kareye çevrilir (1,8 MB). Örnek ev ya da kurulma animasyonu değişirse yeniden üretilir.
+- **3D sahneye dokunulmadı;** görsel QA referansı aynı kaldı.
+- **Skill:** `emil-design-eng` (MIT, yalnızca metin) incelenip kuruldu. `taste-skill` (oturum sonunda kendi betiğini çalıştıran hook) ve `impeccable` (ayrı program çalıştıran başlatıcı) kurulmadı.

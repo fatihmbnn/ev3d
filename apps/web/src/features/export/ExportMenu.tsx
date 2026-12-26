@@ -76,7 +76,7 @@ export function ExportMenu({
     <div className="relative" ref={box}>
       <Button
         size="sm"
-        variant="outline"
+        variant="ghost"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         data-testid="export-menu"
@@ -85,7 +85,7 @@ export function ExportMenu({
       </Button>
       {open && (
         <div
-          className="absolute right-0 z-20 mt-1 w-64 rounded-md border bg-background p-1 shadow-lg max-lg:fixed max-lg:right-2 max-lg:max-h-[calc(100dvh-8rem)] max-lg:overflow-y-auto"
+          className="board board-panel menu-in absolute right-0 z-20 mt-2 w-72 p-1.5 max-lg:fixed max-lg:right-2 max-lg:max-h-[calc(100dvh-8rem)] max-lg:overflow-y-auto"
           role="menu"
         >
           {jobs.map((job) => (

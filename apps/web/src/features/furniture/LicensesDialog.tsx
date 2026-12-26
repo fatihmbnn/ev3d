@@ -21,18 +21,18 @@ export function LicensesDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-mat/80 p-4"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="licenses-title"
-        className="flex max-h-[85dvh] w-full max-w-2xl flex-col rounded-lg bg-background shadow-lg"
+        className="flex max-h-[85dvh] w-full max-w-2xl flex-col board board-panel"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b px-4 py-3">
-          <h2 id="licenses-title" className="font-semibold">
+          <h2 id="licenses-title" className="font-display text-2xl leading-none font-extrabold">
             Lisanslar
           </h2>
           <Button size="sm" variant="ghost" onClick={onClose}>

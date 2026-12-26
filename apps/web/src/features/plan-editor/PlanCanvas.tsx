@@ -51,17 +51,18 @@ import {
 } from "./model/view";
 
 const SNAP_PX = 10;
+const FONT = "Sofia Sans Variable, system-ui, sans-serif";
 const COLORS = {
-  wall: "#3f4349",
-  wallLow: "#e3b341",
-  wallSelected: "#2563eb",
-  room: "#f6f4ef",
-  roomSelected: "#dbe7ff",
-  grid: "#e7e7e4",
-  gridMajor: "#d6d6d2",
-  open: "#dc2626",
-  preview: "#2563eb",
-  floorCut: "#fbfbfa",
+  wall: "#1d3b33",
+  wallLow: "#e0b01c",
+  wallSelected: "#0b8a69",
+  room: "#ffffff",
+  roomSelected: "#d3f0e4",
+  grid: "#dbe7e1",
+  gridMajor: "#c0d3ca",
+  open: "#c2341d",
+  preview: "#0b8a69",
+  floorCut: "#ffffff",
 };
 
 /** Keeps the labels readable over furniture. */
@@ -399,7 +400,7 @@ export function PlanCanvas({ width, height }: Props) {
       onWheel={onWheel}
       onContextMenu={(e) => e.evt.preventDefault()}
       onDblClick={() => setChain(null)}
-      style={{ cursor, background: "#fbfbfa" }}
+      style={{ cursor, background: "#eef4f1" }}
     >
       <Layer listening={false}>
         <Group x={view.x} y={view.y} scaleX={view.scale} scaleY={view.scale}>
@@ -461,7 +462,7 @@ export function PlanCanvas({ width, height }: Props) {
           {snap?.guideFrom && snap.point && (
             <Line
               points={[snap.guideFrom.x, snap.guideFrom.y, snap.point.x, snap.point.y]}
-              stroke="#60a5fa"
+              stroke="#3fb594"
               strokeWidth={px(1)}
             />
           )}
@@ -515,10 +516,11 @@ export function PlanCanvas({ width, height }: Props) {
           return (
             <Group key={r.id} x={c.x} y={c.y}>
               <Text
+                fontFamily={FONT}
                 text={r.name}
-                fontSize={13}
+                fontSize={15}
                 fontStyle="bold"
-                fill="#374151"
+                fill="#10332b"
                 {...HALO}
                 align="center"
                 width={140}
@@ -526,9 +528,10 @@ export function PlanCanvas({ width, height }: Props) {
                 offsetY={14}
               />
               <Text
+                fontFamily={FONT}
                 text={formatArea(Math.abs(polygonArea(r.polygon)))}
-                fontSize={11}
-                fill="#6b7280"
+                fontSize={13}
+                fill="#4c665d"
                 {...HALO}
                 align="center"
                 width={140}
@@ -561,7 +564,7 @@ function OpeningShape({
   selected: boolean;
   preview?: boolean;
 }) {
-  const stroke = selected ? COLORS.wallSelected : "#1f2937";
+  const stroke = selected ? COLORS.wallSelected : "#1d3b33";
   const flat = (ps: readonly Vec2[]) => ps.flatMap((p) => [p.x, p.y]);
   return (
     <Group opacity={preview ? 0.6 : 1}>
@@ -667,10 +670,19 @@ function Badge({
         width={w}
         height={20}
         cornerRadius={4}
-        fill={highlight ? "#2563eb" : "#111827"}
+        fill={highlight ? "#0b8a69" : "#10332b"}
         opacity={0.85}
       />
-      <Text text={text} fontSize={12} fill="#ffffff" width={w} align="center" x={-w / 2} y={-6} />
+      <Text
+        fontFamily={FONT}
+        text={text}
+        fontSize={12}
+        fill="#ffffff"
+        width={w}
+        align="center"
+        x={-w / 2}
+        y={-6}
+      />
     </Group>
   );
 }

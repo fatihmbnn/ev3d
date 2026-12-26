@@ -20,12 +20,17 @@ export function ModeSwitcher() {
   };
 
   return (
-    <div role="group" aria-label="Görünüm modu" className="flex rounded-md border p-0.5">
+    <div
+      role="group"
+      aria-label="Görünüm modu"
+      className="flex gap-0.5 rounded-md bg-(--mat-edge) p-1"
+    >
       {MODES.map((m) => (
         <Button
           key={m.mode}
           size="sm"
-          variant={mode === m.mode ? "default" : "ghost"}
+          variant={mode === m.mode ? "on" : "ghost"}
+          className="shadow-none active:translate-y-0 active:shadow-none"
           aria-pressed={mode === m.mode}
           onClick={() => select(m.mode)}
         >

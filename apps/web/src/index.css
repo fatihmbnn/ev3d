@@ -1,10 +1,23 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "@fontsource-variable/sofia-sans/index.css";
+@import "@fontsource-variable/sofia-sans-condensed/index.css";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --font-sans: "Sofia Sans Variable", system-ui, sans-serif;
+  --font-display: "Sofia Sans Condensed Variable", "Arial Narrow", sans-serif;
+  /* Sofia Sans runs small: one step up from the Tailwind sizes. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.1rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.3rem;
+  --color-mat: var(--mat);
+  --color-note: var(--note);
+  --color-note-foreground: var(--note-foreground);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -45,80 +58,193 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/*
+ * "Maket masası": the green cutting mat an architect builds a model on. The mat carries the frame
+ * of the app, panels are cut from white model board (a visible edge instead of a shadow), and
+ * the yellow of sketch paper marks the one thing to do next.
+ */
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --mat: #14584a;
+  --mat-line: rgb(205 240 224 / 0.07);
+  --mat-line-strong: rgb(205 240 224 / 0.15);
+  --mat-edge: #0d4337;
+  --radius: 0.25rem;
+  --note: #fdeea8;
+  --note-foreground: #3d3205;
+  --destructive: #c2341d;
 }
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+:root,
+.board {
+  --background: #fcfdfb;
+  --foreground: #10332b;
+  --card: #fcfdfb;
+  --card-foreground: #10332b;
+  --popover: #fcfdfb;
+  --popover-foreground: #10332b;
+  --primary: #f7d548;
+  --primary-foreground: #2c2503;
+  --primary-hover: #ffe063;
+  --primary-edge: #c39d15;
+  --secondary: #e6eeea;
+  --secondary-foreground: #10332b;
+  --muted: #e9f0ec;
+  --muted-foreground: #4c665d;
+  --accent: #dfeae4;
+  --accent-foreground: #10332b;
+  --border: #c5d3cc;
+  --edge: #b4c4bc;
+  --input: #a9bbb2;
+  --ring: #0b8a69;
+}
+
+/* The same names on the mat, so that components need no second set of classes. */
+.mat {
+  --background: #14584a;
+  --foreground: #f3faf6;
+  --secondary: #1f6d5c;
+  --secondary-foreground: #f3faf6;
+  --muted: #1b6555;
+  --muted-foreground: #b9d8cb;
+  --accent: #236f5e;
+  --accent-foreground: #ffffff;
+  --border: #3a7f6e;
+  --edge: #0d4337;
+  --input: #5d9a8a;
+  --ring: #f7d548;
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
+  }
+  html {
+    @apply font-sans;
   }
   body {
     @apply bg-background text-foreground;
+  }
+  ::selection {
+    background: #f7d548;
+    color: #2c2503;
+  }
+  button:not(:disabled),
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+  input[type="checkbox"] {
+    accent-color: #0b8a69;
+    width: 1.05rem;
+    height: 1.05rem;
+  }
+}
+
+@layer components {
+  /* A panel cut from model board. */
+  .board-panel {
+    background: var(--background);
+    color: var(--foreground);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 4px 0 var(--edge);
+  }
+  /* Opens from the button above it. */
+  .menu-in {
+    transform-origin: top right;
+    transition:
+      opacity 140ms var(--ease-out),
+      transform 140ms var(--ease-out);
+    @starting-style {
+      opacity: 0;
+      transform: scale(0.97) translateY(-4px);
+    }
+  }
+  .wordmark {
+    font-family: var(--font-display);
+    font-weight: 850;
+    font-size: 1.6rem;
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+  .mat-surface {
+    background-color: var(--mat);
+    background-image:
+      linear-gradient(var(--mat-line-strong) 1px, transparent 1px),
+      linear-gradient(90deg, var(--mat-line-strong) 1px, transparent 1px),
+      linear-gradient(var(--mat-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--mat-line) 1px, transparent 1px);
+    background-size:
+      120px 120px,
+      120px 120px,
+      24px 24px,
+      24px 24px;
+  }
+
+  /* Sliders are rulers; `--ticks` is the number of divisions. */
+  .ruler {
+    --ticks: 24;
+    --thumb: 12px;
+    --thumb-height: 1.75rem;
+    appearance: none;
+    height: 1.75rem;
+    border-radius: 2px;
+    background-color: #dde6e1;
+    background-image: linear-gradient(90deg, #6c857b 1px, transparent 1px);
+    background-size: calc((100% - var(--thumb)) / var(--ticks)) 45%;
+    background-position: calc(var(--thumb) / 2) 0;
+    background-repeat: repeat-x;
+    touch-action: pan-y;
+    cursor: grab;
+  }
+  .ruler-lg {
+    --ticks: 80;
+    --thumb: 18px;
+    --thumb-height: 3.5rem;
+    height: 2.75rem;
+    background-color: #e4ebe7;
+    background-image:
+      linear-gradient(90deg, #3f5d52 1px, transparent 1px),
+      linear-gradient(90deg, #7d948b 1px, transparent 1px);
+    background-size:
+      calc((100% - var(--thumb)) / 8) 60%,
+      calc((100% - var(--thumb)) / var(--ticks)) 32%;
+    box-shadow: 0 4px 0 var(--mat-edge);
+  }
+  .ruler:active {
+    cursor: grabbing;
+  }
+  .ruler::-webkit-slider-thumb {
+    appearance: none;
+    width: var(--thumb);
+    height: var(--thumb-height);
+    border: 0;
+    border-radius: 2px;
+    background: #f7d548;
+    box-shadow:
+      inset 0 0 0 1px #8a6d05,
+      0 3px 0 #8a6d05;
+  }
+  .ruler::-moz-range-thumb {
+    width: var(--thumb);
+    height: var(--thumb-height);
+    border: 0;
+    border-radius: 2px;
+    background: #f7d548;
+    box-shadow:
+      inset 0 0 0 1px #8a6d05,
+      0 3px 0 #8a6d05;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-in {
+    transition: none;
   }
 }

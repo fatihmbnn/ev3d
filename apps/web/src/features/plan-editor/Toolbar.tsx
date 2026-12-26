@@ -14,19 +14,19 @@ export function Toolbar() {
   return (
     <nav
       aria-label="Araçlar"
-      className="flex w-12 flex-col items-center gap-1 border-r bg-background py-2"
+      className="mat flex w-14 flex-col items-center gap-1.5 bg-background py-2 text-foreground"
     >
       {TOOLS.map((t) => (
         <Button
           key={t.tool}
           size="icon"
-          variant={tool === t.tool ? "default" : "ghost"}
+          variant={tool === t.tool ? "on" : "ghost"}
           aria-pressed={tool === t.tool}
           aria-label={t.label}
           title={`${t.label} (${t.key})`}
           onClick={() => setTool(t.tool)}
         >
-          <t.icon className="size-4" />
+          <t.icon className="size-5" />
         </Button>
       ))}
       <div className="my-1 h-px w-8 bg-border" />
@@ -38,7 +38,7 @@ export function Toolbar() {
         disabled={!canUndo(history)}
         onClick={undo}
       >
-        <Undo2 className="size-4" />
+        <Undo2 className="size-5" />
       </Button>
       <Button
         size="icon"
@@ -48,7 +48,7 @@ export function Toolbar() {
         disabled={!canRedo(history)}
         onClick={redo}
       >
-        <Redo2 className="size-4" />
+        <Redo2 className="size-5" />
       </Button>
     </nav>
   );

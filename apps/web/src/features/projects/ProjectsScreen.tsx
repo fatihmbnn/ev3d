@@ -63,16 +63,15 @@ export function ProjectsScreen({ onOpen, onNew, onHome }: Props) {
     });
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background text-foreground">
-      <header className="flex items-center justify-between gap-4 border-b px-4 py-2">
+    <div className="mat mat-surface flex min-h-dvh flex-col text-foreground">
+      <header className="flex flex-wrap items-center justify-between gap-4 px-5 pt-5 sm:px-10 sm:pt-7">
         <div className="flex items-baseline gap-3">
-          <button type="button" onClick={onHome} className="text-lg font-semibold">
+          <button type="button" onClick={onHome} className="wordmark">
             EV3D
           </button>
-          <h2 className="text-sm text-muted-foreground">Projelerim</h2>
         </div>
         <div className="flex items-center gap-2">
-          <Button size="sm" variant="outline" onClick={() => input.current?.click()}>
+          <Button size="sm" variant="ghost" onClick={() => input.current?.click()}>
             Dosyadan aç ({PROJECT_FILE_EXT})
           </Button>
           <input
@@ -92,11 +91,12 @@ export function ProjectsScreen({ onOpen, onNew, onHome }: Props) {
           </Button>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 p-4">
+      <main className="w-full flex-1 px-5 pt-8 pb-12 sm:px-10">
+        <h2 className="mb-8 font-display text-6xl leading-none font-extrabold">Projelerim</h2>
         {message && (
           <p
             role={message.error ? "alert" : "status"}
-            className={`mb-3 text-sm ${message.error ? "text-destructive" : "text-muted-foreground"}`}
+            className={`mb-3 text-sm ${message.error ? "w-fit rounded-md bg-note px-3 py-2 text-note-foreground" : "text-muted-foreground"}`}
           >
             {message.text}
           </p>
@@ -109,13 +109,13 @@ export function ProjectsScreen({ onOpen, onNew, onHome }: Props) {
           </p>
         )}
         <ul
-          className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-4"
+          className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-x-6 gap-y-8"
           data-testid="project-list"
         >
           {list?.map((m) => (
             <li
               key={m.id}
-              className="overflow-hidden rounded-lg border"
+              className="board overflow-hidden rounded-md bg-background text-foreground shadow-[0_5px_0_var(--mat-edge)]"
               data-testid="project-card"
               data-id={m.id}
             >
@@ -139,7 +139,10 @@ export function ProjectsScreen({ onOpen, onNew, onHome }: Props) {
                     }
                   />
                 ) : (
-                  <p className="truncate font-medium" title={m.name}>
+                  <p
+                    className="truncate font-display text-2xl leading-tight font-bold"
+                    title={m.name}
+                  >
                     {m.name}
                   </p>
                 )}
@@ -163,7 +166,7 @@ export function ProjectsScreen({ onOpen, onNew, onHome }: Props) {
                   </div>
                 ) : (
                   <div className="flex flex-wrap gap-1">
-                    <Button size="sm" onClick={() => onOpen(m.id, "viewer")}>
+                    <Button size="sm" variant="outline" onClick={() => onOpen(m.id, "viewer")}>
                       3D
                     </Button>
                     {!m.modelKey && (
@@ -249,7 +252,7 @@ function RenameField({ name, onDone }: { name: string; onDone: (name: string | n
         value={value}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={(e) => e.key === "Escape" && onDone(null)}
-        className="min-w-0 flex-1 rounded border px-2 py-1 text-sm"
+        className="min-w-0 flex-1 rounded-md border border-input px-2 py-1 text-sm"
       />
       <Button size="sm" type="submit">
         Tamam

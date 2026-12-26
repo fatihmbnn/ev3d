@@ -24,11 +24,15 @@ export function WalkHud() {
           type="button"
           tabIndex={-1}
           onClick={toggleNearDoor}
-          className={`absolute top-[58%] left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-3 py-1.5 text-sm text-white shadow ${touch ? "pointer-events-auto" : ""}`}
+          className={`absolute top-[58%] left-1/2 -translate-x-1/2 rounded-md bg-mat/90 px-3.5 py-2 text-sm font-semibold text-white ${touch ? "pointer-events-auto" : ""}`}
           data-testid="door-hint"
           data-door={door.id}
         >
-          {!touch && <kbd className="mr-1.5 rounded bg-white/25 px-1.5 font-sans text-xs">E</kbd>}
+          {!touch && (
+            <kbd className="mr-1.5 rounded-sm bg-primary px-1.5 font-sans text-xs text-primary-foreground">
+              E
+            </kbd>
+          )}
           {door.open ? "Kapıyı kapat" : "Kapıyı aç"}
         </button>
       )}
@@ -42,7 +46,7 @@ export function WalkHud() {
           Çık
         </Button>
       ) : (
-        <p className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded bg-black/50 px-2 py-1 text-xs text-white">
+        <p className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-md bg-mat/90 px-3 py-1.5 text-xs text-white">
           WASD: yürü · Shift: koş · E: kapı · ESC: çık
         </p>
       )}

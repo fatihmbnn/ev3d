@@ -11,12 +11,12 @@ export function PhotoPanel({ name }: { name: string }) {
   const pct = Math.min(100, Math.round((samples / target) * 100));
   return (
     <div
-      className="absolute top-2 right-2 w-72 space-y-2 rounded-md border bg-background/95 p-3 text-sm shadow"
+      className="board-panel absolute top-3 right-3 w-80 space-y-3 p-4 text-sm"
       data-testid="photo-panel"
       data-status={status}
       data-samples={samples}
     >
-      <p className="font-medium">Fotoğraf modu</p>
+      <p className="font-display text-2xl leading-none font-extrabold">Fotoğraf modu</p>
       {status === "preparing" && <p className="text-muted-foreground">Sahne hazırlanıyor…</p>}
       {status === "compiling" && (
         <p className="text-muted-foreground">
@@ -25,7 +25,7 @@ export function PhotoPanel({ name }: { name: string }) {
       )}
       {(status === "rendering" || status === "done") && (
         <>
-          <div className="h-2 overflow-hidden rounded bg-muted" aria-hidden>
+          <div className="h-3 overflow-hidden rounded-sm bg-muted" aria-hidden>
             <div className="h-full bg-primary transition-[width]" style={{ width: `${pct}%` }} />
           </div>
           <p className="text-muted-foreground" role="status">

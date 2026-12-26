@@ -27,23 +27,23 @@ export function CatalogPanel() {
 
   return (
     <aside
-      className="absolute top-2 bottom-10 left-2 flex w-72 flex-col rounded-md border bg-background/95 text-sm shadow backdrop-blur"
+      className="board-panel absolute top-2 bottom-11 left-2 flex w-72 flex-col text-sm"
       aria-label="Eşya kataloğu"
       data-testid="catalog-panel"
     >
-      <div className="flex items-center justify-between border-b px-3 py-2">
-        <h2 className="font-semibold">Eşya kataloğu</h2>
+      <div className="flex items-center justify-between px-3 pt-3">
+        <h2 className="font-display text-2xl leading-none font-extrabold">Eşya kataloğu</h2>
         <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => setOpen(false)}>
           Kapat
         </Button>
       </div>
-      <div className="flex flex-col gap-2 border-b p-2">
+      <div className="flex flex-col gap-3 p-3">
         <input
           type="search"
           placeholder="Ara: kanepe, masa, lamba…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="h-8 rounded-md border bg-background px-2 text-sm"
+          className="h-9 rounded-md border border-input bg-background px-2.5 text-sm placeholder:text-muted-foreground"
           aria-label="Katalogda ara"
         />
         <div className="flex flex-wrap gap-1" role="tablist" aria-label="Kategoriler">
@@ -58,7 +58,7 @@ export function CatalogPanel() {
             ))}
         </div>
       </div>
-      <div className="flex flex-col gap-1 border-b p-2">
+      <div className="flex flex-col gap-1 border-b px-3 pb-4">
         <Button
           size="sm"
           variant="outline"
@@ -78,13 +78,13 @@ export function CatalogPanel() {
           Boş odaları döşe
         </Button>
         {note && (
-          <p className="text-[11px] text-muted-foreground" role="status">
+          <p className="text-xs text-muted-foreground" role="status">
             {note}
           </p>
         )}
       </div>
       {error && <p className="p-3 text-destructive">{error}</p>}
-      <ul className="grid min-h-0 flex-1 grid-cols-2 content-start gap-2 overflow-y-auto p-2">
+      <ul className="grid min-h-0 flex-1 grid-cols-2 content-start gap-x-2 gap-y-3 overflow-y-auto p-3">
         {items.map((item) => (
           <li key={item.id}>
             <button
@@ -95,7 +95,7 @@ export function CatalogPanel() {
                 e.dataTransfer.effectAllowed = "copy";
               }}
               onClick={() => placeFromCatalog(item.id)}
-              className="flex w-full flex-col items-center gap-1 rounded-md border p-1 text-xs hover:bg-muted"
+              className="flex w-full flex-col items-center gap-1.5 rounded-md text-left text-xs hover:[&_img]:bg-accent"
               title={`${item.name} · ${fmt(item.dimensions.w)} × ${fmt(item.dimensions.d)} × ${fmt(item.dimensions.h)} m`}
               data-testid={`catalog-item-${item.id}`}
             >
@@ -106,9 +106,9 @@ export function CatalogPanel() {
                 height={128}
                 loading="lazy"
                 draggable={false}
-                className="aspect-square w-full rounded bg-muted object-contain"
+                className="aspect-square w-full rounded-md bg-muted object-contain p-1 transition-colors duration-100"
               />
-              <span className="line-clamp-1">{item.name}</span>
+              <span className="line-clamp-2 w-full leading-tight font-medium">{item.name}</span>
             </button>
           </li>
         ))}
@@ -116,7 +116,7 @@ export function CatalogPanel() {
           <li className="col-span-2 p-2 text-muted-foreground">Sonuç yok.</li>
         )}
       </ul>
-      <p className="flex items-center justify-between gap-2 border-t px-3 py-1.5 text-[11px] text-muted-foreground">
+      <p className="flex items-center justify-between gap-2 border-t px-3 py-1.5 text-xs text-muted-foreground">
         <span>Tıkla: ortaya ekle · Sürükle: yere bırak</span>
         <button type="button" className="underline" onClick={() => setLicenses(true)}>
           Lisanslar
@@ -144,7 +144,7 @@ function CategoryTab({
       role="tab"
       aria-selected={active}
       onClick={onClick}
-      className={`rounded-full border px-2 py-0.5 text-xs ${active ? "bg-foreground text-background" : "hover:bg-muted"}`}
+      className={`rounded-sm px-2 py-1 text-xs font-semibold ${active ? "bg-foreground text-background" : "bg-muted hover:bg-accent"}`}
     >
       {children}
     </button>

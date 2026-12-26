@@ -37,7 +37,7 @@ export function FpsReadout() {
   return (
     <div
       data-testid="fps"
-      className="pointer-events-none absolute top-2 right-2 rounded bg-black/60 px-2 py-1 font-mono text-xs text-white"
+      className="pointer-events-none absolute top-2 right-2 rounded bg-mat/90 px-2 py-1 font-mono text-xs text-white"
     >
       {fps} FPS{avg !== null && ` · 10 sn ort. ${avg.toFixed(1)}`}
     </div>

@@ -414,14 +414,14 @@ function ViewerScreen({
 
   return (
     <div className="flex h-dvh flex-col bg-background text-foreground">
-      <header className="flex items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-2 max-lg:flex-wrap max-sm:px-2">
-        <div className="flex items-baseline gap-3">
-          <h1 className="text-lg font-semibold">
+      <header className="mat flex items-center justify-between gap-x-4 gap-y-2 bg-background px-4 py-2.5 text-foreground max-lg:flex-wrap max-sm:px-2">
+        <div className="flex items-baseline gap-4">
+          <h1 className="wordmark">
             <button type="button" onClick={onHome}>
               EV3D
             </button>
           </h1>
-          {ready && <span className="text-sm text-muted-foreground">{state.plan.name}</span>}
+          {ready && <span className="text-sm font-medium">{state.plan.name}</span>}
           {projectId && <SaveStatus />}
         </div>
         {/* On a phone the buttons go on lines of their own instead of off the screen. */}
@@ -429,7 +429,7 @@ function ViewerScreen({
           {ready && editing && (
             <Button
               size="sm"
-              variant={catalogOpen ? "default" : "outline"}
+              variant={catalogOpen ? "on" : "ghost"}
               onClick={() => setCatalogOpen(!catalogOpen)}
               aria-pressed={catalogOpen}
               data-testid="toggle-catalog"
@@ -445,13 +445,13 @@ function ViewerScreen({
             <>
               <Button
                 size="sm"
-                variant="outline"
+                variant="ghost"
                 onClick={() => useViewerStore.getState().setPhoto(true)}
                 data-testid="open-photo"
               >
                 Fotoğraf
               </Button>
-              <Button size="sm" variant="outline" onClick={save} data-testid="save-project">
+              <Button size="sm" variant="ghost" onClick={save} data-testid="save-project">
                 Kaydet
               </Button>
               <ExportMenu
@@ -461,7 +461,7 @@ function ViewerScreen({
             </>
           )}
           {!(ready && state.plan.source.model) && !photo && !show && (
-            <Button size="sm" variant="outline" onClick={onEdit}>
+            <Button size="sm" variant="outline" className="board" onClick={onEdit}>
               2D'de düzenle
             </Button>
           )}
@@ -488,7 +488,7 @@ function ViewerScreen({
             {editing && <FurniturePanel />}
             {photo && <PhotoPanel name={state.plan.name} />}
             {mode !== "walk" && !photo && !show && state.warnings.length > 0 && (
-              <ul className="absolute top-2 left-1/2 -translate-x-1/2 rounded-md bg-amber-50 p-2 text-xs text-amber-900 shadow">
+              <ul className="absolute top-2 left-1/2 -translate-x-1/2 rounded-md bg-note p-2 text-xs text-note-foreground">
                 {state.warnings.map((w) => (
                   <li key={w}>{w}</li>
                 ))}
@@ -504,7 +504,7 @@ function ViewerScreen({
             )}
             {stats && <FpsReadout />}
             {mode !== "walk" && !qa && !photo && !show && (
-              <p className="pointer-events-none absolute bottom-2 left-2 text-xs text-muted-foreground max-md:hidden">
+              <p className="pointer-events-none absolute bottom-3 left-3 text-xs text-muted-foreground max-md:hidden">
                 {mode === "top"
                   ? "Sürükle: kaydır · Tekerlek: yakınlaştır"
                   : "Sol tık: döndür · Sağ tık: kaydır · Tekerlek: yakınlaştır"}

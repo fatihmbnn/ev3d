@@ -24,9 +24,9 @@ export function planThumbnail(plan: Plan, width = 320, height = 200): string {
     .join("");
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${vb}" preserveAspectRatio="xMidYMid meet">` +
-    `<rect x="${esc(min.x - pad)}" y="${esc(min.y - pad)}" width="${esc(w)}" height="${esc(h)}" fill="#f4f2ee"/>` +
-    `<g fill="#e6dccb">${rooms}</g>` +
-    `<g stroke="#3d3a36" stroke-linecap="square">${walls}</g>` +
+    `<rect x="${esc(min.x - pad)}" y="${esc(min.y - pad)}" width="${esc(w)}" height="${esc(h)}" fill="#dfeae4"/>` +
+    `<g fill="#ffffff">${rooms}</g>` +
+    `<g stroke="#1d3b33" stroke-linecap="square">${walls}</g>` +
     `</svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }

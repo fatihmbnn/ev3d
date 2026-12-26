@@ -151,13 +151,15 @@ export function ImportScreen({ file, onDone, onCancel }: Props) {
   }, [file]);
 
   return (
-    <div className="flex h-dvh flex-col bg-background text-foreground">
-      <header className="border-b px-4 py-2">
-        <h1 className="text-lg font-semibold">EV3D</h1>
+    <div className="mat mat-surface flex min-h-dvh flex-col text-foreground">
+      <header className="px-5 pt-5 sm:px-10 sm:pt-7">
+        <h1 className="wordmark">EV3D</h1>
       </header>
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center gap-4 overflow-y-auto p-6">
-        <h2 className="text-xl font-semibold">Plan içe aktarılıyor</h2>
-        <p className="truncate text-sm text-muted-foreground" data-testid="import-file">
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center gap-5 p-5">
+        <h2 className="font-display text-6xl leading-none font-extrabold">
+          {step.kind === "result" ? "Plan hazır" : "Plan okunuyor"}
+        </h2>
+        <p className="truncate text-muted-foreground" data-testid="import-file">
           {file.name}
           {format && ` · ${FORMAT_TR[format]}`}
         </p>
@@ -198,7 +200,11 @@ export function ImportScreen({ file, onDone, onCancel }: Props) {
         )}
         {step.kind === "error" && (
           <div className="flex flex-col gap-3">
-            <p className="text-sm text-destructive" role="alert" data-testid="import-error">
+            <p
+              className="rounded-md bg-note p-4 text-note-foreground"
+              role="alert"
+              data-testid="import-error"
+            >
               İçe aktarma başarısız: {step.message}
             </p>
             <Button variant="outline" onClick={onCancel}>
@@ -221,7 +227,7 @@ export function ImportScreen({ file, onDone, onCancel }: Props) {
 function Progress({ label, fraction }: { label: string; fraction: number }) {
   return (
     <div className="flex flex-col gap-2" role="status" aria-live="polite">
-      <div className="h-2 overflow-hidden rounded-full bg-muted">
+      <div className="h-5 overflow-hidden rounded-sm bg-(--mat-edge)">
         <div
           className="h-full bg-primary transition-[width]"
           style={{ width: `${Math.round(fraction * 100)}%` }}
@@ -247,14 +253,14 @@ function Result({
   onCancel: () => void;
 }) {
   return (
-    <div className="flex flex-col gap-3" data-testid="import-result">
+    <div className="board board-panel flex flex-col gap-4 p-5" data-testid="import-result">
       <ul className="text-sm">
         {result.lines.map((l) => (
           <li key={l}>{l}</li>
         ))}
       </ul>
       {result.warnings.length > 0 && (
-        <ul className="rounded-md bg-amber-50 p-2 text-xs text-amber-900">
+        <ul className="rounded-md bg-note p-2 text-xs text-note-foreground">
           {result.warnings.map((w) => (
             <li key={w}>{w}</li>
           ))}
@@ -292,8 +298,8 @@ function Choice({
   options: { id: string; label: string; hint: string; run: () => void }[];
 }): ReactNode {
   return (
-    <div className="flex flex-col gap-3" data-testid="import-choice">
-      <p className="font-medium">{title}</p>
+    <div className="board board-panel flex flex-col gap-4 p-5" data-testid="import-choice">
+      <p className="font-semibold">{title}</p>
       {options.map((o, i) => (
         <Button
           key={o.id}
@@ -326,8 +332,8 @@ function PdfPagePicker({ doc, onPick }: { doc: PdfDoc; onPick: (page: number) =>
     };
   }, [doc]);
   return (
-    <div className="flex flex-col gap-3" data-testid="pdf-pages">
-      <p className="font-medium">Planın olduğu sayfayı seç ({doc.numPages} sayfa)</p>
+    <div className="board board-panel flex flex-col gap-4 p-5" data-testid="pdf-pages">
+      <p className="font-semibold">Planın olduğu sayfayı seç ({doc.numPages} sayfa)</p>
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
         {thumbs.map((url, i) => (
           <button
@@ -371,8 +377,8 @@ function DxfLayerMapper({
   const unknown = dxf.layers.filter((l) => l.role === null).length;
   const hasWall = Object.values(roles).includes("wall");
   return (
-    <div className="flex flex-col gap-3" data-testid="dxf-layers">
-      <p className="font-medium">Bu katman nedir?</p>
+    <div className="board board-panel flex flex-col gap-4 p-5" data-testid="dxf-layers">
+      <p className="font-semibold">Bu katman nedir?</p>
       <p className="text-sm text-muted-foreground">
         {unknown
           ? `${unknown} katman tanınmadı; duvar, kapı, pencere veya yazı olanları seç.`
@@ -389,11 +395,11 @@ function DxfLayerMapper({
         <tbody>
           {dxf.layers.map((l) => (
             <tr key={l.name} className="border-t">
-              <td className="py-1 font-mono">{l.name}</td>
+              <td className="py-1.5 font-medium">{l.name}</td>
               <td className="py-1">{l.count}</td>
               <td className="py-1">
                 <select
-                  className="rounded border bg-background px-1 py-0.5"
+                  className="rounded-md border border-input bg-background px-1.5 py-1"
                   value={roles[l.name]}
                   aria-label={`${l.name} katmanı`}
                   data-testid={`layer-${l.name}`}
@@ -405,7 +411,9 @@ function DxfLayerMapper({
                     </option>
                   ))}
                 </select>
-                {l.role === null && <span className="ml-2 text-xs text-amber-700">tanınmadı</span>}
+                {l.role === null && (
+                  <span className="ml-2 text-xs font-semibold text-note-foreground">tanınmadı</span>
+                )}
               </td>
             </tr>
           ))}
@@ -414,7 +422,7 @@ function DxfLayerMapper({
       <label className="flex flex-wrap items-center gap-2 text-sm">
         Çizim birimi:
         <select
-          className="rounded border bg-background px-1 py-0.5"
+          className="rounded-md border border-input bg-background px-1.5 py-1"
           value={units}
           data-testid="dxf-units"
           onChange={(e) => setUnits(Number(e.target.value))}

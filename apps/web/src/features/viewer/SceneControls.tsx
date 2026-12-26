@@ -52,8 +52,8 @@ export function SceneControls({
     <>
       <Button
         size="sm"
-        variant={open ? "default" : "secondary"}
-        className="absolute right-2 bottom-4 shadow md:hidden"
+        variant={open ? "on" : "secondary"}
+        className="absolute right-2 bottom-4 shadow-[0_2px_0_var(--edge)] md:hidden"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-label="Sahne ayarları"
@@ -63,15 +63,15 @@ export function SceneControls({
       </Button>
       <div
         className={cn(
-          "absolute right-2 bottom-2 flex w-64 flex-col gap-2 rounded-md border bg-background/90 p-2 text-xs shadow backdrop-blur max-md:bottom-14",
+          "board-panel absolute right-3 bottom-4 flex w-72 flex-col gap-3 p-3 text-sm max-md:right-2 max-md:bottom-16",
           !open && "max-md:hidden",
         )}
       >
         <div className="flex items-center justify-between">
-          <label htmlFor="time-of-day" className="font-medium">
+          <label htmlFor="time-of-day" className="font-semibold">
             Gün saati
           </label>
-          <span className="tabular-nums text-muted-foreground" data-testid="time-value">
+          <span className="font-semibold tabular-nums" data-testid="time-value">
             {formatHour(time)}
           </span>
         </div>
@@ -83,15 +83,15 @@ export function SceneControls({
           step={0.25}
           value={time}
           onChange={(e) => setTime(Number(e.target.value))}
-          className="w-full accent-foreground"
+          className="ruler w-full"
         />
         <div role="group" aria-label="Gün saati hazır ayarları" className="grid grid-cols-4 gap-1">
           {TIME_PRESETS.map((p) => (
             <Button
               key={p.id}
               size="sm"
-              variant={Math.abs(time - p.hour) < 0.01 ? "default" : "outline"}
-              className="h-7 px-1 text-xs"
+              variant={Math.abs(time - p.hour) < 0.01 ? "on" : "outline"}
+              className="px-1"
               onClick={() => setTime(p.hour)}
             >
               {p.label}
@@ -99,14 +99,14 @@ export function SceneControls({
           ))}
         </div>
         <div className="flex items-center justify-between gap-2">
-          <label htmlFor="quality" className="font-medium">
+          <label htmlFor="quality" className="font-semibold">
             Kalite
           </label>
           <select
             id="quality"
             value={auto ? "auto" : quality}
             onChange={(e) => onQuality(e.target.value)}
-            className="h-7 rounded-md border bg-background px-1"
+            className="h-8 rounded-md border border-input bg-background px-1.5"
           >
             <option value="auto">Otomatik ({QUALITY_LABELS[quality]})</option>
             {(Object.keys(QUALITY_LABELS) as QualityLevel[]).map((q) => (
@@ -118,14 +118,14 @@ export function SceneControls({
         </div>
         {hasWalls && orbit && (
           <div className="flex items-center justify-between gap-2">
-            <label htmlFor="wall-view" className="font-medium">
+            <label htmlFor="wall-view" className="font-semibold">
               Duvarlar
             </label>
             <select
               id="wall-view"
               value={wallView}
               onChange={(e) => useViewerStore.setState({ wallView: e.target.value as WallView })}
-              className="h-7 rounded-md border bg-background px-1"
+              className="h-8 rounded-md border border-input bg-background px-1.5"
             >
               {(Object.keys(WALL_VIEW_LABELS) as WallView[]).map((v) => (
                 <option key={v} value={v}>
@@ -136,14 +136,9 @@ export function SceneControls({
           </div>
         )}
         {hasPaper && (
-          <label className="flex items-center justify-between gap-2 font-medium">
+          <label className="flex items-center justify-between gap-2 font-semibold">
             Modelin altında çizim
-            <input
-              type="checkbox"
-              checked={paper}
-              onChange={(e) => setPaper(e.target.checked)}
-              className="accent-foreground"
-            />
+            <input type="checkbox" checked={paper} onChange={(e) => setPaper(e.target.checked)} />
           </label>
         )}
       </div>

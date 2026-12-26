@@ -91,7 +91,7 @@ export function PropertiesPanel() {
   return (
     <aside
       aria-label="Özellikler"
-      className="flex w-72 flex-col gap-4 overflow-y-auto border-l bg-background p-3 text-sm"
+      className="flex w-76 flex-col gap-5 overflow-y-auto border-l bg-background p-4 text-sm"
     >
       <p className="text-xs text-muted-foreground">{TOOL_HINTS[tool]}</p>
 
@@ -102,7 +102,7 @@ export function PropertiesPanel() {
               <Button
                 key={k}
                 size="sm"
-                variant={wallKind === k ? "default" : "outline"}
+                variant={wallKind === k ? "on" : "outline"}
                 aria-pressed={wallKind === k}
                 onClick={() => setWallKind(k)}
               >
@@ -118,7 +118,7 @@ export function PropertiesPanel() {
       {wall && (
         <Section title="Duvar">
           {(wall.confidence ?? 1) < 0.6 && (
-            <div className="flex items-center justify-between gap-2 rounded-md bg-amber-50 p-2 text-xs text-amber-900">
+            <div className="flex items-center justify-between gap-2 rounded-md bg-note p-2 text-xs text-note-foreground">
               <span>Otomatik bulundu, emin değilim.</span>
               <Button
                 size="sm"
@@ -361,7 +361,6 @@ export function PropertiesPanel() {
                 useEditorStore.setState({ showFurniture: e.target.checked });
                 if (item) select(null);
               }}
-              className="accent-foreground"
             />
           </label>
           <p className="text-xs text-muted-foreground">
@@ -378,7 +377,7 @@ export function PropertiesPanel() {
           oda
         </p>
         {lowWalls > 0 && (
-          <div className="flex items-center justify-between gap-2 rounded-md bg-amber-50 p-2 text-xs text-amber-900">
+          <div className="flex items-center justify-between gap-2 rounded-md bg-note p-2 text-xs text-note-foreground">
             <span>{lowWalls} sarı duvar kontrol bekliyor.</span>
             <Button
               size="sm"
@@ -391,7 +390,7 @@ export function PropertiesPanel() {
           </div>
         )}
         {warnings.length > 0 && (
-          <ul role="status" className="rounded-md bg-amber-50 p-2 text-xs text-amber-900">
+          <ul role="status" className="rounded-md bg-note p-2 text-xs text-note-foreground">
             {warnings.map((w) => (
               <li key={w}>{w}</li>
             ))}
@@ -460,15 +459,18 @@ function BackgroundImage() {
 
   return (
     <Section title="Altlık görüntüsü">
-      <label className="text-xs">
-        <span className="sr-only">Altlık görüntüsü seç</span>
-        <input
-          type="file"
-          accept="image/*"
-          className="w-full text-xs"
-          onChange={(e) => onFile(e.target.files?.[0])}
-        />
-      </label>
+      <Button asChild size="sm" variant="outline">
+        <label className="cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-ring">
+          {src ? "Görüntüyü değiştir" : "Görüntü seç"}
+          <input
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            aria-label="Altlık görüntüsü seç"
+            onChange={(e) => onFile(e.target.files?.[0])}
+          />
+        </label>
+      </Button>
       {src && (
         <>
           <label className="flex items-center justify-between gap-2 text-xs">
@@ -523,9 +525,7 @@ function BackgroundImage() {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-        {title}
-      </h2>
+      <h2 className="font-display text-xl leading-none font-extrabold">{title}</h2>
       {children}
     </section>
   );
@@ -563,7 +563,7 @@ function NumberField(props: {
           if (e.key === "Enter") commit();
           if (e.key === "Escape") setDraft(null);
         }}
-        className="h-7 w-24 rounded-md border bg-background px-2 text-right tabular-nums"
+        className="h-8 w-24 rounded-md border border-input bg-background px-2 text-right tabular-nums"
       />
     </label>
   );
@@ -594,7 +594,7 @@ function TextField(props: {
           if (e.key === "Enter") commit();
           if (e.key === "Escape") setDraft(null);
         }}
-        className="h-7 w-40 rounded-md border bg-background px-2"
+        className="h-8 w-40 rounded-md border border-input bg-background px-2"
       />
     </label>
   );
@@ -613,7 +613,7 @@ function Select(props: {
         aria-label={props.label}
         value={props.value}
         onChange={(e) => props.onChange(e.target.value)}
-        className="h-7 w-40 rounded-md border bg-background px-1"
+        className="h-8 w-40 rounded-md border border-input bg-background px-1"
       >
         {props.options.map((o) => (
           <option key={o.value} value={o.value}>

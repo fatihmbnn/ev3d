@@ -4,6 +4,8 @@ Turn a floor plan into a furnished 3D home you can walk through, right in the br
 
 Upload an image, PDF, CAD or BIM file, check the result on a 2D correction screen, then explore and furnish the house in 3D. Plans are analysed on your own machine, with no paid API.
 
+![Home page: the sample home built from its drawing](docs/images/home.png)
+
 ![Furnished sample home in the dollhouse view](docs/images/dollhouse.png)
 
 > The user interface and most of the project documentation are in Turkish. Code and commit messages are in English.
@@ -98,5 +100,7 @@ Built with React, Three.js (React Three Fiber), Konva, ONNX Runtime Web, Tessera
 The code is released under the [MIT License](LICENSE). Third-party parts keep their own licences:
 
 - Furniture models, textures and the sky come from [Poly Haven](https://polyhaven.com) (CC0) or were made for this project with Blender scripts.
+- The interface uses [Sofia Sans](https://github.com/lettersoup/Sofia-Sans) (SIL Open Font License 1.1).
+- The `emil-design-eng` skill in `.claude/skills` is by Emil Kowalski (MIT).
 - The optional wall segmentation model is for **non-commercial use only** and is not included. See [its notes](tools/ml/README.md).
 - LibreDWG (GPL-3.0) is not included and runs as a separate program.

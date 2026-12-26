@@ -166,17 +166,20 @@ export function EditorScreen({ source, project, sampleUrl, onProject, onOpen3D, 
 
   return (
     <div className="flex h-dvh flex-col bg-background text-foreground">
-      <header className="flex items-center justify-between gap-4 border-b px-4 py-2">
+      <header className="mat flex items-center justify-between gap-4 bg-background px-4 py-2.5 text-foreground">
         <div className="flex items-baseline gap-3">
-          <button type="button" onClick={onHome} className="text-lg font-semibold">
+          <button type="button" onClick={onHome} className="wordmark">
             EV3D
           </button>
-          <span className="text-sm text-muted-foreground">2D düzeltme · {plan.name}</span>
+          <span className="text-sm font-medium">2D düzeltme · {plan.name}</span>
         </div>
         <div className="flex items-center gap-2">
           {ready && <SaveStatus />}
           {blocked && (
-            <span role="alert" className="text-xs text-destructive">
+            <span
+              role="alert"
+              className="rounded-md bg-note px-2 py-1 text-xs text-note-foreground"
+            >
               {blocked}
             </span>
           )}
@@ -193,20 +196,19 @@ export function EditorScreen({ source, project, sampleUrl, onProject, onOpen3D, 
           className="relative min-w-0 flex-1 overflow-hidden"
         >
           {ready && size.width > 0 && <PlanCanvas width={size.width} height={size.height} />}
-          <p className="pointer-events-none absolute bottom-2 left-2 text-xs text-muted-foreground">
+          <p className="pointer-events-none absolute bottom-3 left-3 text-xs text-muted-foreground">
             Tekerlek: yakınlaştır · Boşluk + sürükle / orta tık: kaydır · Ctrl+Z: geri al
           </p>
         </div>
         <PropertiesPanel />
       </div>
       {confirm && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/30">
-          <div
-            role="alertdialog"
-            aria-labelledby="confirm-title"
-            className="w-96 rounded-lg bg-background p-4 shadow-lg"
-          >
-            <h2 id="confirm-title" className="mb-2 font-semibold">
+        <div className="absolute inset-0 z-10 flex items-center justify-center bg-mat/70">
+          <div role="alertdialog" aria-labelledby="confirm-title" className="board-panel w-96 p-5">
+            <h2
+              id="confirm-title"
+              className="mb-3 font-display text-2xl leading-none font-extrabold"
+            >
               Planda sorunlar var
             </h2>
             <ul className="mb-3 list-disc pl-5 text-sm">

@@ -50,7 +50,7 @@ export function DecorMenu({ floor }: { floor: Floor }) {
     <div className="relative" ref={box}>
       <Button
         size="sm"
-        variant={open ? "default" : "outline"}
+        variant={open ? "on" : "ghost"}
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         data-testid="decor-menu"
@@ -59,7 +59,7 @@ export function DecorMenu({ floor }: { floor: Floor }) {
       </Button>
       {open && (
         <div
-          className="absolute right-0 z-20 mt-1 w-72 rounded-md border bg-background p-1 shadow-lg max-lg:fixed max-lg:right-2 max-lg:max-h-[calc(100dvh-8rem)] max-lg:overflow-y-auto"
+          className="board board-panel menu-in absolute right-0 z-20 mt-2 w-80 p-1.5 max-lg:fixed max-lg:right-2 max-lg:max-h-[calc(100dvh-8rem)] max-lg:overflow-y-auto"
           role="menu"
           aria-label="Dekor stilleri"
         >
@@ -74,13 +74,13 @@ export function DecorMenu({ floor }: { floor: Floor }) {
               className="flex w-full items-center gap-3 rounded px-3 py-2 text-left hover:bg-muted aria-checked:bg-muted"
               data-testid={`decor-${s.id}`}
             >
-              <span className="grid size-9 shrink-0 grid-cols-2 overflow-hidden rounded border">
+              <span className="grid size-12 shrink-0 grid-cols-2 overflow-hidden rounded-sm">
                 {s.colors.map((c, i) => (
                   <span key={i} style={{ background: c }} />
                 ))}
               </span>
               <span>
-                <span className="block text-sm font-medium">
+                <span className="block text-sm font-semibold">
                   {s.name}
                   {active === s.id && " ✓"}
                 </span>

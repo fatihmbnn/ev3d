@@ -270,6 +270,12 @@ importers:
       '@ev3d/plan-core':
         specifier: workspace:*
         version: link:../../packages/plan-core
+      '@fontsource-variable/sofia-sans':
+        specifier: 6.0.0
+        version: 6.0.0
+      '@fontsource-variable/sofia-sans-condensed':
+        specifier: 6.0.0
+        version: 6.0.0
       '@react-three/drei':
         specifier: ^10.7.9
         version: 10.7.9(@react-three/fiber@9.8.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0))(@types/react@19.3.3)(@types/three@0.187.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)
@@ -789,6 +795,12 @@ packages:
 
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+
+  '@fontsource-variable/sofia-sans-condensed@6.0.0':
+    resolution: {integrity: sha512-Q540qMC9zW8z2uP8bioOFHBL6H0qz44T1cMfSzossX6IMy9E+na+mMvVCVcFD6YxlGT9fRJL64gcznRjeMYF9w==}
+
+  '@fontsource-variable/sofia-sans@6.0.0':
+    resolution: {integrity: sha512-7kKGeGHo5G6UldDBR0lgQ1DQKLRevh4ZfyMJetU85D+COhSg/ioyD6cNLg32lnohe5VHugK1Ib9+OQRsAskJGw==}
 
   '@gltf-transform/cli@4.5.1':
     resolution: {integrity: sha512-TNPU20U7caqUpyXdbqobQueUjWmrdEhsZeno77MGJJCyiV1EyrC5yOE+aFrpxPli45VSk6aNT0FHAed8LE7ecg==}
@@ -4669,6 +4681,10 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
 
   '@floating-ui/utils@0.2.12': {}
+
+  '@fontsource-variable/sofia-sans-condensed@6.0.0': {}
+
+  '@fontsource-variable/sofia-sans@6.0.0': {}
 
   '@gltf-transform/cli@4.5.1(@types/node@26.6.12)':
     dependencies:

@@ -3,7 +3,7 @@ import { Ellipse, Group, Line, Rect } from "react-konva";
 import type { DrawnItem } from "./model/furniture";
 import { furnitureSymbol, type Stroke } from "./model/furnitureSymbol";
 
-const COLORS = { fill: "#ffffff", line: "#8b8f98", selected: "#2563eb", collision: "#dc2626" };
+const COLORS = { fill: "#ffffff", line: "#7f958c", selected: "#0b8a69", collision: "#c2341d" };
 
 function Shape(props: {
   shape: Stroke;
