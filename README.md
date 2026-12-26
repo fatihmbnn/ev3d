@@ -93,7 +93,9 @@ Built with React, Three.js (React Three Fiber), Konva, ONNX Runtime Web, Tessera
 - The 2D editor works on one storey at a time.
 - Reading a plan with the vision model takes a few minutes.
 
-## Third-party licences
+## Licence
+
+The code is released under the [MIT License](LICENSE). Third-party parts keep their own licences:
 
 - Furniture models, textures and the sky come from [Poly Haven](https://polyhaven.com) (CC0) or were made for this project with Blender scripts.
 - The optional wall segmentation model is for **non-commercial use only** and is not included. See [its notes](tools/ml/README.md).
