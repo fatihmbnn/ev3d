@@ -4,6 +4,7 @@ import { loadCatalog, searchCatalog, type Catalog } from "./catalog";
 import { useFurnitureStore } from "./furnitureStore";
 import { LicensesDialog } from "./LicensesDialog";
 import { CATALOG_DRAG_TYPE, furnishEmptyRooms, placeFromCatalog } from "./placement";
+import { decimal as fmt, t } from "@/i18n";
 
 /** Left panel: category tabs, search and thumbnails (doc §9). Click adds, drag drops. */
 export function CatalogPanel() {
@@ -18,7 +19,7 @@ export function CatalogPanel() {
   useEffect(() => {
     loadCatalog()
       .then(setCatalog)
-      .catch((e: unknown) => setError(String(e)));
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
   }, []);
   const items = useMemo(
     () => (catalog ? searchCatalog(catalog.items, query, category) : []),
@@ -28,32 +29,32 @@ export function CatalogPanel() {
   return (
     <aside
       className="board-panel absolute top-2 bottom-11 left-2 flex w-72 flex-col text-sm"
-      aria-label="Eşya kataloğu"
+      aria-label={t("Eşya kataloğu")}
       data-testid="catalog-panel"
     >
       <div className="flex items-center justify-between px-3 pt-3">
-        <h2 className="font-display text-2xl leading-none font-extrabold">Eşya kataloğu</h2>
+        <h2 className="font-display text-2xl leading-none font-extrabold">{t("Eşya kataloğu")}</h2>
         <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => setOpen(false)}>
-          Kapat
+          {t("Kapat")}
         </Button>
       </div>
       <div className="flex flex-col gap-3 p-3">
         <input
           type="search"
-          placeholder="Ara: kanepe, masa, lamba…"
+          placeholder={t("Ara: kanepe, masa, lamba…")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className="h-9 rounded-md border border-input bg-background px-2.5 text-sm placeholder:text-muted-foreground"
-          aria-label="Katalogda ara"
+          aria-label={t("Katalogda ara")}
         />
-        <div className="flex flex-wrap gap-1" role="tablist" aria-label="Kategoriler">
+        <div className="flex flex-wrap gap-1" role="tablist" aria-label={t("Kategoriler")}>
           <CategoryTab active={!category} onClick={() => setCategory(undefined)}>
-            Tümü
+            {t("Tümü")}
           </CategoryTab>
           {catalog &&
             Object.entries(catalog.categories).map(([id, label]) => (
               <CategoryTab key={id} active={category === id} onClick={() => setCategory(id)}>
-                {label}
+                {t(label)}
               </CategoryTab>
             ))}
         </div>
@@ -72,18 +73,20 @@ export function CatalogPanel() {
                   : "Döşenecek boş oda yok.",
             );
           }}
-          title="Eşyası olmayan ya da yatak, koltuk gibi ana eşyası eksik odaları türüne göre döşer"
+          title={t(
+            "Eşyası olmayan ya da yatak, koltuk gibi ana eşyası eksik odaları türüne göre döşer",
+          )}
           data-testid="furnish-empty"
         >
-          Boş odaları döşe
+          {t("Boş odaları döşe")}
         </Button>
         {note && (
           <p className="text-xs text-muted-foreground" role="status">
-            {note}
+            {t(note)}
           </p>
         )}
       </div>
-      {error && <p className="p-3 text-destructive">{error}</p>}
+      {error && <p className="p-3 text-destructive">{t(error)}</p>}
       <ul className="grid min-h-0 flex-1 grid-cols-2 content-start gap-x-2 gap-y-3 overflow-y-auto p-3">
         {items.map((item) => (
           <li key={item.id}>
@@ -96,7 +99,7 @@ export function CatalogPanel() {
               }}
               onClick={() => placeFromCatalog(item.id)}
               className="flex w-full flex-col items-center gap-1.5 rounded-md text-left text-xs hover:[&_img]:bg-accent"
-              title={`${item.name} · ${fmt(item.dimensions.w)} × ${fmt(item.dimensions.d)} × ${fmt(item.dimensions.h)} m`}
+              title={`${t(item.name)} · ${fmt(item.dimensions.w)} × ${fmt(item.dimensions.d)} × ${fmt(item.dimensions.h)} m`}
               data-testid={`catalog-item-${item.id}`}
             >
               <img
@@ -108,26 +111,24 @@ export function CatalogPanel() {
                 draggable={false}
                 className="aspect-square w-full rounded-md bg-muted object-contain p-1 transition-colors duration-100"
               />
-              <span className="line-clamp-2 w-full leading-tight font-medium">{item.name}</span>
+              <span className="line-clamp-2 w-full leading-tight font-medium">{t(item.name)}</span>
             </button>
           </li>
         ))}
         {catalog && !items.length && (
-          <li className="col-span-2 p-2 text-muted-foreground">Sonuç yok.</li>
+          <li className="col-span-2 p-2 text-muted-foreground">{t("Sonuç yok.")}</li>
         )}
       </ul>
       <p className="flex items-center justify-between gap-2 border-t px-3 py-1.5 text-xs text-muted-foreground">
-        <span>Tıkla: ortaya ekle · Sürükle: yere bırak</span>
+        <span>{t("Tıkla: ortaya ekle · Sürükle: yere bırak")}</span>
         <button type="button" className="underline" onClick={() => setLicenses(true)}>
-          Lisanslar
+          {t("Lisanslar")}
         </button>
       </p>
       {licenses && <LicensesDialog onClose={() => setLicenses(false)} />}
     </aside>
   );
 }
-
-const fmt = (m: number) => m.toFixed(2).replace(".", ",");
 
 function CategoryTab({
   active,

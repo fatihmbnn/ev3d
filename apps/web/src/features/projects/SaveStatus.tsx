@@ -1,4 +1,5 @@
 import { useSaveStatus } from "./store";
+import { t } from "@/i18n";
 
 const LABEL = {
   idle: "",
@@ -19,7 +20,7 @@ export function SaveStatus() {
       data-state={state}
       role="status"
     >
-      {LABEL[state]}
+      {t(LABEL[state])}
     </span>
   );
 }

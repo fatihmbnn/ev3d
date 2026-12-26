@@ -19,6 +19,7 @@ import {
 } from "@ev3d/importers";
 import type { Plan, PlanSource } from "@ev3d/plan-core";
 import { importImage, type OnProgress } from "./importImage";
+import { locale } from "../../i18n";
 
 /** What an import produced, ready for the result screen. */
 export interface FormatResult {
@@ -322,7 +323,7 @@ export async function importModel(file: File, onProgress: OnProgress): Promise<F
     plan: r.plan,
     warnings: r.warnings,
     lines: [
-      `Model ${r.report.unit} biriminde okundu; ${r.report.triangles.toLocaleString("tr-TR")} üçgen.`,
+      `Model ${r.report.unit} biriminde okundu; ${r.report.triangles.toLocaleString(locale())} üçgen.`,
       `Boyut ${r.report.size.x.toFixed(1)} × ${r.report.size.z.toFixed(1)} m, yükseklik ${r.report.size.y.toFixed(1)} m.`,
       "Zemin en büyük yatay yüzeyden bulundu. Duvar düzenlenemez; eşya ekleme ve gezinme çalışır.",
     ],

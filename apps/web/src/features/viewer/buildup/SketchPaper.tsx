@@ -3,13 +3,15 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { CanvasTexture, SRGBColorSpace, type MeshStandardMaterial } from "three";
 import { buildupNow } from "./buildup";
+import { t, useLang, type Lang } from "@/i18n";
 
 const MARGIN = 1.2;
 const MAX_PIXELS = 2048;
 
 /** Plans drawn by hand have no image: a sheet with the plan drawn on it stands in for one. */
 export function SketchPaper({ floor }: { floor: Floor }) {
-  const { texture, x, y, w, h } = useMemo(() => drawPlan(floor), [floor]);
+  const lang = useLang((s) => s.lang);
+  const { texture, x, y, w, h } = useMemo(() => drawPlan(floor, lang), [floor, lang]);
   useEffect(() => () => texture.dispose(), [texture]);
   const material = useRef<MeshStandardMaterial>(null);
   useFrame(() => {
@@ -32,7 +34,7 @@ export function SketchPaper({ floor }: { floor: Floor }) {
   );
 }
 
-function drawPlan(floor: Floor) {
+function drawPlan(floor: Floor, lang: Lang) {
   const { min, max } = floorBounds(floor);
   const x = min.x - MARGIN;
   const y = min.y - MARGIN;
@@ -40,6 +42,7 @@ function drawPlan(floor: Floor) {
   const h = max.y - min.y + 2 * MARGIN;
   const k = Math.min(140, MAX_PIXELS / Math.max(w, h));
   const canvas = document.createElement("canvas");
+  canvas.lang = lang;
   canvas.width = Math.round(w * k);
   canvas.height = Math.round(h * k);
   const c = canvas.getContext("2d")!;
@@ -70,7 +73,7 @@ function drawPlan(floor: Floor) {
   c.font = "600 0.34px system-ui, sans-serif";
   for (const r of floor.rooms) {
     const p = labelPoint(r.polygon);
-    c.fillText(r.name, p.x, p.y);
+    c.fillText(t(r.name), p.x, p.y);
   }
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;

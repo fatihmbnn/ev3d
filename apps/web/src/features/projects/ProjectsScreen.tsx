@@ -8,6 +8,8 @@ import { importProjectFile } from "./importProjectFile";
 import type { ProjectMeta } from "./repo";
 import { currentProjectId, projects, setCurrentProject } from "./store";
 import { planThumbnail } from "./thumbnail";
+import { LangSwitch } from "@/i18n/LangSwitch";
+import { locale, t } from "@/i18n";
 
 interface Props {
   onOpen: (id: string, target: "viewer" | "editor") => void;
@@ -15,7 +17,8 @@ interface Props {
   onHome: () => void;
 }
 
-const dateFmt = new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeStyle: "short" });
+const formatDate = (ms: number) =>
+  new Intl.DateTimeFormat(locale(), { dateStyle: "medium", timeStyle: "short" }).format(ms);
 
 /** "Projelerim" (doc §10): saved projects with a thumbnail, newest first. */
 export function ProjectsScreen({ onOpen, onNew, onHome }: Props) {
@@ -43,7 +46,7 @@ export function ProjectsScreen({ onOpen, onNew, onHome }: Props) {
   const openFile = (file: File) =>
     act(async () => {
       const { id, notes } = await importProjectFile(file);
-      if (notes.length) setMessage({ text: notes.join(" ") });
+      if (notes.length) setMessage({ text: notes.map(t).join(" ") });
       onOpen(id, "viewer");
     });
 
@@ -72,7 +75,7 @@ export function ProjectsScreen({ onOpen, onNew, onHome }: Props) {
         </div>
         <div className="flex items-center gap-2">
           <Button size="sm" variant="ghost" onClick={() => input.current?.click()}>
-            Dosyadan aç ({PROJECT_FILE_EXT})
+            {t(`Dosyadan aç (${PROJECT_FILE_EXT})`)}
           </Button>
           <input
             ref={input}
@@ -87,25 +90,29 @@ export function ProjectsScreen({ onOpen, onNew, onHome }: Props) {
             }}
           />
           <Button size="sm" onClick={onNew}>
-            Yeni plan
+            {t("Yeni plan")}
           </Button>
+          <LangSwitch />
         </div>
       </header>
       <main className="w-full flex-1 px-5 pt-8 pb-12 sm:px-10">
-        <h2 className="mb-8 font-display text-6xl leading-none font-extrabold">Projelerim</h2>
+        <h2 className="mb-8 font-display text-6xl leading-none font-extrabold">
+          {t("Projelerim")}
+        </h2>
         {message && (
           <p
             role={message.error ? "alert" : "status"}
             className={`mb-3 text-sm ${message.error ? "w-fit rounded-md bg-note px-3 py-2 text-note-foreground" : "text-muted-foreground"}`}
           >
-            {message.text}
+            {t(message.text)}
           </p>
         )}
-        {list === null && <p className="text-sm text-muted-foreground">Yükleniyor…</p>}
+        {list === null && <p className="text-sm text-muted-foreground">{t("Yükleniyor…")}</p>}
         {list?.length === 0 && (
           <p className="text-sm text-muted-foreground">
-            Henüz kayıtlı proje yok. Bir plan yükleyin ya da çizin; değişiklikler otomatik
-            kaydedilir.
+            {t(
+              "Henüz kayıtlı proje yok. Bir plan yükleyin ya da çizin; değişiklikler otomatik kaydedilir.",
+            )}
           </p>
         )}
         <ul
@@ -123,14 +130,14 @@ export function ProjectsScreen({ onOpen, onNew, onHome }: Props) {
                 type="button"
                 className="block w-full"
                 onClick={() => onOpen(m.id, "viewer")}
-                aria-label={`${m.name} projesini aç`}
+                aria-label={t(`${m.name} projesini aç`)}
               >
                 <ProjectImage meta={m} />
               </button>
               <div className="space-y-2 p-3">
                 {renaming === m.id ? (
                   <RenameField
-                    name={m.name}
+                    name={t(m.name)}
                     onDone={(name) =>
                       void act(async () => {
                         if (name !== null) await projects.rename(m.id, name);
@@ -141,27 +148,28 @@ export function ProjectsScreen({ onOpen, onNew, onHome }: Props) {
                 ) : (
                   <p
                     className="truncate font-display text-2xl leading-tight font-bold"
-                    title={m.name}
+                    title={t(m.name)}
                   >
-                    {m.name}
+                    {t(m.name)}
                   </p>
                 )}
                 <p className="text-xs text-muted-foreground">
-                  {dateFmt.format(m.updatedAt)} · {m.stats.rooms} oda · {m.stats.furniture} eşya
+                  {formatDate(m.updatedAt)} · {t(`${m.stats.rooms} oda`)} ·{" "}
+                  {t(`${m.stats.furniture} eşya`)}
                 </p>
                 {deleting === m.id ? (
                   <div className="flex items-center gap-2 text-xs">
-                    <span>Kalıcı olarak silinsin mi?</span>
+                    <span>{t("Kalıcı olarak silinsin mi?")}</span>
                     <Button
                       size="sm"
                       variant="destructive"
                       onClick={() => void remove(m.id)}
                       data-testid="confirm-delete"
                     >
-                      Sil
+                      {t("Sil")}
                     </Button>
                     <Button size="sm" variant="outline" onClick={() => setDeleting(null)}>
-                      Vazgeç
+                      {t("Vazgeç")}
                     </Button>
                   </div>
                 ) : (
@@ -175,7 +183,7 @@ export function ProjectsScreen({ onOpen, onNew, onHome }: Props) {
                       </Button>
                     )}
                     <Button size="sm" variant="ghost" onClick={() => setRenaming(m.id)}>
-                      Adlandır
+                      {t("Adlandır")}
                     </Button>
                     <Button
                       size="sm"
@@ -187,7 +195,7 @@ export function ProjectsScreen({ onOpen, onNew, onHome }: Props) {
                         )
                       }
                     >
-                      Kopyala
+                      {t("Kopyala")}
                     </Button>
                     <Button
                       size="sm"
@@ -195,7 +203,7 @@ export function ProjectsScreen({ onOpen, onNew, onHome }: Props) {
                       onClick={() => void download(m)}
                       data-testid="project-download"
                     >
-                      İndir
+                      {t("İndir")}
                     </Button>
                     <Button
                       size="sm"
@@ -203,7 +211,7 @@ export function ProjectsScreen({ onOpen, onNew, onHome }: Props) {
                       onClick={() => setDeleting(m.id)}
                       data-testid="project-delete"
                     >
-                      Sil
+                      {t("Sil")}
                     </Button>
                   </div>
                 )}
@@ -243,19 +251,20 @@ function RenameField({ name, onDone }: { name: string; onDone: (name: string | n
       className="flex gap-1"
       onSubmit={(e) => {
         e.preventDefault();
-        onDone(value);
+        // An untouched name stays as it is stored, in whatever language it is shown.
+        onDone(value === name ? null : value);
       }}
     >
       <input
         autoFocus
-        aria-label="Proje adı"
+        aria-label={t("Proje adı")}
         value={value}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={(e) => e.key === "Escape" && onDone(null)}
         className="min-w-0 flex-1 rounded-md border border-input px-2 py-1 text-sm"
       />
       <Button size="sm" type="submit">
-        Tamam
+        {t("Tamam")}
       </Button>
     </form>
   );

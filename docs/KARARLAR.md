@@ -204,3 +204,11 @@ Hedef: kullanıcının gösterdiği örnekteki gibi, broşür tarzı bir kat pla
 - **Ana sayfadaki ev** uygulamanın gerçek kurulma animasyonudur: `tools/home/capture-frames.mjs` ve `compose-frames.py` ile saydam 40 kareye çevrilir (1,8 MB). Örnek ev ya da kurulma animasyonu değişirse yeniden üretilir.
 - **3D sahneye dokunulmadı;** görsel QA referansı aynı kaldı.
 - **Skill:** `emil-design-eng` (MIT, yalnızca metin) incelenip kuruldu. `taste-skill` (oturum sonunda kendi betiğini çalıştıran hook) ve `impeccable` (ayrı program çalıştıran başlatıcı) kurulmadı.
+
+## 2026-12-26: İngilizce dil seçeneği
+
+- **Anahtar Türkçe metnin kendisidir** (`apps/web/src/i18n`): kodda `t("Kaydet")` yazılır, İngilizcesi `en.ts`'ten gelir. Ek kütüphane yok.
+- **Çeviri gösterilirken yapılır.** Importer, worker ve API mesajları Türkçe üretilmeye devam eder, projeler Türkçe adlarla kaydedilir ("Salon", "Yeni plan"); ekranda seçili dile çevrilir. Böylece dil sonradan değişince eski projeler de çevrilir. Kullanıcının yazdığı adlar olduğu gibi kalır.
+- **Varsayılan Türkçe.** Seçim tarayıcıda saklanır; `?lang=en` bağlantıyla da açar.
+- **Yeni metin eklerken** `en.ts`'e de eklenir; eklenmezse `i18n.test.ts` hangi metnin eksik olduğunu söyler. Türkçe karakter içermeyen metinleri ("Kapat") bu test göremez, elle dikkat edilir.
+- QA modunda (`?qa=1`) dil düğmesi gizlidir, görsel referans değişmez.

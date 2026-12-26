@@ -25,6 +25,8 @@ import {
   type PdfDoc,
 } from "./formats";
 import { importImageFile } from "./importImage";
+import { LangSwitch } from "@/i18n/LangSwitch";
+import { percent, t } from "@/i18n";
 
 interface Props {
   file: File;
@@ -152,16 +154,17 @@ export function ImportScreen({ file, onDone, onCancel }: Props) {
 
   return (
     <div className="mat mat-surface flex min-h-dvh flex-col text-foreground">
-      <header className="px-5 pt-5 sm:px-10 sm:pt-7">
+      <header className="flex items-center justify-between px-5 pt-5 sm:px-10 sm:pt-7">
         <h1 className="wordmark">EV3D</h1>
+        <LangSwitch />
       </header>
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center gap-5 p-5">
         <h2 className="font-display text-6xl leading-none font-extrabold">
-          {step.kind === "result" ? "Plan hazır" : "Plan okunuyor"}
+          {step.kind === "result" ? t("Plan hazır") : t("Plan okunuyor")}
         </h2>
         <p className="truncate text-muted-foreground" data-testid="import-file">
           {file.name}
-          {format && ` · ${FORMAT_TR[format]}`}
+          {format && ` · ${t(FORMAT_TR[format])}`}
         </p>
         {step.kind === "running" && <Progress label={step.label} fraction={step.fraction} />}
         {step.kind === "pdf-page" && (
@@ -181,18 +184,18 @@ export function ImportScreen({ file, onDone, onCancel }: Props) {
         )}
         {step.kind === "ifc-mode" && (
           <Choice
-            title="IFC nasıl açılsın?"
+            title={t("IFC nasıl açılsın?")}
             options={[
               {
                 id: "plan",
-                label: "Plana çevir (önerilen)",
-                hint: "Duvar, kapı, pencere ve odalar düzenlenebilir plana dönüşür.",
+                label: t("Plana çevir (önerilen)"),
+                hint: t("Duvar, kapı, pencere ve odalar düzenlenebilir plana dönüşür."),
                 run: () => run(() => importIfcPlan(file, progress)),
               },
               {
                 id: "model",
-                label: "Modeli olduğu gibi göster",
-                hint: "IFC geometrisi aynen gösterilir; duvar düzenlenemez.",
+                label: t("Modeli olduğu gibi göster"),
+                hint: t("IFC geometrisi aynen gösterilir; duvar düzenlenemez."),
                 run: () => run(() => importIfcModel(file, progress)),
               },
             ]}
@@ -205,17 +208,17 @@ export function ImportScreen({ file, onDone, onCancel }: Props) {
               role="alert"
               data-testid="import-error"
             >
-              İçe aktarma başarısız: {step.message}
+              {t(`İçe aktarma başarısız: ${step.message}`)}
             </p>
             <Button variant="outline" onClick={onCancel}>
-              Geri dön
+              {t("Geri dön")}
             </Button>
           </div>
         )}
         {step.kind === "result" && (
           <Result
             result={step.result}
-            onDone={(t) => onDone(t, step.project)}
+            onDone={(target) => onDone(target, step.project)}
             onCancel={onCancel}
           />
         )}
@@ -234,10 +237,12 @@ function Progress({ label, fraction }: { label: string; fraction: number }) {
         />
       </div>
       <p className="text-sm" data-testid="import-step">
-        {label}… %{Math.round(fraction * 100)}
+        {t(label)}… {percent(fraction)}
       </p>
       <p className="text-xs text-muted-foreground">
-        Analiz bu cihazda yapılır; dosya hiçbir yere gönderilmez (DWG yalnızca yerel sunucuya).
+        {t(
+          "Analiz bu cihazda yapılır; dosya hiçbir yere gönderilmez (DWG yalnızca yerel sunucuya).",
+        )}
       </p>
     </div>
   );
@@ -249,41 +254,42 @@ function Result({
   onCancel,
 }: {
   result: FormatResult;
-  onDone: (t: "editor" | "viewer") => void;
+  onDone: (target: "editor" | "viewer") => void;
   onCancel: () => void;
 }) {
   return (
     <div className="board board-panel flex flex-col gap-4 p-5" data-testid="import-result">
       <ul className="text-sm">
         {result.lines.map((l) => (
-          <li key={l}>{l}</li>
+          <li key={l}>{t(l)}</li>
         ))}
       </ul>
       {result.warnings.length > 0 && (
         <ul className="rounded-md bg-note p-2 text-xs text-note-foreground">
           {result.warnings.map((w) => (
-            <li key={w}>{w}</li>
+            <li key={w}>{t(w)}</li>
           ))}
         </ul>
       )}
       {result.target === "editor" && (
         <p className="text-sm">
-          Sonucu 2D editörde kontrol et: sarı duvarlar emin olunmayanlar. Ölçek yanlışsa Kalibre (K)
-          ile bilinen bir ölçüyü işaretle.
+          {t(
+            "Sonucu 2D editörde kontrol et: sarı duvarlar emin olunmayanlar. Ölçek yanlışsa Kalibre (K) ile bilinen bir ölçüyü işaretle.",
+          )}
         </p>
       )}
       <div className="flex gap-2">
         {result.target === "editor" ? (
           <Button onClick={() => onDone("editor")} data-testid="import-open-editor">
-            Düzeltmeye geç
+            {t("Düzeltmeye geç")}
           </Button>
         ) : (
           <Button onClick={() => onDone("viewer")} data-testid="import-open-viewer">
-            3D'de aç
+            {t("3D'de aç")}
           </Button>
         )}
         <Button variant="outline" onClick={onCancel}>
-          Vazgeç
+          {t("Vazgeç")}
         </Button>
       </div>
     </div>
@@ -333,7 +339,7 @@ function PdfPagePicker({ doc, onPick }: { doc: PdfDoc; onPick: (page: number) =>
   }, [doc]);
   return (
     <div className="board board-panel flex flex-col gap-4 p-5" data-testid="pdf-pages">
-      <p className="font-semibold">Planın olduğu sayfayı seç ({doc.numPages} sayfa)</p>
+      <p className="font-semibold">{t(`Planın olduğu sayfayı seç (${doc.numPages} sayfa)`)}</p>
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
         {thumbs.map((url, i) => (
           <button
@@ -344,11 +350,11 @@ function PdfPagePicker({ doc, onPick }: { doc: PdfDoc; onPick: (page: number) =>
             data-testid={`pdf-page-${i + 1}`}
           >
             {url ? (
-              <img src={url} alt={`Sayfa ${i + 1}`} className="max-h-32 object-contain" />
+              <img src={url} alt={t(`Sayfa ${i + 1}`)} className="max-h-32 object-contain" />
             ) : (
               <span className="flex h-24 items-center text-xs text-muted-foreground">…</span>
             )}
-            <span className="text-xs">Sayfa {i + 1}</span>
+            <span className="text-xs">{t(`Sayfa ${i + 1}`)}</span>
           </button>
         ))}
       </div>
@@ -378,18 +384,18 @@ function DxfLayerMapper({
   const hasWall = Object.values(roles).includes("wall");
   return (
     <div className="board board-panel flex flex-col gap-4 p-5" data-testid="dxf-layers">
-      <p className="font-semibold">Bu katman nedir?</p>
+      <p className="font-semibold">{t("Bu katman nedir?")}</p>
       <p className="text-sm text-muted-foreground">
         {unknown
-          ? `${unknown} katman tanınmadı; duvar, kapı, pencere veya yazı olanları seç.`
-          : "Katmanlar isimlerinden tanındı; gerekirse düzelt."}
+          ? t(`${unknown} katman tanınmadı; duvar, kapı, pencere veya yazı olanları seç.`)
+          : t("Katmanlar isimlerinden tanındı; gerekirse düzelt.")}
       </p>
       <table className="w-full text-sm">
         <thead>
           <tr className="text-left text-xs text-muted-foreground">
-            <th className="py-1">Katman</th>
-            <th className="py-1">Öğe</th>
-            <th className="py-1">Anlamı</th>
+            <th className="py-1">{t("Katman")}</th>
+            <th className="py-1">{t("Öğe")}</th>
+            <th className="py-1">{t("Anlamı")}</th>
           </tr>
         </thead>
         <tbody>
@@ -401,18 +407,20 @@ function DxfLayerMapper({
                 <select
                   className="rounded-md border border-input bg-background px-1.5 py-1"
                   value={roles[l.name]}
-                  aria-label={`${l.name} katmanı`}
+                  aria-label={t(`${l.name} katmanı`)}
                   data-testid={`layer-${l.name}`}
                   onChange={(e) => setRoles({ ...roles, [l.name]: e.target.value as LayerRole })}
                 >
                   {(Object.keys(ROLE_TR) as LayerRole[]).map((r) => (
                     <option key={r} value={r}>
-                      {ROLE_TR[r]}
+                      {t(ROLE_TR[r])}
                     </option>
                   ))}
                 </select>
                 {l.role === null && (
-                  <span className="ml-2 text-xs font-semibold text-note-foreground">tanınmadı</span>
+                  <span className="ml-2 text-xs font-semibold text-note-foreground">
+                    {t("tanınmadı")}
+                  </span>
                 )}
               </td>
             </tr>
@@ -420,7 +428,7 @@ function DxfLayerMapper({
         </tbody>
       </table>
       <label className="flex flex-wrap items-center gap-2 text-sm">
-        Çizim birimi:
+        {t("Çizim birimi:")}
         <select
           className="rounded-md border border-input bg-background px-1.5 py-1"
           value={units}
@@ -429,19 +437,19 @@ function DxfLayerMapper({
         >
           {UNITS.map((u) => (
             <option key={u.v} value={u.v}>
-              {u.label}
+              {t(u.label)}
             </option>
           ))}
         </select>
         <span className="text-xs text-muted-foreground">
           {dxf.units.guessed
-            ? "Dosyada birim yok; çizim boyutundan tahmin edildi, kontrol et."
-            : "Dosyadaki $INSUNITS değerinden."}
+            ? t("Dosyada birim yok; çizim boyutundan tahmin edildi, kontrol et.")
+            : t("Dosyadaki $INSUNITS değerinden.")}
         </span>
       </label>
       {!hasWall && (
         <p className="text-sm text-destructive" role="alert">
-          En az bir katmanı Duvar olarak işaretle.
+          {t("En az bir katmanı Duvar olarak işaretle.")}
         </p>
       )}
       <div className="flex gap-2">
@@ -450,10 +458,10 @@ function DxfLayerMapper({
           onClick={() => onContinue(roles, units)}
           data-testid="dxf-continue"
         >
-          Analiz et
+          {t("Analiz et")}
         </Button>
         <Button variant="outline" onClick={onCancel}>
-          Vazgeç
+          {t("Vazgeç")}
         </Button>
       </div>
     </div>

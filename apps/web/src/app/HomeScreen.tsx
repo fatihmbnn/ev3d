@@ -2,6 +2,8 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ACCEPTED_EXTENSIONS } from "@ev3d/importers/detect";
 import { HouseBuild } from "@/features/home/HouseBuild";
+import { LangSwitch } from "@/i18n/LangSwitch";
+import { t } from "@/i18n";
 
 interface Props {
   /** Name of the project "Son projeye devam et" opens, if any. */
@@ -63,19 +65,22 @@ export function HomeScreen({
     >
       <header className="flex items-center justify-between px-5 pt-5 sm:px-10 sm:pt-7">
         <p className="wordmark">EV3D</p>
-        {hasProjects && (
-          <Button variant="ghost" onClick={onProjects} data-testid="open-projects">
-            Projelerim
-          </Button>
-        )}
+        <div className="flex items-center gap-2">
+          {hasProjects && (
+            <Button variant="ghost" onClick={onProjects} data-testid="open-projects">
+              {t("Projelerim")}
+            </Button>
+          )}
+          <LangSwitch />
+        </div>
       </header>
       <main className="grid flex-1 gap-x-10 gap-y-8 px-5 pt-6 pb-8 sm:px-10 lg:grid-cols-[minmax(20rem,26rem)_1fr] lg:grid-rows-[1fr_1.35fr] xl:gap-x-16">
         <div className="lg:self-end">
           <h1 className="font-display text-[clamp(3.25rem,7vw,5.75rem)] leading-[0.88] font-extrabold tracking-[-0.015em] text-balance">
-            Çizimden eve
+            {t("Çizimden eve")}
           </h1>
           <p className="mt-5 max-w-[34ch] text-lg leading-snug text-muted-foreground">
-            Ev planını yükle, maketini kursun. Eşyalarını yerleştir, sonra içinde dolaş.
+            {t("Ev planını yükle, maketini kursun. Eşyalarını yerleştir, sonra içinde dolaş.")}
           </p>
         </div>
         <div className="flex min-h-0 flex-col lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:h-[calc(100dvh-9rem)] lg:min-h-[30rem]">
@@ -89,10 +94,10 @@ export function HomeScreen({
             className={`rounded-md bg-primary px-5 py-5 text-left text-primary-foreground shadow-[0_5px_0_var(--primary-edge)] transition-[transform,box-shadow,background-color] duration-100 ease-out hover:bg-(--primary-hover) active:translate-y-[3px] active:shadow-[0_2px_0_var(--primary-edge)] ${drag ? "outline-4 outline-offset-4 outline-white" : ""}`}
           >
             <span className="block font-display text-4xl leading-none font-extrabold">
-              {drag ? "Buraya bırak" : "Planını yükle"}
+              {drag ? t("Buraya bırak") : t("Planını yükle")}
             </span>
             <span className="mt-2.5 block text-sm">
-              Fotoğraf, resim, PDF, DXF, DWG, SVG, IFC, GLB veya OBJ. Dosyan cihazında kalır.
+              {t("Fotoğraf, resim, PDF, DXF, DWG, SVG, IFC, GLB veya OBJ. Dosyan cihazında kalır.")}
             </span>
           </button>
           <input
@@ -105,15 +110,15 @@ export function HomeScreen({
           />
           {error && (
             <p className="rounded-md bg-note px-4 py-3 text-sm text-note-foreground" role="alert">
-              {error}
+              {t(error)}
             </p>
           )}
           <div className="flex flex-wrap gap-3">
             <Button size="lg" variant="outline" className="board" onClick={onNew}>
-              Boş plan çiz
+              {t("Boş plan çiz")}
             </Button>
             <Button size="lg" variant="outline" className="board" onClick={onSample3D}>
-              Örnek evi 3D aç
+              {t("Örnek evi 3D aç")}
             </Button>
           </div>
           <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
@@ -124,7 +129,7 @@ export function HomeScreen({
                 onClick={onDraft}
                 data-testid="continue-project"
               >
-                Son projeye devam et ({lastProject})
+                {t(`Son projeye devam et (${lastProject})`)}
               </button>
             )}
             <button
@@ -132,7 +137,7 @@ export function HomeScreen({
               className="underline underline-offset-4 hover:decoration-2"
               onClick={onSample}
             >
-              Örnek evin planını düzenle
+              {t("Örnek evin planını düzenle")}
             </button>
           </div>
         </div>

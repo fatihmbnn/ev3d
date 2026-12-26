@@ -7,6 +7,7 @@ import { downloadBlob } from "./download";
 import { exportGlb, projectFileBlob } from "./exporters";
 import { requestScreenshot } from "./captureFrame";
 import { recordShow } from "./video";
+import { t } from "@/i18n";
 
 type Job = "project" | "glb" | "png" | "buildup" | "tour";
 
@@ -81,7 +82,7 @@ export function ExportMenu({
         aria-expanded={open}
         data-testid="export-menu"
       >
-        Dışa aktar
+        {t("Dışa aktar")}
       </Button>
       {open && (
         <div
@@ -98,12 +99,12 @@ export function ExportMenu({
               className="block w-full rounded px-3 py-2 text-left text-sm hover:bg-muted disabled:opacity-50"
               data-testid={`export-${job}`}
             >
-              {busy === job ? "Hazırlanıyor…" : LABEL[job]}
+              {busy === job ? t("Hazırlanıyor…") : t(LABEL[job])}
             </button>
           ))}
           {error && (
             <p className="px-3 py-2 text-xs text-destructive" role="alert">
-              {error}
+              {t(error)}
             </p>
           )}
         </div>

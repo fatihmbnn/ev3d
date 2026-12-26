@@ -3,6 +3,7 @@ import { isTouchDevice, useViewerStore } from "@/store/viewerStore";
 import { TouchControls } from "./controls/TouchControls";
 import { toggleNearDoor } from "./controls/doorToggle";
 import { useDoorHint } from "./house/doors";
+import { t } from "@/i18n";
 
 /** Walk mode overlay: crosshair and exit hint (desktop) or touch controls (mobile). */
 export function WalkHud() {
@@ -33,7 +34,7 @@ export function WalkHud() {
               E
             </kbd>
           )}
-          {door.open ? "Kapıyı kapat" : "Kapıyı aç"}
+          {door.open ? t("Kapıyı kapat") : t("Kapıyı aç")}
         </button>
       )}
       {touch ? (
@@ -43,11 +44,11 @@ export function WalkHud() {
           className="pointer-events-auto absolute top-2 right-2"
           onClick={() => setMode("orbit")}
         >
-          Çık
+          {t("Çık")}
         </Button>
       ) : (
         <p className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-md bg-mat/90 px-3 py-1.5 text-xs text-white">
-          WASD: yürü · Shift: koş · E: kapı · ESC: çık
+          {t("WASD: yürü · Shift: koş · E: kapı · ESC: çık")}
         </p>
       )}
     </div>

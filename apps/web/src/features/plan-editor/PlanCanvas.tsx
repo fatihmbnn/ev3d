@@ -49,6 +49,7 @@ import {
   zoomAt,
   type ViewTransform,
 } from "./model/view";
+import { getLang, t } from "@/i18n";
 
 const SNAP_PX = 10;
 const FONT = "Sofia Sans Variable, system-ui, sans-serif";
@@ -517,7 +518,7 @@ export function PlanCanvas({ width, height }: Props) {
             <Group key={r.id} x={c.x} y={c.y}>
               <Text
                 fontFamily={FONT}
-                text={r.name}
+                text={t(r.name)}
                 fontSize={15}
                 fontStyle="bold"
                 fill="#10332b"
@@ -646,7 +647,9 @@ function LengthLabel({
 }) {
   const sa = toScreen(view, a);
   const sb = toScreen(view, b);
-  const text = typed ? `${typed.replace(".", ",")} m ⏎` : formatMeters(distance(a, b));
+  const text = typed
+    ? `${getLang() === "tr" ? typed.replace(".", ",") : typed} m ⏎`
+    : formatMeters(distance(a, b));
   return <Badge x={(sa.x + sb.x) / 2} y={(sa.y + sb.y) / 2 - 22} text={text} highlight={!!typed} />;
 }
 

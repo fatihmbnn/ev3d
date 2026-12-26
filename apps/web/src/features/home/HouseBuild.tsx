@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { t } from "@/i18n";
 
 /** Frames of the sample house, made by tools/home (real renders of this app). */
 const COUNT = 40;
@@ -72,9 +73,9 @@ export function HouseBuild() {
     const tick = (now: number) => {
       if (touched.current) return;
       start ??= now + 700;
-      const t = Math.min(1, Math.max(0, (now - start) / 1000 / PLAY_SECONDS));
-      setValue(t);
-      if (t < 1) raf = requestAnimationFrame(tick);
+      const done = Math.min(1, Math.max(0, (now - start) / 1000 / PLAY_SECONDS));
+      setValue(done);
+      if (done < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
@@ -91,7 +92,7 @@ export function HouseBuild() {
         width={SIZE.w}
         height={SIZE.h}
         role="img"
-        aria-label="Örnek 2+1 daire: çizimden eşyalı 3D makete"
+        aria-label={t("Örnek 2+1 daire: çizimden eşyalı 3D makete")}
         className="min-h-0 w-full flex-1 object-contain"
       />
       <figcaption className="mx-auto w-full max-w-3xl">
@@ -107,8 +108,8 @@ export function HouseBuild() {
             take();
             setValue(Number(e.target.value));
           }}
-          aria-label="Evi kur"
-          aria-valuetext={value === 1 ? "Ev hazır" : stage.label}
+          aria-label={t("Evi kur")}
+          aria-valuetext={value === 1 ? t("Ev hazır") : t(stage.label)}
           className="ruler ruler-lg block w-full"
         />
         <div className="relative mt-3.5 h-6 text-sm" aria-hidden>
@@ -118,7 +119,7 @@ export function HouseBuild() {
               className={`absolute ${s === stage ? "font-semibold text-foreground" : "text-muted-foreground"}`}
               style={{ left: `calc(${s.at} * (100% - 18px))` }}
             >
-              {s.label}
+              {t(s.label)}
             </span>
           ))}
         </div>

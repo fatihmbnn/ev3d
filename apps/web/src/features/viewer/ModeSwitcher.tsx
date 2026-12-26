@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { lockPointer } from "./controls/walkInput";
 import { isTouchDevice, useViewerStore, type ViewMode } from "@/store/viewerStore";
+import { t } from "@/i18n";
 
 const MODES: { mode: ViewMode; label: string }[] = [
   { mode: "orbit", label: "Maket" },
@@ -22,7 +23,7 @@ export function ModeSwitcher() {
   return (
     <div
       role="group"
-      aria-label="Görünüm modu"
+      aria-label={t("Görünüm modu")}
       className="flex gap-0.5 rounded-md bg-(--mat-edge) p-1"
     >
       {MODES.map((m) => (
@@ -34,7 +35,7 @@ export function ModeSwitcher() {
           aria-pressed={mode === m.mode}
           onClick={() => select(m.mode)}
         >
-          {m.label}
+          {t(m.label)}
         </Button>
       ))}
     </div>

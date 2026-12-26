@@ -3,9 +3,9 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { loadCatalog, type Catalog } from "./catalog";
 import { useFurnitureStore } from "./furnitureStore";
+import { decimal as fmt, t } from "@/i18n";
 
 const DEG = 180 / Math.PI;
-const fmt = (m: number) => m.toFixed(2).replace(".", ",");
 
 /** Right panel for the selected item: size, materials, numeric pose, duplicate/delete/lock. */
 export function FurniturePanel() {
@@ -24,7 +24,7 @@ export function FurniturePanel() {
   return (
     <aside
       className="board-panel absolute top-3 right-3 flex max-h-[calc(100%-17rem)] w-72 flex-col gap-4 overflow-y-auto p-3 text-xs"
-      aria-label="Eşya özellikleri"
+      aria-label={t("Eşya özellikleri")}
       data-testid="furniture-panel"
     >
       <div className="flex items-start justify-between gap-2">
@@ -33,7 +33,7 @@ export function FurniturePanel() {
             className="font-display text-2xl leading-none font-extrabold"
             data-testid="furniture-name"
           >
-            {spec.name}
+            {t(spec.name)}
           </h2>
           <p className="text-muted-foreground">
             {fmt(spec.dimensions.w * k * (item.stretch ?? 1))} × {fmt(spec.dimensions.d * k)} ×{" "}
@@ -47,10 +47,12 @@ export function FurniturePanel() {
 
       {Object.entries(spec.materialSlots).map(([slot, ids]) => (
         <fieldset key={slot} className="flex flex-col gap-1">
-          <legend className="mb-1 text-sm font-semibold">{SLOT_LABELS[slot] ?? "Malzeme"}</legend>
+          <legend className="mb-1 text-sm font-semibold">
+            {t(SLOT_LABELS[slot] ?? "Malzeme")}
+          </legend>
           <div className="flex flex-wrap gap-2">
             <Swatch
-              label="Orijinal"
+              label={t("Orijinal")}
               color={null}
               active={!item.materialOverrides[slot]}
               onClick={() => {
@@ -65,7 +67,7 @@ export function FurniturePanel() {
               return (
                 <Swatch
                   key={id}
-                  label={m.name}
+                  label={t(m.name)}
                   color={m.color}
                   active={item.materialOverrides[slot] === id}
                   onClick={() =>
@@ -95,7 +97,7 @@ export function FurniturePanel() {
           onCommit={(z) => update(item.id, { position: { ...item.position, z } })}
         />
         <NumberField
-          label="Açı (°)"
+          label={t("Açı (°)")}
           value={Math.round(item.rotationY * DEG * 10) / 10}
           disabled={locked}
           step={15}
@@ -112,7 +114,7 @@ export function FurniturePanel() {
           onClick={() => duplicate(item.id, spec.dimensions.w * k)}
           title="Ctrl+D"
         >
-          Çoğalt
+          {t("Çoğalt")}
         </Button>
         <Button
           size="sm"
@@ -122,7 +124,7 @@ export function FurniturePanel() {
           aria-pressed={locked}
           data-testid="furniture-lock"
         >
-          {locked ? "Kilitli" : "Kilitle"}
+          {locked ? t("Kilitli") : t("Kilitle")}
         </Button>
         <Button
           size="sm"
@@ -132,14 +134,16 @@ export function FurniturePanel() {
           onClick={() => remove(item.id)}
           title="Del"
         >
-          Sil
+          {t("Sil")}
         </Button>
       </div>
       <p className="text-xs leading-snug text-muted-foreground">
-        Sürükle: taşı · Halka: döndür (Shift: serbest) · R: 90° · Alt: snap kapalı · Ctrl+Z: geri al
+        {t(
+          "Sürükle: taşı · Halka: döndür (Shift: serbest) · R: 90° · Alt: snap kapalı · Ctrl+Z: geri al",
+        )}
       </p>
       <p className="text-xs text-muted-foreground">
-        Model: {spec.license}
+        {t("Model")}: {t(spec.license)}
         {spec.source.startsWith("http") ? " · Poly Haven" : ""}
       </p>
     </aside>

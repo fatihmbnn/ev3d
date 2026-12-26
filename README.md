@@ -8,7 +8,7 @@ Upload an image, PDF, CAD or BIM file, check the result on a 2D correction scree
 
 ![Furnished sample home in the dollhouse view](docs/images/dollhouse.png)
 
-> The user interface and most of the project documentation are in Turkish. Code and commit messages are in English.
+> The interface is in Turkish and English: use the **EN** button at the top right, or open `/?lang=en`. Most of the project documentation is in Turkish. Code and commit messages are in English.
 
 ## Features
 

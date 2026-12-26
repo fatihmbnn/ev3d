@@ -1,4 +1,5 @@
 import type { FurnitureSpec, Placement } from "@ev3d/plan-core";
+import { locale, t } from "../../i18n";
 
 /** Entry of public/assets/catalog.json (written by tools/assets/build_furniture.mjs). */
 export interface CatalogItem extends FurnitureSpec {
@@ -52,14 +53,17 @@ export function loadCatalog(): Promise<Catalog> {
   return catalog;
 }
 
-/** Text search over name, category and tags (Turkish-insensitive case). */
+/** Text search over name, category and tags (in both languages). */
 export function searchCatalog(items: readonly CatalogItem[], query: string, category?: string) {
-  const q = query.trim().toLocaleLowerCase("tr");
+  const q = query.trim().toLocaleLowerCase(locale());
   return items.filter(
     (i) =>
       (!category || i.category === category) &&
       (!q ||
-        i.name.toLocaleLowerCase("tr").includes(q) ||
-        i.tags.some((t) => t.toLocaleLowerCase("tr").includes(q))),
+        [i.name, ...i.tags].some(
+          (word) =>
+            word.toLocaleLowerCase("tr").includes(q) ||
+            t(word).toLocaleLowerCase(locale()).includes(q),
+        )),
   );
 }

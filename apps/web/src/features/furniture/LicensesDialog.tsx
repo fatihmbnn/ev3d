@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { TextureSetInfo } from "../viewer/house/textureLibrary";
 import { loadCatalog, type Catalog } from "./catalog";
+import { t } from "@/i18n";
 
 /** "Lisanslar": source, authors and license of every model and texture (doc §9). */
 export function LicensesDialog({ onClose }: { onClose: () => void }) {
@@ -33,23 +34,24 @@ export function LicensesDialog({ onClose }: { onClose: () => void }) {
       >
         <div className="flex items-center justify-between border-b px-4 py-3">
           <h2 id="licenses-title" className="font-display text-2xl leading-none font-extrabold">
-            Lisanslar
+            {t("Lisanslar")}
           </h2>
           <Button size="sm" variant="ghost" onClick={onClose}>
-            Kapat
+            {t("Kapat")}
           </Button>
         </div>
         <div className="overflow-y-auto px-4 py-3 text-sm">
           <p className="mb-3 text-muted-foreground">
-            Tüm 3D modeller ve dokular CC0 (kamu malı) lisanslıdır; atıf zorunlu değildir, yine de
-            kaynakları aşağıda listeliyoruz.
+            {t(
+              "Tüm 3D modeller ve dokular CC0 (kamu malı) lisanslıdır; atıf zorunlu değildir, yine de kaynakları aşağıda listeliyoruz.",
+            )}
           </p>
-          <h3 className="mb-1 font-medium">Eşya modelleri</h3>
+          <h3 className="mb-1 font-medium">{t("Eşya modelleri")}</h3>
           <table className="mb-4 w-full text-xs">
             <tbody>
               {catalog?.items.map((i) => (
                 <tr key={i.id} className="border-b last:border-0">
-                  <td className="py-1 pr-2">{i.name}</td>
+                  <td className="py-1 pr-2">{t(i.name)}</td>
                   <td className="py-1 pr-2 text-muted-foreground">{i.authors.join(", ")}</td>
                   <td className="py-1 pr-2">{i.license}</td>
                   <td className="py-1">
@@ -58,24 +60,24 @@ export function LicensesDialog({ onClose }: { onClose: () => void }) {
                         Poly Haven
                       </a>
                     ) : (
-                      "EV3D (Blender ile üretildi)"
+                      t("EV3D (Blender ile üretildi)")
                     )}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <h3 className="mb-1 font-medium">Zemin ve duvar dokuları</h3>
+          <h3 className="mb-1 font-medium">{t("Zemin ve duvar dokuları")}</h3>
           <table className="w-full text-xs">
             <tbody>
               {textures &&
-                Object.entries(textures).map(([id, t]) => (
+                Object.entries(textures).map(([id, x]) => (
                   <tr key={id} className="border-b last:border-0">
-                    <td className="py-1 pr-2">{t.title}</td>
-                    <td className="py-1 pr-2 text-muted-foreground">{t.authors.join(", ")}</td>
-                    <td className="py-1 pr-2">{t.license}</td>
+                    <td className="py-1 pr-2">{t(x.title)}</td>
+                    <td className="py-1 pr-2 text-muted-foreground">{x.authors.join(", ")}</td>
+                    <td className="py-1 pr-2">{x.license}</td>
                     <td className="py-1">
-                      <a href={t.source} target="_blank" rel="noreferrer" className="underline">
+                      <a href={x.source} target="_blank" rel="noreferrer" className="underline">
                         Poly Haven
                       </a>
                     </td>

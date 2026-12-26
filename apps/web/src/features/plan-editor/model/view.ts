@@ -1,4 +1,5 @@
 import type { Vec2, Wall } from "@ev3d/plan-core";
+import { decimal } from "../../../i18n";
 
 export interface ViewTransform {
   /** Pixels per metre. */
@@ -61,6 +62,6 @@ export function fitView(
 }
 
 /** Length label in Turkish style: "3,45 m". */
-export const formatMeters = (m: number, digits = 2) => `${m.toFixed(digits).replace(".", ",")} m`;
+export const formatMeters = (m: number, digits = 2) => `${decimal(m, digits)} m`;
 
-export const formatArea = (m2: number) => `${m2.toFixed(1).replace(".", ",")} m²`;
+export const formatArea = (m2: number) => `${decimal(m2, 1)} m²`;

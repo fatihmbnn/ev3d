@@ -35,6 +35,8 @@ import { HomeScreen } from "./HomeScreen";
 
 import { parseRoute, routeSearch, type Route } from "./route";
 import { sampleFromUrl, sampleUrl, usePlan } from "./usePlan";
+import { LangSwitch } from "@/i18n/LangSwitch";
+import { t, useLang } from "@/i18n";
 
 // The import pipeline (worker, OCR, ONNX) loads only when a file is chosen.
 const ImportScreen = lazy(() =>
@@ -71,6 +73,8 @@ type PlanState =
   | { status: "error"; message: string };
 
 export function App() {
+  // Texts are looked up while rendering: a new language renders every screen again.
+  useLang();
   const [route, setRoute] = useState<Route>(() => parseRoute(window.location.search));
   const [importFile, setImportFile] = useState<File | null>(null);
   useEffect(() => {
@@ -97,7 +101,7 @@ export function App() {
 
   if (importFile) {
     return (
-      <Suspense fallback={<p className="p-4 text-sm text-muted-foreground">Yükleniyor…</p>}>
+      <Suspense fallback={<p className="p-4 text-sm text-muted-foreground">{t("Yükleniyor…")}</p>}>
         <ImportScreen
           file={importFile}
           onDone={(target, project) => {
@@ -128,14 +132,14 @@ export function App() {
           void import("@/features/projects/importProjectFile")
             .then((m) => m.importProjectFile(file))
             .then(({ id }) => go({ screen: "viewer", source: "draft", project: id }))
-            .catch((e: unknown) => window.alert(e instanceof Error ? e.message : String(e)));
+            .catch((e: unknown) => window.alert(t(e instanceof Error ? e.message : String(e))));
         }}
       />
     );
   }
   if (route.screen === "projects") {
     return (
-      <Suspense fallback={<p className="p-4 text-sm text-muted-foreground">Yükleniyor…</p>}>
+      <Suspense fallback={<p className="p-4 text-sm text-muted-foreground">{t("Yükleniyor…")}</p>}>
         <ProjectsScreen
           onOpen={(project, target) =>
             go(
@@ -152,7 +156,9 @@ export function App() {
   }
   if (route.screen === "editor") {
     return (
-      <Suspense fallback={<p className="p-4 text-sm text-muted-foreground">Editör yükleniyor…</p>}>
+      <Suspense
+        fallback={<p className="p-4 text-sm text-muted-foreground">{t("Editör yükleniyor…")}</p>}
+      >
         <EditorScreen
           source={route.source}
           project={route.project}
@@ -421,7 +427,7 @@ function ViewerScreen({
               EV3D
             </button>
           </h1>
-          {ready && <span className="text-sm font-medium">{state.plan.name}</span>}
+          {ready && <span className="text-sm font-medium">{t(state.plan.name)}</span>}
           {projectId && <SaveStatus />}
         </div>
         {/* On a phone the buttons go on lines of their own instead of off the screen. */}
@@ -434,7 +440,7 @@ function ViewerScreen({
               aria-pressed={catalogOpen}
               data-testid="toggle-catalog"
             >
-              Eşyalar
+              {t("Eşyalar")}
             </Button>
           )}
           {ready && editing && !state.plan.source.model && (
@@ -449,10 +455,10 @@ function ViewerScreen({
                 onClick={() => useViewerStore.getState().setPhoto(true)}
                 data-testid="open-photo"
               >
-                Fotoğraf
+                {t("Fotoğraf")}
               </Button>
               <Button size="sm" variant="ghost" onClick={save} data-testid="save-project">
-                Kaydet
+                {t("Kaydet")}
               </Button>
               <ExportMenu
                 plan={() => latest.current}
@@ -462,18 +468,19 @@ function ViewerScreen({
           )}
           {!(ready && state.plan.source.model) && !photo && !show && (
             <Button size="sm" variant="outline" className="board" onClick={onEdit}>
-              2D'de düzenle
+              {t("2D'de düzenle")}
             </Button>
           )}
+          {!qa && !photo && !show && mode !== "walk" && <LangSwitch />}
         </div>
       </header>
       <main className="relative min-h-0 flex-1" onDragOver={onDragOver} onDrop={onDrop}>
         {state.status === "loading" && (
-          <p className="p-4 text-sm text-muted-foreground">Plan yükleniyor…</p>
+          <p className="p-4 text-sm text-muted-foreground">{t("Plan yükleniyor…")}</p>
         )}
         {state.status === "error" && (
           <p className="p-4 text-sm text-destructive" role="alert">
-            {state.message}
+            {t(state.message)}
           </p>
         )}
         {state.status === "ready" && (
@@ -490,7 +497,7 @@ function ViewerScreen({
             {mode !== "walk" && !photo && !show && state.warnings.length > 0 && (
               <ul className="absolute top-2 left-1/2 -translate-x-1/2 rounded-md bg-note p-2 text-xs text-note-foreground">
                 {state.warnings.map((w) => (
-                  <li key={w}>{w}</li>
+                  <li key={w}>{t(w)}</li>
                 ))}
               </ul>
             )}
@@ -506,8 +513,8 @@ function ViewerScreen({
             {mode !== "walk" && !qa && !photo && !show && (
               <p className="pointer-events-none absolute bottom-3 left-3 text-xs text-muted-foreground max-md:hidden">
                 {mode === "top"
-                  ? "Sürükle: kaydır · Tekerlek: yakınlaştır"
-                  : "Sol tık: döndür · Sağ tık: kaydır · Tekerlek: yakınlaştır"}
+                  ? t("Sürükle: kaydır · Tekerlek: yakınlaştır")
+                  : t("Sol tık: döndür · Sağ tık: kaydır · Tekerlek: yakınlaştır")}
               </p>
             )}
           </>

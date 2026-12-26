@@ -11,6 +11,7 @@ import {
   withFinishes,
   type DecorStyle,
 } from "./decor";
+import { t } from "@/i18n";
 
 /** "Stil": floors, walls, fabrics and cabinets of the whole house in one click (undo: Ctrl+Z). */
 export function DecorMenu({ floor }: { floor: Floor }) {
@@ -55,13 +56,13 @@ export function DecorMenu({ floor }: { floor: Floor }) {
         aria-expanded={open}
         data-testid="decor-menu"
       >
-        Stil
+        {t("Stil")}
       </Button>
       {open && (
         <div
           className="board board-panel menu-in absolute right-0 z-20 mt-2 w-80 p-1.5 max-lg:fixed max-lg:right-2 max-lg:max-h-[calc(100dvh-8rem)] max-lg:overflow-y-auto"
           role="menu"
-          aria-label="Dekor stilleri"
+          aria-label={t("Dekor stilleri")}
         >
           {DECOR_STYLES.map((s) => (
             <button
@@ -81,15 +82,15 @@ export function DecorMenu({ floor }: { floor: Floor }) {
               </span>
               <span>
                 <span className="block text-sm font-semibold">
-                  {s.name}
+                  {t(s.name)}
                   {active === s.id && " ✓"}
                 </span>
-                <span className="block text-xs text-muted-foreground">{s.about}</span>
+                <span className="block text-xs text-muted-foreground">{t(s.about)}</span>
               </span>
             </button>
           ))}
           <p className="border-t px-3 py-2 text-xs text-muted-foreground">
-            Zeminler, duvarlar, kumaşlar ve dolaplar birlikte değişir. Geri al: Ctrl+Z
+            {t("Zeminler, duvarlar, kumaşlar ve dolaplar birlikte değişir. Geri al: Ctrl+Z")}
           </p>
         </div>
       )}

@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { canRedo, canUndo } from "./model/history";
 import { useEditorStore } from "./editorStore";
 import { TOOLS } from "./tools";
+import { t } from "@/i18n";
 
 /** Left tool rail with shortcuts, plus undo/redo. */
 export function Toolbar() {
@@ -13,28 +14,28 @@ export function Toolbar() {
   const redo = useEditorStore((s) => s.redo);
   return (
     <nav
-      aria-label="Araçlar"
+      aria-label={t("Araçlar")}
       className="mat flex w-14 flex-col items-center gap-1.5 bg-background py-2 text-foreground"
     >
-      {TOOLS.map((t) => (
+      {TOOLS.map((x) => (
         <Button
-          key={t.tool}
+          key={x.tool}
           size="icon"
-          variant={tool === t.tool ? "on" : "ghost"}
-          aria-pressed={tool === t.tool}
-          aria-label={t.label}
-          title={`${t.label} (${t.key})`}
-          onClick={() => setTool(t.tool)}
+          variant={tool === x.tool ? "on" : "ghost"}
+          aria-pressed={tool === x.tool}
+          aria-label={t(x.label)}
+          title={`${t(x.label)} (${x.key})`}
+          onClick={() => setTool(x.tool)}
         >
-          <t.icon className="size-5" />
+          <x.icon className="size-5" />
         </Button>
       ))}
       <div className="my-1 h-px w-8 bg-border" />
       <Button
         size="icon"
         variant="ghost"
-        aria-label="Geri al"
-        title="Geri al (Ctrl+Z)"
+        aria-label={t("Geri al")}
+        title={`${t("Geri al")} (Ctrl+Z)`}
         disabled={!canUndo(history)}
         onClick={undo}
       >
@@ -43,8 +44,8 @@ export function Toolbar() {
       <Button
         size="icon"
         variant="ghost"
-        aria-label="Yinele"
-        title="Yinele (Ctrl+Shift+Z)"
+        aria-label={t("Yinele")}
+        title={`${t("Yinele")} (Ctrl+Shift+Z)`}
         disabled={!canRedo(history)}
         onClick={redo}
       >

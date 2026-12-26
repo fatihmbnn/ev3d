@@ -1,6 +1,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import { useFpsStore } from "./fpsStore";
+import { t } from "@/i18n";
 
 /** Rolling FPS over the last `WINDOW_MS`, published for the overlay and for QA scripts. */
 const WINDOW_MS = 10_000;
@@ -39,7 +40,7 @@ export function FpsReadout() {
       data-testid="fps"
       className="pointer-events-none absolute top-2 right-2 rounded bg-mat/90 px-2 py-1 font-mono text-xs text-white"
     >
-      {fps} FPS{avg !== null && ` · 10 sn ort. ${avg.toFixed(1)}`}
+      {fps} FPS{avg !== null && t(` · 10 sn ort. ${avg.toFixed(1)}`)}
     </div>
   );
 }

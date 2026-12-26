@@ -18,6 +18,8 @@ import { PlanCanvas } from "./PlanCanvas";
 import { PropertiesPanel } from "./PropertiesPanel";
 import { Toolbar } from "./Toolbar";
 import { isTyping, TOOLS } from "./tools";
+import { LangSwitch } from "@/i18n/LangSwitch";
+import { t } from "@/i18n";
 
 interface Props {
   source: "draft" | "new" | "sample";
@@ -171,7 +173,9 @@ export function EditorScreen({ source, project, sampleUrl, onProject, onOpen3D, 
           <button type="button" onClick={onHome} className="wordmark">
             EV3D
           </button>
-          <span className="text-sm font-medium">2D düzeltme · {plan.name}</span>
+          <span className="text-sm font-medium">
+            {t("2D düzeltme")} · {t(plan.name)}
+          </span>
         </div>
         <div className="flex items-center gap-2">
           {ready && <SaveStatus />}
@@ -180,12 +184,13 @@ export function EditorScreen({ source, project, sampleUrl, onProject, onOpen3D, 
               role="alert"
               className="rounded-md bg-note px-2 py-1 text-xs text-note-foreground"
             >
-              {blocked}
+              {t(blocked)}
             </span>
           )}
           <Button size="sm" onClick={go3D} disabled={!ready}>
-            3D'ye Geç
+            {t("3D'ye Geç")}
           </Button>
+          <LangSwitch />
         </div>
       </header>
       <div className="flex min-h-0 flex-1">
@@ -197,7 +202,7 @@ export function EditorScreen({ source, project, sampleUrl, onProject, onOpen3D, 
         >
           {ready && size.width > 0 && <PlanCanvas width={size.width} height={size.height} />}
           <p className="pointer-events-none absolute bottom-3 left-3 text-xs text-muted-foreground">
-            Tekerlek: yakınlaştır · Boşluk + sürükle / orta tık: kaydır · Ctrl+Z: geri al
+            {t("Tekerlek: yakınlaştır · Boşluk + sürükle / orta tık: kaydır · Ctrl+Z: geri al")}
           </p>
         </div>
         <PropertiesPanel />
@@ -209,20 +214,20 @@ export function EditorScreen({ source, project, sampleUrl, onProject, onOpen3D, 
               id="confirm-title"
               className="mb-3 font-display text-2xl leading-none font-extrabold"
             >
-              Planda sorunlar var
+              {t("Planda sorunlar var")}
             </h2>
             <ul className="mb-3 list-disc pl-5 text-sm">
               {confirm.map((w) => (
-                <li key={w}>{w}</li>
+                <li key={w}>{t(w)}</li>
               ))}
             </ul>
-            <p className="mb-4 text-sm text-muted-foreground">Yine de 3D'ye geçilsin mi?</p>
+            <p className="mb-4 text-sm text-muted-foreground">{t("Yine de 3D'ye geçilsin mi?")}</p>
             <div className="flex justify-end gap-2">
               <Button variant="outline" size="sm" onClick={() => setConfirm(null)}>
-                Düzenlemeye dön
+                {t("Düzenlemeye dön")}
               </Button>
               <Button size="sm" onClick={open3D}>
-                Yine de devam
+                {t("Yine de devam")}
               </Button>
             </div>
           </div>

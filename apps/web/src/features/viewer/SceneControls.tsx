@@ -6,6 +6,7 @@ import type { WallView } from "./house/wallView";
 import { TIME_PRESETS } from "./lighting/sun";
 import { isQualityLevel, QUALITY_LABELS, type QualityLevel } from "./quality/qualityProfiles";
 import { cn } from "@/lib/utils";
+import { t } from "@/i18n";
 
 const WALL_VIEW_LABELS: Record<WallView, string> = {
   front: "Öndekiler alçak",
@@ -56,7 +57,7 @@ export function SceneControls({
         className="absolute right-2 bottom-4 shadow-[0_2px_0_var(--edge)] md:hidden"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        aria-label="Sahne ayarları"
+        aria-label={t("Sahne ayarları")}
         data-testid="scene-settings"
       >
         <SlidersHorizontal aria-hidden />
@@ -69,7 +70,7 @@ export function SceneControls({
       >
         <div className="flex items-center justify-between">
           <label htmlFor="time-of-day" className="font-semibold">
-            Gün saati
+            {t("Gün saati")}
           </label>
           <span className="font-semibold tabular-nums" data-testid="time-value">
             {formatHour(time)}
@@ -85,7 +86,11 @@ export function SceneControls({
           onChange={(e) => setTime(Number(e.target.value))}
           className="ruler w-full"
         />
-        <div role="group" aria-label="Gün saati hazır ayarları" className="grid grid-cols-4 gap-1">
+        <div
+          role="group"
+          aria-label={t("Gün saati hazır ayarları")}
+          className="grid grid-cols-4 gap-1"
+        >
           {TIME_PRESETS.map((p) => (
             <Button
               key={p.id}
@@ -94,13 +99,13 @@ export function SceneControls({
               className="px-1"
               onClick={() => setTime(p.hour)}
             >
-              {p.label}
+              {t(p.label)}
             </Button>
           ))}
         </div>
         <div className="flex items-center justify-between gap-2">
           <label htmlFor="quality" className="font-semibold">
-            Kalite
+            {t("Kalite")}
           </label>
           <select
             id="quality"
@@ -108,10 +113,10 @@ export function SceneControls({
             onChange={(e) => onQuality(e.target.value)}
             className="h-8 rounded-md border border-input bg-background px-1.5"
           >
-            <option value="auto">Otomatik ({QUALITY_LABELS[quality]})</option>
+            <option value="auto">{t(`Otomatik (${QUALITY_LABELS[quality]})`)}</option>
             {(Object.keys(QUALITY_LABELS) as QualityLevel[]).map((q) => (
               <option key={q} value={q}>
-                {QUALITY_LABELS[q]}
+                {t(QUALITY_LABELS[q])}
               </option>
             ))}
           </select>
@@ -119,7 +124,7 @@ export function SceneControls({
         {hasWalls && orbit && (
           <div className="flex items-center justify-between gap-2">
             <label htmlFor="wall-view" className="font-semibold">
-              Duvarlar
+              {t("Duvarlar")}
             </label>
             <select
               id="wall-view"
@@ -129,7 +134,7 @@ export function SceneControls({
             >
               {(Object.keys(WALL_VIEW_LABELS) as WallView[]).map((v) => (
                 <option key={v} value={v}>
-                  {WALL_VIEW_LABELS[v]}
+                  {t(WALL_VIEW_LABELS[v])}
                 </option>
               ))}
             </select>
@@ -137,7 +142,7 @@ export function SceneControls({
         )}
         {hasPaper && (
           <label className="flex items-center justify-between gap-2 font-semibold">
-            Modelin altında çizim
+            {t("Modelin altında çizim")}
             <input type="checkbox" checked={paper} onChange={(e) => setPaper(e.target.checked)} />
           </label>
         )}

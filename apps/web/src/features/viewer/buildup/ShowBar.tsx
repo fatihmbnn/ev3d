@@ -6,6 +6,7 @@ import { useVideo } from "@/features/export/video";
 import { useViewerStore } from "@/store/viewerStore";
 import { playTour, useTourRoom } from "../tour/tour";
 import { playBuildup, stopShow } from "./buildup";
+import { t } from "@/i18n";
 
 /** Starts the build-up and the room tour from the maket view, and ends a running show. */
 export function ShowBar({ plan }: { plan: Plan }) {
@@ -33,12 +34,12 @@ export function ShowBar({ plan }: { plan: Plan }) {
           className="rounded-md bg-mat/90 px-4 py-2 font-display text-2xl leading-none font-bold text-white"
           role="status"
         >
-          {room}
+          {t(room)}
         </p>
       )}
       {error && !show && (
         <p className="rounded bg-background px-3 py-1.5 text-xs text-destructive" role="alert">
-          {error}
+          {t(error)}
         </p>
       )}
       <div className="flex items-center gap-3">
@@ -50,11 +51,11 @@ export function ShowBar({ plan }: { plan: Plan }) {
                 data-testid="recording"
               >
                 <span className="size-2 rounded-full bg-red-500" aria-hidden />
-                Kaydediliyor %{Math.round(progress * 100)}
+                {t(`Kaydediliyor %${Math.round(progress * 100)}`)}
               </p>
             )}
             <Button size="sm" variant="secondary" onClick={stopShow} data-testid="skip-show">
-              {progress === null ? "Geç" : "Vazgeç"}
+              {progress === null ? t("Geç") : t("Vazgeç")}
             </Button>
           </>
         ) : (
@@ -67,7 +68,7 @@ export function ShowBar({ plan }: { plan: Plan }) {
                 onClick={playBuildup}
                 data-testid="play-buildup"
               >
-                <Play aria-hidden /> Kurulumu izle
+                <Play aria-hidden /> {t("Kurulumu izle")}
               </Button>
               <Button
                 size="sm"
@@ -76,7 +77,7 @@ export function ShowBar({ plan }: { plan: Plan }) {
                 onClick={() => void playTour(plan.floors[0]!)}
                 data-testid="play-tour"
               >
-                <Footprints aria-hidden /> Evi gezdir
+                <Footprints aria-hidden /> {t("Evi gezdir")}
               </Button>
             </>
           )
