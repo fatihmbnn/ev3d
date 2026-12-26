@@ -73,7 +73,7 @@ Every plan importer produces the same format, PlanJSON, and the 3D house is gene
 | `tools`              | Asset pipeline, test plan generators and model export     |
 | `e2e`, `tests`       | Browser tests, test plans and visual references           |
 
-Built with React, Three.js (React Three Fiber), Konva, OpenCV.js, ONNX Runtime Web, Tesseract.js, pdf.js and web-ifc.
+Built with React, Three.js (React Three Fiber), Konva, ONNX Runtime Web, Tesseract.js, pdf.js and web-ifc.
 
 ## Development
 
