@@ -110,14 +110,14 @@
 
 ## Hareketli maket ve gece işleri (2026-12-23)
 Her özellik ayrı commit, tek başına geri alınabilir.
-- **Kurulma animasyonu** (`f816a2c`): zemin, duvar, doğrama ve eşyalar çizimin üstünde sırayla beliriyor. İçe aktarmadan sonra bir kez, sonra "Kurulumu izle" ile.
-- **Kapılar** (`f7c344f`): Gez modunda yaklaşınca açılıp arkadan kapanıyor; E, tıklama ya da dokunmatik düğme elle açıp kapatıyor. Maket modunda da tıklanabiliyor.
-- **Yürüme** (`ca9dd89`): hızlanma ve yavaşlama yumuşak, hafif adım salınımı var, eşyaların içinden geçilmiyor.
-- **Ev turu ve video** (`b43c989`): "Evi gezdir" odaları kendisi dolaşıyor. Tur ve kurulma videosu indirilebiliyor (Chrome'da MP4, H.264 kodlayıcı yoksa WebM).
-- **Alçalan ön duvarlar** (`5e7fefb`): makette kameraya bakan dış duvarlar denizlik boyuna iniyor; GLB dışa aktarmada tam boy.
-- **2D editörde eşya** (`c9e96db`): sembol olarak görünüyor; taşıma, döndürme, silme ve geri alma var. Yeni eşya hâlâ 3D'de ekleniyor.
-- **Dekor stilleri** (`4bf5b0d`): "Stil" tüm evi tek adımda giydiriyor, Ctrl+Z ile geri alınıyor.
-- **Başka çizim tarzlarında eşya tanıma:** ilan görseli, el çizimi ve tarama (`baccece`). Uygulamada broşürle birlikte dört eşyalı planda 134 çizilmiş eşyanın 133'ü tanınıyor, fazladan eşya yok. Ayrıntı `tests/fixtures/plans/RAPOR.md`.
+- **Kurulma animasyonu** (`4a1afc5`): zemin, duvar, doğrama ve eşyalar çizimin üstünde sırayla beliriyor. İçe aktarmadan sonra bir kez, sonra "Kurulumu izle" ile.
+- **Kapılar** (`2599e34`): Gez modunda yaklaşınca açılıp arkadan kapanıyor; E, tıklama ya da dokunmatik düğme elle açıp kapatıyor. Maket modunda da tıklanabiliyor.
+- **Yürüme** (`9bfaa8b`): hızlanma ve yavaşlama yumuşak, hafif adım salınımı var, eşyaların içinden geçilmiyor.
+- **Ev turu ve video** (`8d702e0`): "Evi gezdir" odaları kendisi dolaşıyor. Tur ve kurulma videosu indirilebiliyor (Chrome'da MP4, H.264 kodlayıcı yoksa WebM).
+- **Alçalan ön duvarlar** (`c43fb87`): makette kameraya bakan dış duvarlar denizlik boyuna iniyor; GLB dışa aktarmada tam boy.
+- **2D editörde eşya** (`efeaf4f`): sembol olarak görünüyor; taşıma, döndürme, silme ve geri alma var. Yeni eşya hâlâ 3D'de ekleniyor.
+- **Dekor stilleri** (`e2f3131`): "Stil" tüm evi tek adımda giydiriyor, Ctrl+Z ile geri alınıyor.
+- **Başka çizim tarzlarında eşya tanıma:** ilan görseli, el çizimi ve tarama (`97492ce`). Uygulamada broşürle birlikte dört eşyalı planda 134 çizilmiş eşyanın 133'ü tanınıyor, fazladan eşya yok. Ayrıntı `tests/fixtures/plans/RAPOR.md`.
 - **Kullanıcının gerçek planı** gece sonundaki kodla yeniden ölçüldü (uygulama yolu, yerel model açık, 197 sn): 14/14 oda, 15/15 kapı, 4/4 pencere.
 - **Telefon düzeni:** 3D ekranın bütün düğmeleri dik ve yatay telefonda erişilebilir.
 - **Görsel QA:** 4 kamera + gece, onaylı baseline ile aynı (en fazla %0,01 fark).
